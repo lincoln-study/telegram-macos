@@ -60,7 +60,7 @@ final class ClientLabels {
         return parts.joined(separator: ", ")
     }
 
-    private func counted(_ key: String, _ count: Int) -> String {
+    func counted(_ key: String, _ count: Int) -> String {
         (strings.formatted(key, [.int(count)]) ?? "").replacingOccurrences(of: String(count), with: grouped.string(from: NSNumber(value: count)) ?? String(count))
     }
 
@@ -314,6 +314,20 @@ final class ClientLabels {
         let shown = message.containsSecretMedia ? "" : veiled(message)
         guard let media = media(message) else { return shown.isEmpty ? text("ChatList.UnsupportedMessage") : shown }
         return shown.isEmpty ? media : media + ", " + shown
+    }
+
+    func line(_ message: Message) -> String { summary(message).replacingOccurrences(of: "\n", with: " ") }
+
+    private func summary(_ message: Message) -> String {
+        if let poll = message.media.lazy.compactMap({ $0 as? TelegramMediaPoll }).first { return poll.text }
+        let caption = message.containsSecretMedia ? "" : veiled(message)
+        guard service(message) == nil, !caption.isEmpty, let media = message.media.first else { return preview(message) }
+        if media is TelegramMediaImage { return caption }
+        guard let file = media as? TelegramMediaFile else { return preview(message) }
+        if file.isVoice { return "🎤 " + caption }
+        if file.isInstantVideo || file.isMusic || file.isSticker || file.isAnimatedSticker || file.isVideoSticker { return self.media(message) ?? caption }
+        if file.isAnimated { return preview(message) }
+        return file.isVideo || file.mimeType.hasPrefix("image/") ? caption : "📎 " + caption
     }
 
     func veiled(_ text: String, _ entities: [MessageTextEntity]) -> String {

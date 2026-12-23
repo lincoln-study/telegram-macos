@@ -29,9 +29,10 @@ final class ClientApp {
     var art: ((String, Canvas, CGRect) -> Bool)?
     private var dialogs: [(ClientDialog, (String) -> Void)] = []
     private var levels: [[Value]] = []
-    private var picked: ((Value) -> Void)?
+    private var picked: ((Value?) -> Void)?
     private var escaped = false
     private var toasting: ClientTimer?
+    private(set) var question: ClientQuestion?
     private let state = MetaDisposable()
     private let adopting = MetaDisposable()
     private var theme: ClientTheme?
@@ -61,11 +62,11 @@ final class ClientApp {
         }
         self.window = window
         Desktop.back = { [weak self] in self?.escape() ?? false }
-        Desktop.taken = { [weak self] in self?.scroll($0) ?? false }
+        Desktop.taken = { [weak self] in self?.take($0) ?? false }
     }
 
     private func placeFocus() {
-        guard let window, !window.value("leaving").isTruthy else { return }
+        guard let window, question == nil, !window.value("leaving").isTruthy else { return }
         if let wanted, window.focus(on: wanted) {
             self.wanted = nil
         } else if !isEditing {
@@ -76,6 +77,12 @@ final class ClientApp {
 
     private var isEditing: Bool { window?.editing == true || screens.values.contains(where: \.editing) }
 
+    private func take(_ name: String) -> Bool {
+        guard let question else { return scroll(name) }
+        if name == "enter" { question.accept() }
+        return true
+    }
+
     private func scroll(_ name: String) -> Bool {
         guard ["pageup", "pagedown"].contains(name), let window, let history = screens["history"], !screens.values.contains(where: \.editing) else { return false }
         guard !window.value("finding").isTruthy, ["page", "menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) else { return false }
@@ -84,6 +91,10 @@ final class ClientApp {
     }
 
     private func escape() -> Bool {
+        if let question {
+            question.cancel()
+            return true
+        }
         if let settings = screens["settings"], settings.editing, let window, ["menu", "dialog", "modal"].allSatisfy({ window.value($0) == .null }) {
             settings.show(["query": ""])
             settings.key("escape", modifiers: 0)
@@ -150,10 +161,11 @@ final class ClientApp {
         art = nil
         wanted = nil
         dialogs.removeAll()
+        question = nil
         picked = nil
         levels.removeAll()
         toasting = nil
-        window?.show(["stage": "loading", "notice": "", "chat": .null, "draft": "", "quote": .null, "forwarding": "", "sharing": "",
+        window?.show(["stage": "loading", "notice": "", "chat": .null, "draft": "", "quote": .null, "pinned": false, "asking": false, "forwarding": "", "sharing": "",
                       "attached": [], "attachedLast": "", "folders": false, "contacts": .null, "place": .null,
                       "settings": false, "page": .null, "modal": .null, "searching": false, "search": "", "dialog": .null, "menu": .null, "reactions": [], "keyboard": .null, "toast": ""])
     }
@@ -236,6 +248,7 @@ final class ClientApp {
         case "menuClosed": pick(nil)
         case "reactionPick":
             let done = picked
+            picked = nil
             pick(nil)
             done?(["react", arguments.first ?? .null])
         case "escapeUnused": escaped = false
@@ -262,6 +275,22 @@ final class ClientApp {
         if dialogs.count == 1 { present() }
     }
 
+    func ask(_ content: ClientQuestion.Content, _ done: @escaping (Bool) -> Void) {
+        do {
+            let made = try ClientQuestion(self, content) { [weak self] answer in
+                self?.question = nil
+                self?.place(nil, "question")
+                self?.show(["asking": false])
+                if let answer { done(answer) }
+            }
+            question = made
+            place(made.screen, "question")
+            show(["asking": true])
+        } catch {
+            Log.warn("\(error)")
+        }
+    }
+
     private func present() {
         guard let dialog = dialogs.first?.0 else {
             window?.show(["dialog": .null])
@@ -274,9 +303,11 @@ final class ClientApp {
         ]])
     }
 
-    func choose(_ items: [Value], reactions: [Value] = [], _ done: @escaping (Value) -> Void) {
-        guard !items.isEmpty || !reactions.isEmpty else { return }
-        picked = done
+    func choose(_ items: [Value], reactions: [Value] = [], closed: @escaping () -> Void = {}, _ done: @escaping (Value) -> Void) {
+        picked?(nil)
+        picked = nil
+        guard !items.isEmpty || !reactions.isEmpty else { return closed() }
+        picked = { $0.map(done) ?? closed() }
         levels = [items]
         let point = window?.pressedAt ?? .zero
         offer(reactions)
@@ -316,6 +347,6 @@ final class ClientApp {
         place(nil, "reactions")
         window?.show(["reactions": []])
         unfold()
-        if let index, let item { done?(item.fields?["id"] ?? .int(index - lead)) }
+        done?(index.flatMap { index in item.map { $0.fields?["id"] ?? .int(index - lead) } })
     }
 }

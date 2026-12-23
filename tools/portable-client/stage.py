@@ -106,7 +106,8 @@ DOCUMENTS = {
     "chat.call.presentation": "packages/ChatCompactRows/Sources/ChatCompactRows/Loom",
     **{name: "packages/SettingsUI/Sources/SettingsUI/Loom" for name in "settings.root settings.privacy settings.privacy.selective settings.privacy.exceptions settings.privacy.messages settings.privacy.messages.price settings.privacy.payment settings.autoremove settings.archive settings.twostep settings.twostep.entry settings.twostep.reset settings.sessions sessions.websites settings.blocked settings.notifications settings.reactionnotifications settings.notificationcategory settings.notificationexception settings.notificationsound settings.litemode settings.language stickers.installed stickers.archived stickers.featured stickers.customEmoji sessions.session proxy.list proxy.edit settings.logout settings.about".split()},
     **{name: "packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom" for name in "settings.folders settings.folders.folder settings.folders.icon sidebar.folder.actions".split()},
-    **{f"chat.{name}": "packages/ChatUI/Sources/ChatUI/Loom" for name in "history.list.drawn message.menu actions.menu input.keyboard input.keyboard.view".split()},
+    **{f"chat.{name}": "packages/ChatUI/Sources/ChatUI/Loom" for name in "history.list.drawn message.menu message.menu.presentation actions.menu header.stack input.keyboard input.keyboard.view input.state.view screen.mode-policy".split()},
+    **{name: "packages/InputDataUI/Sources/InputDataUI/Loom" for name in ("modal.chrome", "alerts.modal")},
     "peer.info.rows": "packages/PeerInfoUI/Sources/PeerInfoUI/Loom",
     "app.peer_picker": "packages/FeatureScreensUI/Sources/FeatureScreensUI/Loom",
     **{f"auth.{step}": AUTH for step in "root loading qr phone code password email emailsetup word awaitingreset signup".split()},
@@ -134,6 +135,7 @@ ICONS = {**{f"icon.notify.{name[0].lower()}{name[1:]}": {"file": f"Icon_Settings
          "theme:Icon_InviteLink_Subscription": {"file": "Icon_InviteLink_Subscription.svg"},
          **{f"icon.folderShare{name}": {"file": "Icon_InviteViaLink.svg", "plate": f"circle:{color}:0:35", "tint": "accentText"} for name, color in {"Link": "accent", "RevokedLink": "palette.redUI"}.items()},
          "theme:Icon_Pip_Close:white": {"file": "Icon_Pip_Close.svg", "tint": "#ffffff"},
+         **{f"pinned|{name}": {"file": f"Icon_{file}.svg", "tint": "palette.text"} for name, file in {"list": "ChatPinnedList", "dismiss": "Browser_Close"}.items()},
          "icon.deleteItem": {"file": "Icon_Editor_Delete.svg", "tint": "palette.redUI"},
          "icon.privacy.passcode": {"file": "Icon_SettingsSecurity.svg", "plate": "square:#ffffff:3:24", "tint": "palette.greenUI"},
          **{f"icon.liteMode.{name}": {"file": f"Icon_LiteMode_{file}.svg"} for name, file in {"video": "Videos", "gif": "Gifs", "stickers": "Stickers", "emoji": "Emoji", "emoji_effects": "Emoji_Effects", "animations": "Effects", "blur": "Blur", "menu_animations": "Menu"}.items()},
@@ -331,7 +333,11 @@ def app_colors(themes):
     found = json.loads(read(themes))
     for theme in found.values():
         if isinstance(theme, dict):
-            theme["colors"] = {**keys, **theme["colors"]}
+            colors = theme["colors"]
+            modal = {"modalDim": "#00000099", "modalContainer": colors["background"], "modalBorder": colors["grayText"][:7] + "1a", "modalBadge": "#00000000", "modalBadgeText": "#00000000",
+                     "modalCancelFill": colors["text"][:7] + "1a", "modalCancelFillHighlight": colors["text"][:7] + "29"}
+            theme["colors"] = {**keys, **modal, **colors}
+            theme["fonts"] = {"modalWindowTitle": [14, "medium"], **theme["fonts"]}
     write(themes, json.dumps(found, indent=1))
 
 
@@ -372,7 +378,8 @@ def build_app(base, cache):
     run_script(REPO / "tools/loom-bindings", "--app-data", RESOURCES / "TelegramLibraries.json", api / "AppData.swift")
     output = base / "app"
     run_script(desktop / "sync-fixtures.py", REPO, output, *(f"{name}={folder}" for name, folder in DOCUMENTS.items()))
-    copy(HERE / "Loom/client.profile.loom", output / "fixtures/client.profile.loom")
+    for name in ("client.profile.loom", "client.pins.list.loom"):
+        copy(HERE / "Loom" / name, output / "fixtures" / name)
     app_colors(output / "assets/theme/themes.json")
     for mock in (output / "fixtures").glob("*.mock.json"):
         mock.unlink()

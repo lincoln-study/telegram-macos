@@ -43,7 +43,12 @@ protocol ClientHistoryDelegate: AnyObject {
 }
 
 final class ClientHistory {
-    private enum Goal { case bottom, unread, message(MessageId) }
+    struct Room: Equatable {
+        var top: CGFloat = 0
+        var bottom: CGFloat = 0
+    }
+
+    private enum Goal { case bottom, unread, message(MessageId, () -> Void) }
 
     private static let page = 60
     private static let nearEnd: CGFloat = 80
@@ -78,6 +83,10 @@ final class ClientHistory {
     private var loading = true
     private let isQuiet: Bool
     private let presence: ClientPresence
+    private let isList: Bool
+    var room = Room() { didSet { if room != oldValue { layout() } } }
+    var looked: (([MessageId]) -> Void)?
+    private var visible: [MessageId] = []
     var isLoading: Bool { loading }
     var count: Int { rows.count }
     private var goal: Goal? = .unread
@@ -92,8 +101,8 @@ final class ClientHistory {
 
     var peerId: PeerId { place.peerId }
 
-    init(_ app: ClientApp, account: Account, place: PeerAndThreadId, media: ClientMedia, avatars: ClientAvatars, delegate: ClientHistoryDelegate) throws {
-        (self.media, self.avatars, isQuiet, presence) = (media, avatars, app.isWalking, app.presence)
+    init(_ app: ClientApp, account: Account, place: PeerAndThreadId, media: ClientMedia, avatars: ClientAvatars, delegate: ClientHistoryDelegate?, pinned start: Message? = nil) throws {
+        (self.media, self.avatars, isQuiet, isList, presence) = (media, avatars, app.isWalking || start != nil, start != nil, app.presence)
         self.account = account
         self.place = place
         let peerId = place.peerId
@@ -105,11 +114,7 @@ final class ClientHistory {
         screen = try app.screen("chat.history.list.drawn", background: "#cfdfe9|#0e1621", libraries: { libraries in
             libraries.implement("app.rowData") { cache.value($0.first?.asInt ?? 0) }
         })
-        media.changed = { [weak self] in
-            self?.layout()
-            self?.advance()
-        }
-        media.advanced = { [weak self] in self?.advance() }
+        attend()
         screen.draw { [weak screen] name, canvas, rect in media.draw(name, canvas, rect, on: screen) || avatars.draw(name, canvas, rect, on: screen) }
         screen.repainted = { [weak self] in self?.layout() }
         screen.resized = { [weak self] size in
@@ -190,6 +195,11 @@ final class ClientHistory {
                 self?.header.typing = labels.activity(active, group: labels.isGroup(peer))
                 self?.present()
             }))
+        if let start {
+            goal = .message(start.id, {})
+            load(around: .message(start.index))
+            return
+        }
         let unread = thread.map { $0.data |> map { Int($0?.incomingUnreadCount ?? 0) } } ?? engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.PeerUnreadCount(id: peerId))
         disposables.add((unread |> deliverOnMainQueue).start(next: { [weak self] count in
             guard let self, self.unreadCount != count else { return }
@@ -231,6 +241,19 @@ final class ClientHistory {
     deinit {
         view.dispose()
         disposables.dispose()
+    }
+
+    func attend() {
+        media.changed = { [weak self] in
+            self?.layout()
+            self?.advance()
+        }
+        media.advanced = { [weak self] in self?.advance() }
+        media.changed?()
+    }
+
+    func pinned(_ app: ClientApp, from start: Message) throws -> ClientHistory {
+        try ClientHistory(app, account: account, place: place, media: media, avatars: avatars, delegate: delegate, pinned: start)
     }
 
     func message(_ id: MessageId) -> Message? { entries.first { $0.message.id == id }?.message }
@@ -308,7 +331,7 @@ final class ClientHistory {
     }
 
     private func load(around index: MessageHistoryAnchorIndex) {
-        load(account.viewTracker.aroundMessageHistoryViewForLocation(place.location, index: index, anchorIndex: index, count: Self.page * 2, fixedCombinedReadStates: nil))
+        load(account.viewTracker.aroundMessageHistoryViewForLocation(place.location, index: index, anchorIndex: index, count: Self.page * 2, fixedCombinedReadStates: nil, tag: isList ? .tag(.pinned) : nil))
     }
 
     private func apply(_ view: MessageHistoryView) {
@@ -319,7 +342,7 @@ final class ClientHistory {
         let isFirst = !opened && !view.isLoading
         if isFirst {
             opened = true
-            if let start = view.maxReadIndex, entries.contains(where: { $0.index > start && $0.message.effectivelyIncoming(account.peerId) }) { unread = start }
+            if !isList, let start = view.maxReadIndex, entries.contains(where: { $0.index > start && $0.message.effectivelyIncoming(account.peerId) }) { unread = start }
         }
         for id in votes.keys where message(id).map({ ClientPoll.voted($0) }) ?? true { votes[id] = nil }
         layout()
@@ -376,8 +399,8 @@ final class ClientHistory {
         account.updateLocalInputActivity(peerId: place.space, activity: .typingText, isPresent: active)
     }
 
-    func reveal(_ id: MessageId) {
-        goal = .message(id)
+    func reveal(_ id: MessageId, reached: @escaping () -> Void = {}) {
+        goal = .message(id, reached)
         if let known = message(id) {
             if loading { load(around: .message(known.index)) }
             loom_host_redraw()
@@ -463,10 +486,10 @@ final class ClientHistory {
                 for index in range { append(index) }
             }
         }
-        rows = made
+        rows = spaced(made)
         media.downloads.trim(made.compactMap { $0.file?.original?.resource })
-        let shown = made.map { cache.row($0.key, $0.data, height: $0.height) }
-        cache.trim(Set(made.map(\.key)))
+        let shown = rows.map { cache.row($0.key, $0.data, height: $0.height) }
+        cache.trim(Set(rows.map(\.key)))
         details = interactions
         screen.show(["rows": .list(shown), "ix": lit()])
         let isEmpty = !loading && made.isEmpty
@@ -474,6 +497,13 @@ final class ClientHistory {
             header.isEmpty = isEmpty
             present()
         }
+    }
+
+    private func spaced(_ made: [ClientRow]) -> [ClientRow] {
+        guard !made.isEmpty else { return made }
+        let above = room.top > 0 && earlier == nil ? [ClientRow(key: Self.topKey, data: .null, height: room.top)] : []
+        let below = room.bottom > 0 && later == nil ? [ClientRow(key: Self.bottomKey, data: .null, height: room.bottom)] : []
+        return above + made + below
     }
 
     private func lit() -> Value {
@@ -486,7 +516,7 @@ final class ClientHistory {
         return .record(LoomRecord(lit))
     }
 
-    private static let unreadKey = 4_999_999_999
+    private static let unreadKey = 4_999_999_999, topKey = 4_999_999_998, bottomKey = 4_999_999_997
 
     private lazy var list = screen.scroller
 
@@ -544,13 +574,14 @@ final class ClientHistory {
             guard !loading else { return false }
             self.goal = nil
             return place(Self.unreadKey, 0.15)
-        case let .message(id):
+        case let .message(id, reached):
             let album = rows.first { $0.tiles.contains { $0.id == id } }
             guard let key = album?.key ?? message(id).map({ Int($0.stableId) }) else {
                 if !loading { self.goal = nil }
                 return false
             }
             self.goal = nil
+            defer { reached() }
             guard place(key, 0.5) else { return false }
             highlight(key)
             return true
@@ -576,6 +607,7 @@ final class ClientHistory {
             last = row.tiles.last?.id ?? messages[row.key] ?? last
         }
         if let index = reachesEnd ? entries.last?.index : entries.last(where: { $0.message.id == last })?.index { markRead(index) }
+        report(list)
         guard !loading else { return }
         if earlier != nil, list.scrollOffset.y < 600, let first = entries.first?.index {
             request(.message(first))
@@ -587,6 +619,18 @@ final class ClientHistory {
     private func request(_ index: MessageHistoryAnchorIndex) {
         loading = true
         DispatchQueue.main.async { [weak self] in self?.load(around: index) }
+    }
+
+    private func report(_ list: Element) {
+        var y = top(list), seen: [MessageId] = []
+        for row in rows {
+            let start = y
+            y += row.height.rounded(.up)
+            if start < list.frame.height, y > 0 { seen += row.tiles.isEmpty ? messages[row.key].map { [$0] } ?? [] : row.tiles.map(\.id) }
+        }
+        guard seen != visible else { return }
+        visible = seen
+        looked?(seen)
     }
 
     private func markRead(_ index: MessageIndex) {
@@ -609,12 +653,16 @@ final class ClientHistory {
 
     private func openReply(_ id: MessageId) {
         let topic = place.threadId.map { topic in entries.lazy.compactMap { $0.message.associatedMessages[id]?.threadId }.first ?? topic }
-        id.peerId == peerId && topic == place.threadId ? reveal(id) : delegate?.history(self, show: id)
+        id.peerId == peerId && topic == place.threadId && !isList ? reveal(id) : delegate?.history(self, show: id)
     }
 
     private func tap(_ point: CGPoint) {
-        guard let (row, local) = row(at: point), let region = row.regions.first(where: { $0.frame.contains(local) }) else { return }
-        act(region.action, in: row)
+        guard let (row, local) = row(at: point) else { return }
+        if let region = row.regions.first(where: { $0.frame.contains(local) }) {
+            act(region.action, in: row)
+        } else if isList, let id = row.tile(at: local) ?? messages[row.key] {
+            delegate?.history(self, show: id)
+        }
     }
 
     private func act(_ action: ClientRegion.Action, in row: ClientRow) {

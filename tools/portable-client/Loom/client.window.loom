@@ -12,6 +12,8 @@ state dialog = nil
 state menu = nil
 state menuAt = ["x": 0, "y": 0]
 state quote = nil
+state pinned = false
+state asking = false
 state attached = []
 state attachedLast = ""
 state forwarding = ""
@@ -36,7 +38,7 @@ func reactionsHeight() = count(reactions) > 0 ? 50 : 0
 func menuHeight() = min(reduce(menu ?? [], count(menu ?? []) > 0 ? 12 : 0, (sum, item) => sum + (item.separator == true ? 5 : 28)), viewport.height - 16 - reactionsHeight())
 func menuTop() = max(8 + reactionsHeight(), min(menuAt.y, viewport.height - menuHeight() - 8))
 func keyboardHeight() = min(keyboard.height, 197)
-func covered() = menu != nil || dialog != nil || modal != nil
+func covered() = menu != nil || dialog != nil || modal != nil || asking
 func chatStatus() = (chat.connection ?? "") == "" ? chat.status : lower(l10n("Chat.ConnectingStatus." + chat.connection))
 func forwards() = quote != nil && quote.forward == true
 func carried() = sharing != "" ? sharing : forwarding
@@ -267,6 +269,9 @@ ZStack(alignment: .topLeading) {
                     Divider().fillWidth()
                     ZStack(alignment: .bottomTrailing) {
                         Media("screen:history").fillWidth().fillHeight().id("history")
+                        if pinned {
+                            ZStack(alignment: .topLeading) { Media("screen:pins").fillWidth().frame(height: 57).id("pins") }.fillWidth().fillHeight()
+                        }
                         if newest != nil {
                             ChatNavigationTarget {
                                 ScrollToBottom(kind: "scroller", count: newest).margin(leading: 12, top: 12)
@@ -393,4 +398,5 @@ ZStack(alignment: .topLeading) {
             }.padding(20).frame(width: 320).background(.elevatedBackground).cornerRadius(20).id("dialog")
         }.fillWidth().fillHeight()
     }
+    if asking { Media("screen:question").fillWidth().fillHeight().id("question") }
 }.fillWidth().fillHeight().geometry($viewport)

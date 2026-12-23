@@ -44,6 +44,7 @@ final class ClientMain {
     private(set) var chats: ClientChats?
     private var search: ClientSearch?
     private(set) var history: ClientHistory?
+    private var pins: ClientPins?
     private var header = ClientChatHeader()
     private var drafts: [PeerAndThreadId: Draft] = [:]
     private var forwarding: [MessageId] = []
@@ -336,6 +337,7 @@ final class ClientMain {
                 chats?.select(place)
                 watchDraft(for: place)
                 pages.location.set(.single(["peer": .string(String(place.peerId.toInt64())), "thread": .bool(place.threadId != nil)]))
+                pins = ClientPins(app, account: account, history: made, media: media, pages: pages, menus: menus)
                 showFiles()
             } catch {
                 Log.warn("\(error)")
@@ -520,6 +522,8 @@ final class ClientMain {
     func notice(_ key: String, _ arguments: String...) { app.ask(ClientDialog(text: arguments.isEmpty ? labels.text(key) : app.strings.formatted(key, arguments.map { .string($0) }) ?? labels.text(key), single: true)) { _ in } }
 
     func failed() { notice("UnknownError") }
+
+    private func isShown(_ history: ClientHistory) -> Bool { history === self.history || history === pins?.list }
 }
 
 extension ClientMain: ClientHistoryDelegate {
@@ -527,6 +531,7 @@ extension ClientMain: ClientHistoryDelegate {
         guard self.history == nil || self.history === history else { return }
         self.header = header
         if !header.isEmpty { isStarted = false }
+        pins?.canPin = header.pinnable
         showHeader()
     }
 
@@ -570,7 +575,7 @@ extension ClientMain: ClientHistoryDelegate {
     }
 
     func history(_ history: ClientHistory, toggle item: ClientTodo.Item, in id: MessageId) {
-        guard history === self.history, id.peerId == history.peerId, pendingTasks.begin(id, item: item.task.id) else { return }
+        guard isShown(history), id.peerId == history.peerId, pendingTasks.begin(id, item: item.task.id) else { return }
         let finish = { [weak self] (failed: Bool) in
             guard let self, self.pendingTasks.finish(id, item: item.task.id, failed: failed) else { return }
             let reloaded: () -> Void = { [weak self] in self?.pendingTasks.reloaded(id) }
@@ -579,7 +584,7 @@ extension ClientMain: ClientHistoryDelegate {
         }
         let current = engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: id), TelegramEngine.EngineData.Item.Peer.Peer(id: account.peerId))
         let _ = (current |> deliverOnMainQueue).start(next: { [weak self, weak history] message, peer in
-            guard let self, let history, history === self.history, let message = message?._asMessage() else { return finish(false) }
+            guard let self, let history, isShown(history), let message = message?._asMessage() else { return finish(false) }
             switch ClientTodo.change(item, in: message, account: self.account.peerId, premium: peer?.isPremium == true) {
             case .stale: break
             case .forwarded: self.notice("Chat.Message.Todo.EditForwardedError")
@@ -589,7 +594,7 @@ extension ClientMain: ClientHistoryDelegate {
                 let update = self.engine.messages.requestUpdateTodoMessageItems(messageId: id, completedIds: completed, incompletedIds: incompleted)
                 let _ = (update |> deliverOnMainQueue).start(error: { [weak self, weak history] _ in
                     finish(true)
-                    if let self, let history, history === self.history { self.failed() }
+                    if let self, let history, isShown(history) { self.failed() }
                 }, completed: { finish(false) })
                 return
             }
@@ -610,8 +615,8 @@ extension ClientMain: ClientHistoryDelegate {
     func history(_ history: ClientHistory, menu message: Message, asGroup: Bool) {
         let photos = history.albumPhotos(containing: message.id)
         let forward = history.forwardTargets(message.id, asGroup: asGroup)
-        let facts = messageFacts(message, message.peers[message.id.peerId], groupPhotos: photos.count, canForward: !forward.isEmpty)
-        let supported: Set<String> = ["reply", "copyLayout", "copyLink", "edit", "pin", "forward", "delete", "saveFile", "saveImage", "saveAllPhotos", "unvote", "stopPoll"]
+        let facts = messageFacts(message, message.peers[message.id.peerId], groupPhotos: photos.count, canForward: !forward.isEmpty, isListed: history !== self.history)
+        let supported: Set<String> = ["showMessage", "reply", "copyLayout", "copyLink", "edit", "pin", "forward", "delete", "saveFile", "saveImage", "saveAllPhotos", "unvote", "stopPoll"]
         app.choose(menus.items("chat.message.menu", facts, supported: supported), reactions: offered(message).map { reaction in
             ["key": .string(ClientReactions.id(reaction)), "emoji": .string(ClientReactions.glyph(reaction)), "alt": "", "stars": false, "selected": .bool(message.effectiveReactions(isTags: message.areReactionsTags(accountPeerId: account.peerId))?.contains { $0.value == reaction && $0.isSelected } == true)]
         }) { [weak self, weak history] in
@@ -622,7 +627,7 @@ extension ClientMain: ClientHistoryDelegate {
             }
             let action = ClientMenus.name($0)
             if action == "forward" {
-                guard let history, self.history === history, !forward.isEmpty, history.forwardTargets(message.id, asGroup: asGroup) == forward else { return }
+                guard let history, isShown(history), !forward.isEmpty, history.forwardTargets(message.id, asGroup: asGroup) == forward else { return }
                 let preview = forward.count > 1 ? self.labels.album(photos: photos.count, videos: forward.count - photos.count) : self.labels.preview(message)
                 self.carry(forward, preview: preview)
                 return
@@ -631,7 +636,7 @@ extension ClientMain: ClientHistoryDelegate {
             let sources = photos.compactMap(self.media.source)
             guard sources.count == photos.count else { return }
             self.saver.savePhotos(sources) { [weak self, weak history] in
-                guard let history, self?.history === history else { return false }
+                guard let history, self?.isShown(history) == true else { return false }
                 return history.albumPhotos(containing: message.id).elementsEqual(photos) {
                     $0.message == $1.message && $0.key == $1.key && $0.original?.resource.id == $1.original?.resource.id
                 }
@@ -647,26 +652,37 @@ extension ClientMain: ClientHistoryDelegate {
 
     var reactionLimit: Int { Int(limits.maxReactionsPerMessage) }
 
-    private func messageFacts(_ message: Message, _ peer: Peer?, groupPhotos: Int, canForward: Bool) -> [String: Value] {
+    private func messageFacts(_ message: Message, _ peer: Peer?, groupPhotos: Int, canForward: Bool, isListed: Bool) -> [String: Value] {
         let own = message.author?.id == account.peerId, cloud = message.id.namespace == Namespaces.Message.Cloud
         let service = labels.service(message) != nil, channel = peer as? TelegramChannel, post: Bool = { if case .broadcast? = channel?.info { return true } else { return false } }()
         let guarded = media.isProtected(message), item = media.item(message)
         let poll = message.media.lazy.compactMap { $0 as? TelegramMediaPoll }.first.map { ClientPoll($0) }
         let editable = cloud && !service && poll == nil && message.forwardInfo == nil && !message.text.isEmpty
             && (own || (post && channel?.hasPermission(.editAllMessages) == true)) && (post || peer?.id == account.peerId || Int32(Date().timeIntervalSince1970) - message.timestamp < 172_800)
+        let mode: Value = isListed ? "pinned" : "history"
         return [
             "isPoll": .bool(poll != nil), "poll": poll.map { ["closed": .bool($0.source.isClosed), "quiz": .bool($0.isQuiz), "voted": .bool($0.isVoted), "revotingDisabled": .bool($0.source.revotingDisabled), "canStop": .bool(own && message.forwardInfo == nil), "canViewStats": false, "canDeleteOption": false] } ?? .null,
-            "canReply": .bool(cloud && !service && !header.isClosed && peer.map { canSendMessagesToPeer(EnginePeer($0)) } == true), "action": .bool(service), "incoming": .bool(!own),
+            "canReply": .bool(!isListed && cloud && !service && !header.isClosed && peer.map { canSendMessagesToPeer(EnginePeer($0)) } == true), "action": .bool(service), "incoming": .bool(!own),
             "linkKind": cloud && channel != nil ? "channel" : .null, "protected": .bool(guarded), "textLayout": .bool(!message.text.isEmpty), "textCopyAllowed": true, "knownPlainPeer": true,
-            "canEdit": .bool(editable), "peerAlive": true, "sameChat": true, "mode": "history", "chatMode": "history", "pinned": .bool(message.tags.contains(.pinned)),
-            "pinRule": .string(!pinnable(message) ? "" : channel != nil ? "channel" : peer is TelegramGroup ? "group" : peer?.id == account.peerId ? "self" : "user"),
+            "canEdit": .bool(!isListed && editable), "peerAlive": true, "sameChat": true, "mode": mode, "chatMode": mode, "showsPinnedSource": .bool(isListed), "pinned": .bool(message.tags.contains(.pinned)),
+            "pinRule": pinPlan(message, isListed: isListed)?["rule"] ?? "",
             "forward": canForward ? ["submenu": false] : .null, "canDelete": .bool(deletable(message, peer)), "translations": [:], "untranslated": [], "emojiPacks": 0, "groupPhotos": .int(groupPhotos), "views": 0,
             "media": item.map { $0.isGuarded || $0.kind == .sticker } ?? true ? .null : ["kind": item?.kind == .photo ? "image" : "file"],
             "failed": .bool(message.flags.contains(.Failed)), "unsent": .bool(message.flags.contains(.Unsent)), "sending": .bool(message.flags.contains(.Sending)),
         ]
     }
 
-    private func pinnable(_ message: Message) -> Bool { header.pinnable && !header.isClosed && message.id.peerId == peerId && message.id.namespace == Namespaces.Message.Cloud }
+    func pinPlan(_ message: Message, isListed: Bool = false) -> [String: Value]? {
+        let peer = message.peers[message.id.peerId], channel = peer as? TelegramChannel
+        guard let peer, message.id.namespace == Namespaces.Message.Cloud else { return nil }
+        return menus.ask("chat.message.menu.presentation", "format", [[
+            "scheduled": false, "deleted": .bool(peer.isDeleted), "sent": .bool(message.flags.isDisjoint(with: [.Failed, .Unsent, .Sending])), "samePeer": .bool(message.id.peerId == peerId),
+            "service": .bool(labels.service(message) != nil), "custom": false, "ephemeralNoReply": false, "pinned": .bool(message.tags.contains(.pinned)), "older": .bool(pins?.latest.map { $0 > message.id } == true),
+            "channelCanPin": .bool(channel != nil && header.pinnable), "supergroup": .bool(labels.isGroup(channel)), "canSend": .bool(!header.isClosed && canSendMessagesToPeer(EnginePeer(peer))), "thread": false,
+            "pinnedMode": .bool(isListed), "isSelf": .bool(peer.id == account.peerId), "groupCanPin": .bool(peer is TelegramGroup && header.pinnable), "dialogCanPin": .bool(peer is TelegramUser && header.pinnable),
+            "hasDialogPeer": true, "peerTitle": .string(labels.person(peer)),
+        ]]).fields
+    }
 
     private func deletable(_ message: Message, _ peer: Peer?) -> Bool {
         guard let channel = peer as? TelegramChannel, message.id.namespace == Namespaces.Message.Cloud else { return true }
@@ -686,6 +702,7 @@ extension ClientMain: ClientHistoryDelegate {
     private func perform(_ action: String, _ message: Message) {
         let id = message.id
         switch action {
+        case "showMessage": reveal(id)
         case "reply":
             draft {
                 $0.edit = nil
@@ -703,10 +720,7 @@ extension ClientMain: ClientHistoryDelegate {
             if let place { draftStore.flush(place: place) }
             draft { $0.edit = (id, labels.preview(message), Updated_ChatTextInputState(message)) }
             app.focus("draft")
-        case "pin":
-            guard pinnable(message) else { return }
-            let update: PinnedMessageUpdate = message.tags.contains(.pinned) ? .clear(id: id) : .pin(id: id, silent: true, forThisPeerOnlyIfPossible: false)
-            let _ = (engine.messages.requestUpdatePinnedMessage(peerId: id.peerId, update: update) |> deliverOnMainQueue).start(error: { [weak self] _ in self?.failed() })
+        case "pin": if let plan = pinPlan(message) { pins?.follow(plan, id) }
         case "saveFile", "saveImage": if let source = media.item(message).flatMap(media.source) { saver.saveAs(source) }
         case "unvote":
             vote([], message) { [weak self] _ in self?.failed() }
@@ -834,6 +848,7 @@ extension ClientMain {
         keyboard = nil
         chats?.select(nil)
         pages.location.set(.single([:]))
+        pins = nil
         app.show(["chat": .null, "keyboard": .null])
     }
 }

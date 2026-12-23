@@ -75,8 +75,8 @@ enum ClientSampleChannels {
         }
     }
 
-    static func tags(_ media: [Media], _ attributes: [MessageAttribute] = []) -> MessageTags {
-        tagsForStoreMessage(incoming: true, attributes: attributes, media: media, textEntities: attributes.lazy.compactMap { ($0 as? TextEntitiesMessageAttribute)?.entities }.first, isPinned: false).0
+    static func tags(_ media: [Media], _ attributes: [MessageAttribute] = [], pinned: Bool = false) -> MessageTags {
+        tagsForStoreMessage(incoming: true, attributes: attributes, media: media, textEntities: attributes.lazy.compactMap { ($0 as? TextEntitiesMessageAttribute)?.entities }.first, isPinned: pinned).0
     }
 
     private static func history(_ peer: PeerId, _ posts: [(minutes: Int, author: PeerId, item: Item)], now: Int32, _ transaction: Transaction) {
