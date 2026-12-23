@@ -108,11 +108,11 @@ final class ClientSelection {
     }
 
     private func fill(_ start: MessageId, _ end: MessageId) {
-        let topic = history.place.threadId
+        let topic = history.place.threadId, isList = history.isList
         let between = account.postbox.transaction { transaction in
             (min(start.id, end.id) ..< max(start.id, end.id)).compactMap { id in
                 [Namespaces.Message.Cloud, Namespaces.Message.Local].lazy.compactMap { transaction.getMessage(MessageId(peerId: start.peerId, namespace: $0, id: id)) }.first
-            }.filter { Self.takes($0) && (topic == nil || $0.threadId == topic) }.map(\.id)
+            }.filter { Self.takes($0) && (topic == nil || $0.threadId == topic) && (!isList || $0.tags.contains(.pinned)) }.map(\.id)
         }
         filling.set((between |> deliverOnMainQueue).start(next: { [weak self] found in
             guard let self else { return }
@@ -200,8 +200,9 @@ final class ClientSelection {
 }
 
 extension ClientMain {
-    func select(_ ids: [MessageId]) {
-        guard let history else { return }
+    func select(_ ids: [MessageId], in shown: ClientHistory? = nil) {
+        guard let history = shown ?? history else { return }
+        if selection?.history !== history { endSelection() }
         do {
             let made = try selection ?? ClientSelection(app, account: account, menus: menus, history: history) { [weak self] in self?.answer($0) }
             selection = made
@@ -212,9 +213,9 @@ extension ClientMain {
     }
 
     func select(_ id: MessageId, asGroup: Bool, in shown: ClientHistory?) {
-        guard let history, history === shown else { return }
-        let ids = history.selectable(id, asGroup: asGroup)
-        if !ids.isEmpty { select(ids) }
+        guard let shown, isShown(shown) else { return }
+        let ids = shown.selectable(id, asGroup: asGroup)
+        if !ids.isEmpty { select(ids, in: shown) }
     }
 
     func endSelection() {

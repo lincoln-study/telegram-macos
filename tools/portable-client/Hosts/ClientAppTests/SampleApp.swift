@@ -9,7 +9,7 @@ import TelegramCore
 import XCTest
 
 final class SampleApp {
-    private static let parts = [("reactions", "reactions"), ("modal", "modal-page"), ("page", "page"), ("settings", "settings"), ("contacts", "contacts"), ("folders", "folders"), ("search", "found"), ("chats", "chats"), ("selection", "selection"), ("history", "history")]
+    private static let parts = [("question", "question"), ("reactions", "reactions"), ("modal", "modal-page"), ("page", "page"), ("settings", "settings"), ("contacts", "contacts"), ("folders", "folders"), ("search", "found"), ("chats", "chats"), ("selection", "selection"), ("pins", "pins"), ("history", "history")]
 
     let app: ClientApp
     let account: Account
@@ -36,6 +36,7 @@ final class SampleApp {
     var title: String { shown("page", "title") }
     var sheet: String { shown("modal", "title") }
     var dialog: String { shown("dialog", "text") }
+    var question: [String] { asked(app.question?.page) }
     var place: String { shown("place", "title") }
     var history: ClientHistory? { app.main?.history }
     var selected: String { app.screens["chats"]?.value("selected").asString ?? "" }
@@ -46,6 +47,11 @@ final class SampleApp {
     }
 
     var chats: [PeerId] { rows.filter { $0.threadId == nil }.map(\.peerId) }
+
+    private func asked(_ page: Screen?) -> [String] {
+        let data = page?.value("data").fields
+        return ["title", "info", "ok"].compactMap { data?[$0]?.asString } + [data?["confirm"]?.fields?["text"]?.asString].compactMap { $0 }
+    }
 
     private func shown(_ part: String, _ name: String) -> String { app.window?.value(part).fields?[name]?.asString ?? "" }
 
@@ -78,6 +84,9 @@ final class SampleApp {
     }
 
     private func find(_ name: String) -> (element: Element, center: CGPoint)? {
+        if let question = app.question, let area = Self.find("modal.content", question.screen), let found = Self.find(name, question.page) {
+            return (found.element, CGPoint(x: area.center.x - area.element.frame.width / 2 + found.center.x, y: area.center.y - area.element.frame.height / 2 + found.center.y))
+        }
         for (part, place) in Self.parts {
             guard let area = Self.find(place, app.window), let found = Self.find(name, app.screens[part]) else { continue }
             return (found.element, CGPoint(x: area.center.x - area.element.frame.width / 2 + found.center.x, y: area.center.y - area.element.frame.height / 2 + found.center.y))

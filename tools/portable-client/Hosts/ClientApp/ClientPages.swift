@@ -234,7 +234,7 @@ final class ClientPages {
 
     private func showTitle() {
         let action = action.map { ["title": .string($0.title), "enabled": .bool($0.enabled), "loading": .bool($0.loading)] as Value } ?? .null
-        app.show(["page": stack.isEmpty ? .null : ["title": .string(title), "action": action]])
+        app.show(["page": stack.last.map { ["title": .string(title), "action": action, "selecting": $0.screen.value("selecting")] } ?? .null])
     }
 
     private func present() {

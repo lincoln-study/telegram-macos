@@ -36,6 +36,7 @@ enum ClientSample {
         (1, 1, 1600, .phoneCall(callId: 3, discardReason: .missed, duration: nil, isVideo: false)), (2, 2, 2950, .phoneCall(callId: 4, discardReason: .hangup, duration: 45, isVideo: true)),
         (3, -1, 4350, .phoneCall(callId: 5, discardReason: .missed, duration: nil, isVideo: false)), (4, 4, 12000, .conferenceCall(.init(callId: 6, duration: 600, flags: [], otherParticipants: []))),
     ]
+    private static let pins: Set<Int32> = [16, 75, 131, 205]
     static let emoji: Int64 = 8902
     private static let portrait: Int64 = 8900, thumbsUp: Int64 = 8901
     private static let extras: [(id: Int64, file: String)] = [(portrait, "photo.jpg"), (thumbsUp, "thumbsup.tgs"), (emoji, "diamond.tgs"), (emoji + 1, "sticker.tgs"), (emoji + 2, "emoji.webm")]
@@ -223,7 +224,7 @@ enum ClientSample {
                 id += 1
                 let item = attachments[index], author = item.author < 0 ? own.peer.id : people[item.author].peer.id, media = [attachment(index)]
                 stored.append(StoreMessage(id: MessageId(peerId: peer, namespace: Namespaces.Message.Cloud, id: id), customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: nil,
-                                           timestamp: now - item.minutes * 60, flags: item.author < 0 ? [] : [.Incoming], tags: ClientSampleChannels.tags(media), globalTags: [], localTags: [], forwardInfo: nil, authorId: author, text: item.text,
+                                           timestamp: now - item.minutes * 60, flags: item.author < 0 ? [] : [.Incoming], tags: ClientSampleChannels.tags(media, pinned: index == 0), globalTags: [], localTags: [], forwardInfo: nil, authorId: author, text: item.text,
                                            attributes: [], media: media))
             }
             if talk.peer == 100 { stored += detailed(group: peer, now: now, before: stored.count, accountId: own.peer.id) }
@@ -248,6 +249,21 @@ enum ClientSample {
         transaction.resetIncomingReadStates([peer: [Namespaces.Message.Cloud: .idBased(maxIncomingReadId: id - unread, maxOutgoingReadId: id, maxKnownId: id, count: unread, markedUnread: false)]])
     }
 
+    static func pin(_ ids: [MessageId], _ pinned: Bool, in account: Account) -> Signal<Void, NoError> {
+        account.postbox.transaction { transaction in
+            for id in ids {
+                var threads: Set<Int64?> = [nil]
+                transaction.updateMessage(id) { old in
+                    threads.insert(old.threadId)
+                    let tags = pinned ? old.tags.union(.pinned) : old.tags.subtracting(.pinned)
+                    return .update(StoreMessage(id: old.id, customStableId: nil, globallyUniqueId: old.globallyUniqueId, groupingKey: old.groupingKey, threadId: old.threadId, timestamp: old.timestamp, flags: StoreMessageFlags(old.flags), tags: tags,
+                                                globalTags: old.globalTags, localTags: old.localTags, forwardInfo: old.forwardInfo.flatMap(StoreMessageForwardInfo.init), authorId: old.author?.id, text: old.text, attributes: old.attributes, media: old.media))
+                }
+                for thread in threads { transaction.closeHistoryRange(peerId: id.peerId, threadId: thread, namespace: id.namespace, space: .tag(.pinned), range: 1 ... Int32.max - 1) }
+            }
+        }
+    }
+
     private static func detailed(group: PeerId, now: Int32, before: Int, accountId: PeerId) -> [StoreMessage] {
         func message(_ id: Int32, _ author: Int, _ minutes: Int32, _ text: String, _ marks: [(String, MessageTextEntityType)] = [], reply: Int32? = nil, forward: Peer? = nil, action: TelegramMediaActionType? = nil, edited: Bool = false) -> StoreMessage {
             let entities = marks.compactMap { part, type -> MessageTextEntity? in
@@ -260,7 +276,7 @@ enum ClientSample {
             let source = forward.map { StoreMessageForwardInfo(authorId: $0.id, sourceId: $0.id, sourceMessageId: nil, date: now - 90_000, authorSignature: nil, psaType: nil, flags: []) }
             let media: [Media] = action.map { [TelegramMediaAction(action: $0)] } ?? [], flags: StoreMessageFlags = author < 0 ? [] : [.Incoming]
             let writer: PeerId = author < 0 ? accountId : people[author].peer.id, place = MessageId(peerId: group, namespace: Namespaces.Message.Cloud, id: id)
-            return StoreMessage(id: place, customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: nil, timestamp: now - minutes * 60, flags: flags, tags: ClientSampleChannels.tags(media, attributes), globalTags: [], localTags: [],
+            return StoreMessage(id: place, customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: nil, timestamp: now - minutes * 60, flags: flags, tags: ClientSampleChannels.tags(media, attributes, pinned: pins.contains(id)), globalTags: [], localTags: [],
                                 forwardInfo: source, authorId: writer, text: text, attributes: attributes, media: media)
         }
         let topics = ["Spacing on the login page", "The badge colour", "Icons for the menu", "Contrast at night", "The empty search", "Wording of the error"]

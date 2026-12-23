@@ -193,13 +193,17 @@ final class ClientShared {
 
     func draw(_ name: String, _ canvas: Canvas, _ rect: CGRect) -> Bool {
         guard name.hasPrefix(Self.prefix) else { return false }
-        let still = stills[String(name.dropFirst(Self.prefix.count))], edge = Double(max(rect.width, rect.height)) * Screen.scale
-        if let still, let image = pictures.image(still.resource, edge: edge * still.stretch) ?? still.tiny.flatMap(pictures.tiny), let whole = Self.cover(rect, image.size) {
+        Self.draw(stills[String(name.dropFirst(Self.prefix.count))], pictures, canvas, rect)
+        return true
+    }
+
+    static func draw(_ still: ClientSharedStill?, _ pictures: ClientPictures, _ canvas: Canvas, _ rect: CGRect) {
+        let edge = Double(max(rect.width, rect.height)) * Screen.scale
+        if let still, let image = pictures.image(still.resource, edge: edge * still.stretch) ?? still.tiny.flatMap(pictures.tiny), let whole = cover(rect, image.size) {
             image.draw(canvas, rect, picture: whole)
         } else {
             canvas.fill(rect, Ink(0.5, 0.5, 0.5, 0.25))
         }
-        return true
     }
 
     static func cover(_ rect: CGRect, _ size: CGSize) -> CGRect? {

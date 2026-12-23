@@ -12,6 +12,8 @@ state dialog = nil
 state menu = nil
 state menuAt = ["x": 0, "y": 0]
 state quote = nil
+state pinned = false
+state asking = false
 state attached = []
 state attachedLast = ""
 state forwarding = ""
@@ -37,8 +39,9 @@ func reactionsHeight() = count(reactions) > 0 ? 50 : 0
 func menuHeight() = min(reduce(menu ?? [], count(menu ?? []) > 0 ? 12 : 0, (sum, item) => sum + (item.separator == true ? 5 : 28)), viewport.height - 16 - reactionsHeight())
 func menuTop() = max(8 + reactionsHeight(), min(menuAt.y, viewport.height - menuHeight() - 8))
 func keyboardHeight() = min(keyboard.height, 197)
-func covered() = menu != nil || dialog != nil || modal != nil
+func covered() = menu != nil || dialog != nil || modal != nil || asking
 func chatStatus() = (chat.connection ?? "") == "" ? chat.status : lower(l10n("Chat.ConnectingStatus." + chat.connection))
+func selects() = page == nil ? selecting : page.selecting == true
 func forwards() = quote != nil && quote.forward == true
 func carried() = sharing != "" ? sharing : forwarding
 func files() = quote != nil && quote.edit == true ? [] : attached
@@ -75,10 +78,10 @@ on escape() {
     } else if searching && finding {
         leaveSearch()
         emit("escapeUnused")
-    } else if page != nil {
-        emit("pageClosed")
-    } else if selecting && carried() == "" {
+    } else if selects() && carried() == "" {
         emit("selectionDone")
+    } else if page != nil && !selects() {
+        emit("pageClosed")
     } else if quote != nil && chat != nil && !selecting {
         emit("quoteClosed")
     } else if carried() != "" {
@@ -106,16 +109,34 @@ func showTopics() {
     emit("chatTopics")
 }
 
-component TitleBar(title, action = nil) {
+component SelectionDone() {
+    ZStack {
+        Surface(role: .accent, shape: .capsule).frame(width: 40, height: 40)
+        HeaderGlyph(icon: "icon.chatHeaderDone", width: 30, height: 30, id: "done")
+    }.frame(width: 40, height: 40).accessibility(l10n("VoiceOver.Common.Done"), role: "button").id("selection-done").onTap { emit("selectionDone") }
+}
+
+component SelectionLayer() {
+    ZStack(alignment: .bottomLeading) {
+        Rect().fill(.clear).fillWidth().fillHeight().id("selection-area")
+            .onTap { emit("selectionPressed", x, y, contains(modifiers, "shift")) }.onScroll { emit("selectionScrolled", x, y, dx, dy, precise) }
+            .onDrag { emit("selectionDragged", x, y, x + dx, y + dy, began, ended) }.dragThreshold(4)
+        Media("screen:selection").fillWidth().frame(height: 52).id("selection")
+    }.fillWidth().fillHeight()
+}
+
+component TitleBar(title, action = nil, selecting = false) {
     HStack(spacing: 8, alignment: .center) {
         content
         Label(text: title, role: "headline").textAlign(.center).lineLimit(1).fillWidth()
         ZStack(alignment: .trailing) {
-            if action != nil {
+            if selecting {
+                SelectionDone().margin(trailing: 2)
+            } else if action != nil {
                 TextButton(title: action.title, weight: "medium", hover: "track", radius: 10, padH: 10, padV: 14, enabled: action.enabled, loading: action.loading).accessibility(action.title, role: "button").id("page-action")
                     .onTap { emit("pageAction") }
             }
-        }.frame(minWidth: 32, height: 32)
+        }.frame(minWidth: 32, height: selecting ? 40 : 32)
     }.padding(h: 10).frame(height: 50).fillWidth()
 }
 
@@ -240,12 +261,15 @@ ZStack(alignment: .topLeading) {
             Divider().frame(width: 1).fillHeight()
             if page != nil {
                 VStack(spacing: 0) {
-                    TitleBar(title: page.title, action: page.action) {
+                    TitleBar(title: page.title, action: page.action, selecting: selects()) {
                         IconAction(image: "theme:Icon_NavigationBack:accent", size: 32).cornerRadius(16, curve: "circular").hoverColor("track").accessibility(l10n("Navigation.back"), role: "button").id("page-close")
                             .onTap { emit("pageClosed") }
                     }.id("page-top")
                     Divider().fillWidth()
-                    Media("screen:page").fillWidth().fillHeight().id("page")
+                    ZStack {
+                        Media("screen:page").fillWidth().fillHeight().id("page")
+                        if selects() { SelectionLayer() }
+                    }.fillWidth().fillHeight()
                 }.fillWidth().fillHeight().background("listBackground")
             } else if chat == nil {
                 ZStack {
@@ -267,10 +291,7 @@ ZStack(alignment: .topLeading) {
                             }
                         }.justify(.center).fillWidth().fillHeight().id("chat-info").onTap { emit("chatInfo") }
                         if selecting {
-                            ZStack {
-                                Surface(role: .accent, shape: .capsule).frame(width: 40, height: 40)
-                                HeaderGlyph(icon: "icon.chatHeaderDone", width: 30, height: 30, id: "done")
-                            }.frame(width: 40, height: 40).margin(leading: -8).accessibility(l10n("VoiceOver.Common.Done"), role: "button").id("selection-done").onTap { emit("selectionDone") }
+                            SelectionDone().margin(leading: -8)
                         } else {
                         IconAction(image: "theme:Icon_ChatActions:accent", size: 32).cornerRadius(16, curve: "circular").hoverColor("track").accessibility(l10n("Chat.Context.Info"), role: "button").id("chat-menu")
                             .onTap { emit("chatMenu") }
@@ -279,11 +300,9 @@ ZStack(alignment: .topLeading) {
                     Divider().fillWidth()
                     ZStack(alignment: .bottomTrailing) {
                         Media("screen:history").fillWidth().fillHeight().id("history")
-                        if selecting {
-                            Rect().fill(.clear).fillWidth().fillHeight().id("selection-area")
-                                .onTap { emit("selectionPressed", x, y, contains(modifiers, "shift")) }.onScroll { emit("selectionScrolled", x, y, dx, dy, precise) }
-                                .onDrag { emit("selectionDragged", x, y, x + dx, y + dy, began, ended) }.dragThreshold(4)
-                            Media("screen:selection").fillWidth().frame(height: 52).id("selection")
+                        if selecting { SelectionLayer() }
+                        if pinned {
+                            ZStack(alignment: .topLeading) { Media("screen:pins").fillWidth().frame(height: 57).id("pins") }.fillWidth().fillHeight()
                         }
                         if newest != nil {
                             ChatNavigationTarget {
@@ -417,4 +436,5 @@ ZStack(alignment: .topLeading) {
             }.padding(20).frame(width: 320).background(.elevatedBackground).cornerRadius(20).id("dialog")
         }.fillWidth().fillHeight()
     }
+    if asking { Media("screen:question").fillWidth().fillHeight().id("question") }
 }.fillWidth().fillHeight().geometry($viewport)

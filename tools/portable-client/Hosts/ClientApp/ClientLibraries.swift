@@ -70,6 +70,9 @@ final class ClientLibraries: ScreenLibraries {
         result.implementAction("ui.menu") { [weak self] arguments, call in
             self?.app?.choose(arguments.count > 1 ? arguments[1].asList ?? [] : []) { call.send(arguments.first?.asString ?? "", [$0]) }
         }
+        result.implementAsync("ui.menu") { [weak self] arguments, call in
+            self?.app?.choose(arguments.first?.asList ?? [], closed: { call.reply(.null) }) { call.reply($0) }
+        }
         result.implementAction("ui.focus") { [weak self] arguments, _ in
             self?.screen?.focus(on: text(arguments, 0), selectAll: flag(arguments, 1))
         }

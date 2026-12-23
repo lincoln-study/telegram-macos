@@ -1,0 +1,24 @@
+title "Chat.Header.PinnedMessage"
+meta background = "card"
+
+import "./chat.input.state.view.loom"
+
+state barTitle = ""
+state button = ""
+state tint = nil
+state selecting = false
+state size = ["width": 0, "height": 0]
+
+on removed() { emit("closed") }
+
+func pill() {
+    let box = stateActionContainer(button, "plain", size.width, 40)
+    return ["kind": "action", "title": button, "mode": "plain", "w": box[2], "h": box[3],
+        "chrome": ["pw": size.width, "ph": 52, "x": box[0], "y": box[1], "w": box[2], "h": box[3], "tint": tint, "appearance": "", "hidden": false, "motion": nil, "interactive": true, "press": true,
+                   "menu": false, "label": button, "role": "button", "tooltip": "", "additions": []]]
+}
+
+ZStack(alignment: .bottomLeading) {
+    Media("screen:list").fillWidth().fillHeight().id("list")
+    if !selecting && button != "" && size.width > 0 { ChatInputStatePart(key: "unpin-all", st: ["s": pill(), "pressed": false, "flat": false]) }
+}.fillWidth().fillHeight().geometry($size)
