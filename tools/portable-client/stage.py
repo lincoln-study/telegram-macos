@@ -44,7 +44,7 @@ FILES = {
 
 PACKAGES = REPO / "packages"
 PORTABLE = {
-    "PlatformServices": PACKAGES / "PlatformServices/Sources/PlatformServices",
+    **{name: PACKAGES / "PlatformServices/Sources" / name for name in ("PlatformServices", "PlatformLinux", "PlatformWindows")},
     "IsolatedProcessNative": PACKAGES / "PlatformIsolation/Sources/IsolatedProcessNative",
     "IsolatedProcess": PACKAGES / "PlatformIsolation/Sources/IsolatedProcess",
     "ImageDecodeIsolated": PACKAGES / "ImageDecodePortable/Sources/ImageDecodeIsolated",
@@ -53,7 +53,8 @@ PORTABLE = {
 LOOM_COMMIT = "0cd26807e6b87d1a47c4931e6cbd54a7d31ec777"
 RESOURCES = PACKAGES / "LoomTelegram/Sources/LoomTelegram/Resources"
 LOOM_TARGETS = ("LoomPortableSIMD", "LoomSIMD", "LoomGeometry", "LoomCoreAnimation", "LoomGame", "LoomWireBytes", "LoomTiledImport", "LoomCore", "LoomCompiler")
-DESKTOP_ONLY = {"main.swift", "Bench.swift", "Android.swift", "DemoScreens.swift"}
+DESKTOP_ONLY = {"main.swift", "Bench.swift", "Android.swift", "DemoScreens.swift", "LinuxPlatform.swift", "WindowsPlatform.swift", "WindowsScreens.swift"}
+DESKTOP_SYSTEMS = {"LinuxPortal": "Linux", "WindowsClipboard": "Windows"}
 
 APP = {
     "Account/LoomAppDataAuth.swift": PACKAGES / "TelegramCoreBackend/Sources/TelegramCoreBackend/LoomAppDataAuth.swift",
@@ -245,6 +246,10 @@ def build_app(base, cache):
     for source in sorted((desktop / "Sources/LoomDesktop").glob("*.swift")):
         if source.name not in DESKTOP_ONLY:
             copy(source, app / "Desktop" / source.name)
+    for folder, system in DESKTOP_SYSTEMS.items():
+        for source in sorted((desktop / "Sources" / folder).glob("*.swift")):
+            if source.name not in DESKTOP_ONLY:
+                (app / "Desktop" / f"{folder}+{source.name}").write_text(f"#if os({system})\n{source.read_text()}#endif\n")
     for name, source in APP.items():
         (app / name).parent.mkdir(parents=True, exist_ok=True)
         (app / name).write_text(APP_IMPORTS.sub("", source.read_text()))

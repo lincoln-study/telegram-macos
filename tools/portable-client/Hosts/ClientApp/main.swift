@@ -1,8 +1,8 @@
 import CLoomHost
 import ClientPlatform
 import ClientSession
+import ClientSystem
 import Foundation
-import IsolatedProcess
 import SwiftSignalKit
 import TelegramCore
 
@@ -41,9 +41,7 @@ if options.rest.contains("--help") {
     exit(0)
 }
 
-#if !os(macOS)
-ProcessIsolatedBackend.install()
-#endif
+ClientServices.install()
 
 do {
     try FileManager.default.createDirectory(atPath: options.root + "/logs", withIntermediateDirectories: true)

@@ -49,6 +49,7 @@ ClientApp --root <folder> --sample    # a made-up local database, no network
 | `Shims/` | Portable replacements for Apple and ObjC modules |
 | `native/` | One Rust library: the MTProto engine, the CommonCrypto functions we use, gzip, big numbers and sound output |
 | `Hosts/ClientSession` | Account manager, storage key and sign-in |
+| `Hosts/ClientSystem` | `ClientServices`, the `PlatformServices` provider that `ClientApp` installs at launch: `PlatformLinux` or `PlatformWindows` where they have a service, the portable fallback for the rest. Tested by `swift test --filter ClientSystemTests` in the tree |
 | `Hosts/ClientApp` | The window: hosts the Loom documents, binds their library functions to the engine, runs search, settings and the message and chat menus from their own documents and draws nothing itself except the QR code and media |
 | `Loom/client.window.loom` | The window's own layout: chat list, chat, composer, pages, dialogs and menus |
 | `Loom/client.profile.loom` | The profile of a person, group or channel, built from the info card of `peer.info.card.loom` |
@@ -70,6 +71,7 @@ python3 -B tools/portable-client/stage.py <folder>
 
 ## Limits
 
+- `Platform.current` answers with the system on Linux for links, files, folders, notifications and file panels, and on Windows for links, files, folders, the clipboard and displays. The other services are still the portable fallback. On Windows a file is shown by opening its folder without selecting it, and moving files to the recycle bin fails.
 - Traffic goes over TCP, directly or through a SOCKS5 or MTProxy server. Set one up in Settings (Edit, then Proxy) or, when Telegram can't be reached, with the button on the sign-in page. Web proxies and the TLS and HTTP carriers are off.
 - The storage key is protected with DPAPI on Windows. On Linux and macOS it is a file only the user can read.
 - Media bytes are decoded only in two helper processes that `ProcessIsolatedBackend` starts in the platform sandbox (seccomp and Landlock on Linux, an AppContainer on Windows). `ImageDecodeHelper` turns photos, stickers and thumbnails into RGBA of at most 2048 pixels per edge. `MediaPlaybackHelper` returns frames and samples of animated stickers, custom emoji, GIFs, videos, round videos, voice messages and music. Keep both beside `ClientApp`.
