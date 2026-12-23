@@ -191,7 +191,17 @@ public final class PlatformBlockObservation: PlatformObservation {
 
 public extension NotificationCenter {
     func observe(_ names: [Notification.Name], object: AnyObject? = nil, _ handler: @escaping () -> Void) -> PlatformObservation {
+        #if canImport(ObjectiveC)
         let tokens = names.map { addObserver(forName: $0, object: object, queue: nil) { _ in handler() } }
+        #else
+        let isLimited = object != nil
+        let tokens = names.map {
+            addObserver(forName: $0, object: nil, queue: nil) { [weak object] note in
+                if isLimited { guard let object, let sender = note.object, object === sender as AnyObject else { return } }
+                handler()
+            }
+        }
+        #endif
         return PlatformBlockObservation { for token in tokens { self.removeObserver(token) } }
     }
 }
