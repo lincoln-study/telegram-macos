@@ -1,6 +1,7 @@
-import Cocoa
+import Foundation
 import InputDataUI
 import LoomCore
+import LoomUI
 import ChatCore
 import HostedRows
 import TelegramCore
@@ -23,7 +24,7 @@ public final class ChatMessagePreviewWidgetItem: HostedRowItem {
     private var rowHeight = ChatPreviewWidgetLayout.emptyHeight
     private var observer: Int?
 
-    public init(_ size: NSSize, entry: ChatHistoryEntry, message: Message, widget: TelegramMediaWidget, interaction: ChatInteraction,
+    public init(_ size: CGSize, entry: ChatHistoryEntry, message: Message, widget: TelegramMediaWidget, interaction: ChatInteraction,
          presentation: TelegramPresentationTheme, heightDidChange: @escaping () -> Void) {
         self.widget = widget
         self.heightDidChange = heightDidChange
@@ -61,7 +62,7 @@ public final class ChatMessagePreviewWidgetItem: HostedRowItem {
         return result
     }
 
-    private func measured(_ size: NSSize) -> (height: CGFloat, rowHeight: CGFloat)? {
+    private func measured(_ size: CGSize) -> (height: CGFloat, rowHeight: CGFloat)? {
         ChatPreviewWidgetLayout.measured(size, width: renderWidth, scrollInset: HTMLBubbleView.scrollIndicatorInset,
                                          stats: state.statsReservedHeight)
     }
@@ -82,7 +83,7 @@ public final class ChatMessagePreviewWidgetItem: HostedRowItem {
         }
     }
 
-    func contentDidChange(_ size: NSSize) {
+    func contentDidChange(_ size: CGSize) {
         guard let updated = measured(size), abs(updated.height - contentHeight) > 0.5 else { return }
         contentHeight = updated.height
         rowHeight = updated.rowHeight
@@ -102,7 +103,7 @@ public final class ChatMessagePreviewWidgetMount {
     private let item: ChatMessagePreviewWidgetItem
     private var renderWidth: CGFloat?
 
-    public let view: NSView
+    public let view: LoomView
 
     fileprivate init?(item: ChatMessagePreviewWidgetItem) {
         guard let bubble = HTMLInteractiveBubble() else { return nil }
