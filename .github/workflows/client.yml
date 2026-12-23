@@ -1,0 +1,171 @@
+name: Portable client
+on:
+  push:
+    branches: [client-check]
+permissions:
+  contents: read
+concurrency:
+  group: client
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: '0'
+  IOS: 9dc6a9106a16162e6935e90f8ee39864e4bfd2b1
+  GENERATOR: 52a7bbfe556a16a4d1f94b7f1f655c329ba38bf1
+  SWIFT: '6.2.3'
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: curl --fail --silent --show-error --location --compressed https://www.swift.org/keys/all-keys.asc | gpg --batch --import -
+      - uses: swift-actions/setup-swift@v3
+        with:
+          swift-version: ${{ env.SWIFT }}
+      - name: Sources
+        run: bash lab/sources.sh
+      - uses: actions/cache/restore@v4
+        id: generated
+        with: &generated
+          path: generated
+          key: generated-${{ env.IOS }}
+      - name: Generate
+        run: bash lab/generate.sh
+      - if: steps.generated.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: *generated
+      - uses: actions/cache/restore@v4
+        id: prepared
+        with: &prepared
+          path: work/cache
+          key: stage-${{ hashFiles('tools/portable-client/stage.py') }}
+          restore-keys: stage-
+      - name: Stage
+        run: bash lab/stage.sh
+      - if: always() && steps.prepared.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: *prepared
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tree
+          path: tree.tar.gz
+          compression-level: 0
+          retention-days: 3
+  windows:
+    needs: stage
+    runs-on: windows-2022
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.longpaths true
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: lab
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          swift-version: swift-6.2.3-release
+          swift-build: 6.2.3-RELEASE
+      - uses: actions/cache/restore@v4
+        with: &windows-cache
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            client
+          key: windows2022-${{ github.sha }}
+          restore-keys: windows2022-
+      - uses: actions/download-artifact@v4
+        with:
+          name: tree
+          path: new
+      - name: Build
+        id: build
+        run: bash lab/build.sh
+      - if: always() && !contains(github.event.head_commit.message, 'nocache')
+        uses: actions/cache/save@v4
+        with: *windows-cache
+      - name: Test
+        run: bash lab/test.sh
+      - name: Look
+        if: always() && steps.build.outcome == 'success'
+        run: bash lab/look.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: result
+          retention-days: 14
+  linux:
+    needs: [stage, windows]
+    if: ${{ !cancelled() && needs.stage.result == 'success' && contains(github.event.head_commit.message, 'Linux') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: lab
+      - run: curl --fail --silent --show-error --location --compressed https://www.swift.org/keys/all-keys.asc | gpg --batch --import -
+      - uses: swift-actions/setup-swift@v3
+        with:
+          swift-version: ${{ env.SWIFT }}
+      - name: Packages
+        run: |
+          sudo timeout 120 apt-get update || sudo timeout 120 apt-get update
+          sudo timeout 900 apt-get install -y --no-install-recommends dbus dbus-x11 imagemagick libasound2-dev libfontconfig-dev libwayland-dev libx11-xcb-dev libxcb-randr0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev mesa-vulkan-drivers pkg-config python3-dbus python3-gi xauth xdotool xvfb
+      - uses: actions/cache/restore@v4
+        id: restored
+        with: &linux-cache
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            client
+          key: linux-${{ github.sha }}
+          restore-keys: linux-
+      - uses: actions/download-artifact@v4
+        with:
+          name: tree
+          path: new
+      - name: Build
+        id: build
+        run: bash lab/build.sh
+      - if: always() && !contains(github.event.head_commit.message, 'nocache')
+        uses: actions/cache/save@v4
+        with: *linux-cache
+      - name: Test
+        run: bash lab/test.sh
+      - name: Look
+        if: always() && steps.build.outcome == 'success'
+        run: bash lab/look.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux
+          path: result
+          retention-days: 14
+  checks:
+    needs: [stage, windows, linux]
+    if: ${{ !cancelled() && needs.stage.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: The newest commit
+        run: |
+          git init -q . && git remote add origin https://github.com/${{ github.repository }}
+          git ls-remote --exit-code origin refs/heads/client-final && ref=refs/heads/client-final || ref=${{ github.sha }}
+          git fetch -q --depth 1 origin "$ref" && git checkout -q --detach FETCH_HEAD && git log --oneline -1
+      - run: curl --fail --silent --show-error --location --compressed https://www.swift.org/keys/all-keys.asc | gpg --batch --import -
+      - uses: swift-actions/setup-swift@v3
+        with:
+          swift-version: ${{ env.SWIFT }}
+      - name: Linux package tests
+        run: bash lab/packages.sh
+      - name: Lints
+        if: ${{ !cancelled() }}
+        run: bash lab/lint.sh
