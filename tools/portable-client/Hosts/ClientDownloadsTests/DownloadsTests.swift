@@ -180,6 +180,24 @@ final class DownloadsTests: XCTestCase {
         XCTAssertEqual(bytes(target), Data("other".utf8))
     }
 
+    func testAFileThatChangesAfterTheChoiceIsNotOverwritten() throws {
+        let target = root.appendingPathComponent("chosen.pdf")
+        desktop.answer = .chosen(target)
+        saver.saveAs(source)
+        try Data("other".utf8).write(to: target)
+        wait("the server is asked") { server.active == 1 }
+        server.send(content, at: 0, end: true)
+        wait("the new file is kept") { failures.count == 1 }
+        XCTAssertEqual(bytes(target), Data("other".utf8))
+        saver.saveAs(source)
+        try Data("changed".utf8).write(to: target)
+        wait("the changed file is kept") { failures.count == 2 }
+        XCTAssertEqual(bytes(target), Data("changed".utf8))
+        saver.saveAs(source)
+        wait("the file is replaced after another choice") { bytes(target) == content }
+        XCTAssertEqual(notices.count, 2)
+    }
+
     func testEverySavedFileIsMarkedAsDownloadedOnce() {
         let target = root.appendingPathComponent("chosen.pdf"), photo = DownloadSource(report, name: "photo.jpg", fetch: source.fetch)
         box.storeResourceData(report.id, data: content, synchronous: true)

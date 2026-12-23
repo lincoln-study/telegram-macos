@@ -48,12 +48,12 @@ public final class FileSaver {
     public func saveAs(_ source: DownloadSource) {
         let folder = folder.url, workspace = workspace(), request = PlatformSavePanelRequest(nameFieldStringValue: DownloadName(source.name).text(in: folder), canCreateDirectories: true, directoryURL: folder)
         panels().save(request, host: .floating) { [weak self, panelsMayBeMissing] result in
+            let seen = result.value.flatMap(DownloadFolder.attributes)
             DispatchQueue.main.async {
                 switch result {
                 case let .chosen(target):
-                    let replacing = FileManager.default.fileExists(atPath: target.path)
                     self?.store(source, {
-                        try DownloadFolder.write($0, to: target, replacing: replacing)
+                        try DownloadFolder.write($0, to: target, replacing: seen)
                         workspace.markDownloaded(target)
                     }) {}
                 case .cancelled: break
