@@ -1,0 +1,128 @@
+name: Check
+on:
+  push:
+    branches: [check-win-linux]
+permissions:
+  contents: read
+concurrency:
+  group: check-win-linux
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.longpaths true
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Command
+        run: |
+          sudo systemctl mask NetworkManager.service NetworkManager-wait-online.service NetworkManager-dispatcher.service
+          sudo timeout 120 apt-get update -qq || sudo timeout 120 apt-get update -qq
+          sudo timeout 600 apt-get install -y -qq --no-install-recommends network-manager xdg-desktop-portal python3-gi dbus iproute2 iptables dnsmasq-base > apt.log 2>&1 || tail -20 apt.log
+          NetworkManager --version; dpkg -l xdg-desktop-portal libglib2.0-0t64 | grep ^ii | cut -c1-90
+          sudo ip netns add lab
+          sudo ip link add net1 type veth peer name peer1
+          sudo ip link set net1 netns lab
+          sudo ip addr add 10.77.1.1/24 dev peer1
+          sudo ip link set peer1 up
+          sudo ip -n lab link set lo up
+          sudo sysctl -qw net.ipv4.ip_forward=1
+          sudo iptables -t nat -A POSTROUTING -s 10.77.0.0/16 -j MASQUERADE
+          sudo iptables -I FORWARD -j ACCEPT
+          sudo dnsmasq --interface=peer1 --bind-interfaces --port=0 --dhcp-range=10.77.1.50,10.77.1.60,1h --dhcp-option=6,1.1.1.1 --pid-file=/tmp/dnsmasq.pid
+          cat > bus.conf <<'END'
+          <busconfig>
+            <type>system</type><listen>unix:path=/tmp/lab-system-bus</listen><auth>EXTERNAL</auth>
+            <policy context="default"><allow user="*"/><allow own="*"/><allow send_type="method_call"/><allow send_type="signal"/><allow send_requested_reply="true" send_type="method_return"/><allow send_requested_reply="true" send_type="error"/><allow receive_type="method_call"/><allow receive_type="method_return"/><allow receive_type="error"/><allow receive_type="signal"/><allow send_destination="*"/></policy>
+          </busconfig>
+          END
+          sudo dbus-daemon --config-file=$PWD/bus.conf --fork
+          sudo chmod 666 /tmp/lab-system-bus
+          export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/lab-system-bus
+          mkdir -p nm/conf.d nm/system-connections
+          cat > nm/nm.conf <<'END'
+          [main]
+          plugins=keyfile
+          auth-polkit=false
+          dhcp=internal
+          dns=none
+          rc-manager=unmanaged
+          [logging]
+          level=INFO
+          END
+          sudo ip netns exec lab env DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS bash -c "mount -o remount,ro /sys; exec NetworkManager --no-daemon --config=$PWD/nm/nm.conf --config-dir=$PWD/nm/conf.d --system-config-dir=$PWD/nm/conf.d --state-file=$PWD/nm/state --log-level=INFO" > nm.log 2>&1 &
+          sleep 4
+          sudo -E nmcli general status
+          sudo -E nmcli device set net1 managed yes
+          sudo -E nmcli connection add type ethernet ifname net1 con-name cable autoconnect yes ipv4.method auto ipv6.method disabled
+          sleep 6
+          sudo -E nmcli device status
+          sudo ip -n lab route
+          cat > watch.py <<'END'
+          import sys
+          from datetime import datetime
+          from gi.repository import Gio, GLib
+          name, path, monitor = "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.NetworkMonitor"
+          session, system, loop = Gio.bus_get_sync(Gio.BusType.SESSION), Gio.bus_get_sync(Gio.BusType.SYSTEM), GLib.MainLoop()
+          def say(text): print(datetime.now().strftime("%H:%M:%S.%f")[:-3], text, flush=True)
+          def status():
+              values = session.call_sync(name, path, monitor, "GetStatus", None, None, 0, 3000, None).unpack()[0]
+              return f"available {values['available']}, connectivity {values['connectivity']}, metered {values['metered']}"
+          seen = {"signal": "", "poll": ""}
+          def changed(*_):
+              seen["signal"] = status()
+              say(f"portal: changed, the answer right after it: {seen['signal']}")
+          def poll():
+              now = status()
+              if now != seen["poll"]: say(f"    the answer now, asked every 50 ms: {now}")
+              seen["poll"] = now
+              return True
+          def manager(*values):
+              changes = values[5].unpack()[1]
+              found = {key: changes[key] for key in ("State", "Connectivity", "Metered", "PrimaryConnection") if key in changes}
+              if found: say(f"    NetworkManager: {found}")
+          session.signal_subscribe(name, monitor, "changed", path, None, 0, changed)
+          system.signal_subscribe("org.freedesktop.NetworkManager", "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/NetworkManager", None, 0, manager)
+          def told(*_):
+              line = sys.stdin.readline().strip()
+              if not line: loop.quit(); return False
+              if line == "compare": say(f"-- after all that: last answer after a signal: {seen['signal']}; the answer now: {status()}{'' if seen['signal'] == status() else '   <<< STALE'}")
+              else: say(f"-- {line}")
+              return True
+          GLib.io_add_watch(sys.stdin, GLib.IO_IN | GLib.IO_HUP, told)
+          GLib.timeout_add(50, poll)
+          say("watching")
+          loop.run()
+          END
+          cat > run.sh <<'END'
+          eval $(dbus-launch --sh-syntax 2>/dev/null) || true
+          if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then dbus-daemon --session --fork --print-address > session.address; export DBUS_SESSION_BUS_ADDRESS=$(cat session.address); fi
+          export XDG_CURRENT_DESKTOP=GNOME XDG_RUNTIME_DIR=$(mktemp -d)
+          /usr/libexec/xdg-desktop-portal -r -v > portal.log 2>&1 &
+          sleep 3
+          mkfifo steps
+          python3 -X utf8 watch.py < steps &
+          exec 3> steps
+          step() { echo "$1" >&3; sleep 0.1; }
+          sleep 2
+          for turn in 1 2 3; do
+            step "the cable is pulled"; sudo ip link set peer1 down; sleep 14; step compare
+            step "the cable is back"; sudo ip link set peer1 up; sleep 14; step compare
+          done
+          step "the user disconnects in the menu"; sudo env DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS nmcli device disconnect net1; sleep 8; step compare
+          step "the user connects in the menu"; sudo env DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS nmcli device connect net1; sleep 8; step compare
+          step "networking off (as before the computer sleeps)"; sudo env DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS nmcli networking off; sleep 8; step compare
+          step "networking on"; sudo env DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS nmcli networking on; sleep 12; step compare
+          exec 3>&-
+          sleep 1
+          grep -i "network\|monitor" portal.log | head -5
+          END
+          sudo ip netns exec lab sudo -u $USER env PATH=$PATH DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS bash run.sh
+          echo "=== NetworkManager"; grep -E "state change|carrier|state is now|dhcp4.*state" nm.log | tail -60 | cut -c1-180
+          true
+          
