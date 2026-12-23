@@ -183,6 +183,17 @@ bool client_shell_open(const uint16_t *target) {
     return ShellExecuteExW(&open);
 }
 
+int64_t client_clipboard_bitmap(uint8_t *bytes, int64_t capacity) {
+    HANDLE bitmap = GetClipboardData(CF_DIB);
+    int64_t size = bitmap == NULL ? 0 : (int64_t)GlobalSize(bitmap);
+    const void *pixels = size > 0 && size <= capacity ? GlobalLock(bitmap) : NULL;
+    if (pixels != NULL) {
+        memcpy(bytes, pixels, (size_t)size);
+        GlobalUnlock(bitmap);
+    }
+    return size;
+}
+
 static const wchar_t *const theme = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 
 int64_t client_light_theme(void) {

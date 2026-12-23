@@ -569,7 +569,7 @@
          if painter.field == nil, parent != nil || nested.values.contains(where: \.editing) { return }
          let e = painter.field?.element, edit = painter.field?.edit, secure = e.map(Field.secret) ?? false
          let marked = edit?.marked, none = UInt32.max
-@@ -1370,13 +1443,15 @@
+@@ -1370,12 +1443,15 @@
          return true
      }
  
@@ -580,13 +580,13 @@
  
      var openMenu: EditMenu? { painter.menu }
      var editing: Bool { painter.field?.element != nil || nested.values.contains(where: \.editing) }
- 
-+    var composing: Bool { painter.field?.edit.marked != nil || nested.values.contains(where: \.composing) }
++    var focused: String? { painter.field?.element?.style.id }
 +
++    var composing: Bool { painter.field?.edit.marked != nil || nested.values.contains(where: \.composing) }
+ 
      func show(_ values: [String: Value]) {
          updates.merge(values) { $1 }
-         loom_host_redraw()
-@@ -1421,6 +1496,7 @@
+@@ -1421,6 +1497,7 @@
          if let field = painter.field, let e = field.element, field.edit.marked == nil, let key = FieldTexts.key(e), pressed?(key, name, field.edit.selection) == true { return }
          if name == "tab" { return tab(back: extending) }
          guard let field = painter.field, let e = field.element else { return page(name) }
@@ -594,7 +594,7 @@
          let far = command && modifiers & 8 != 0
          if field.edit.marked != nil, name != "z" {
              edited(field) { if ["backspace", "escape"].contains(name) { $0.cancel() } else { $0.unmark() } }
-@@ -1440,10 +1516,12 @@
+@@ -1440,10 +1517,12 @@
              move(to: layout.step(extending ? edit.caret : lines < 0 ? selection.lowerBound : selection.upperBound, lines: lines))
          }
          let steps = selection.isEmpty || extending || word || far
