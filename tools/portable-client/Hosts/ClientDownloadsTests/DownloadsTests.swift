@@ -213,10 +213,28 @@ final class DownloadsTests: XCTestCase {
         XCTAssertTrue(notices.isEmpty)
     }
 
-    func testWithoutASavePanelTheFileGoesToTheDownloadFolder() {
+    func testWhereAPanelAlwaysExistsItsFailureIsReportedAndNothingIsWritten() {
+        saveWithoutAnAnswer(panelsMayBeMissing: false)
+        wait("the failure is reported") { failures.count == 1 }
+        settle()
+        XCTAssertEqual(kept, [])
+        XCTAssertEqual(notices.count, 1)
+        #if os(Windows)
+        XCTAssertFalse(FileSaver.panelsMayBeMissing)
+        #else
+        XCTAssertTrue(FileSaver.panelsMayBeMissing)
+        #endif
+    }
+
+    private func saveWithoutAnAnswer(panelsMayBeMissing: Bool) {
         desktop.answer = .failed
         box.storeResourceData(report.id, data: content, synchronous: true)
+        saver = FileSaver(downloads, workspace: self.desktop, panels: self.desktop, panelsMayBeMissing: panelsMayBeMissing) { [weak self] in self?.notices.append($0) }
         saver.saveAs(source)
+    }
+
+    func testWithoutASavePanelTheFileGoesToTheDownloadFolder() {
+        saveWithoutAnAnswer(panelsMayBeMissing: true)
         wait("the place is told") { stored.map(\.lastPathComponent) == ["report_.pdf"] }
         XCTAssertEqual(bytes(stored.first), content)
     }

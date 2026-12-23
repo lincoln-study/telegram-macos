@@ -7,6 +7,7 @@ import PlatformServices
 import PlatformLinux
 #elseif os(Windows)
 import PlatformWindows
+import WinSDK
 #endif
 
 enum ClientServices {
@@ -46,17 +47,18 @@ enum ClientServices {
         let pasteboard = WindowsPasteboard(Clipboard(NativeOwner()))
         Screen.copy = pasteboard.copyText
         let links = program().map { WindowsLinkHandler(executable: $0, registry: HostRegistry()) }
-        ProcessIsolatedBackend.install { windows(helpers: $0, shell: HostShell(), displays: HostDisplays(), pasteboard: pasteboard, settings: HostSettings(), links: links, idle: idle) }
+        ProcessIsolatedBackend.install { windows(helpers: $0, shell: HostShell(), displays: HostDisplays(), pasteboard: pasteboard, settings: HostSettings(), links: links, dialogs: HostFileDialogs(), idle: idle) }
     }
 
     static func inputReceived() { idle.inputReceived() }
 
     static func windows(helpers: IsolatedBackend = HeadlessIsolatedHelpers(), shell: WindowsShellBus, displays: WindowsDisplaySource, pasteboard: PlatformPasteboard? = nil,
-                        settings: WindowsSettingsSource? = nil, links: WindowsLinkHandler? = nil, idle: WindowsIdleTime? = nil) -> PlatformServicing {
+                        settings: WindowsSettingsSource? = nil, links: WindowsLinkHandler? = nil, dialogs: WindowsFileDialogDriver? = nil, idle: WindowsIdleTime? = nil) -> PlatformServicing {
         let workspace = WindowsWorkspace(shell: shell, base: Platform.headless().workspace)
         workspace.linkHandler = links
         return Platform.headless(isolatedHelpers: helpers, workspace: workspace, pasteboard: pasteboard, screens: WindowsScreens(source: displays),
-                                 appearance: settings.map { WindowsAppearanceCenter(source: $0) }, input: idle.map { idle in DesktopInput(host: HostInput { idle.current }) })
+                                 filePanels: dialogs.map { WindowsFilePanels(driver: $0, owner: HostWindow()) }, appearance: settings.map { WindowsAppearanceCenter(source: $0) },
+                                 input: idle.map { idle in DesktopInput(host: HostInput { idle.current }) })
     }
     #else
     static func install() {}
@@ -158,13 +160,29 @@ private final class HostSettings: WindowsSettingsSource {
     }
 }
 
+private final class HostWindow: WindowsParentWindow {
+    var windowHandle: UInt64 { UInt64(UInt(bitPattern: GetActiveWindow())) }
+    func observeClose(_ handler: @escaping () -> Void) -> PlatformObservation { PlatformBlockObservation({}) }
+}
+
 private final class HostShell: WindowsShellBus {
+    private let explorer = DispatchQueue(label: "org.telegram.client.explorer")
+
     private func open(_ target: String) -> Bool { client_shell_open(Array(target.utf16) + [0]) }
 
     func openURI(_ uri: String) -> Bool { open(uri) }
     func openFile(_ path: String) -> Bool { open(path) }
     func openFolder(_ folder: String) { _ = open(folder) }
-    func revealItems(_ paths: [String], inFolder folder: String) -> Bool { false }
+    func revealItems(_ paths: [String], inFolder folder: String) -> Bool {
+        explorer.async { [self] in
+            let isReady = CoInitializeEx(nil, DWORD(COINIT_APARTMENTTHREADED.rawValue)) >= 0
+            defer { if isReady { CoUninitialize() } }
+            let found = paths.filter(FileManager.default.fileExists(atPath:))
+            if found.isEmpty || !loom_workspace_reveal(folder, found.joined(separator: "\n")) { DispatchQueue.main.async { self.openFolder(folder) } }
+        }
+        return true
+    }
+
     func recycle(_ paths: [String], completion: @escaping (Result<[String: String], Error>) -> Void) { completion(.failure(WindowsWorkspaceError.recycleFailed)) }
 }
 
