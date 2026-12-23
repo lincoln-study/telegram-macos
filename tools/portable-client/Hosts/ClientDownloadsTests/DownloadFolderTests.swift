@@ -55,6 +55,21 @@ final class DownloadFolderTests: XCTestCase {
         XCTAssertEqual(names, ["a", "b"])
     }
 
+    #if os(Windows)
+    func testAFileOnAShareIsWrittenAndReplacedThere() throws {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: "//localhost/C$"), "this computer has no administrative share")
+        let first = try file("a", "one"), second = try file("b", "two"), long = String(repeating: "long ", count: 40)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent(long + "folder"), withIntermediateDirectories: false)
+        for name in ["c", long + "folder/" + long + "name"] {
+            let local = root.appendingPathComponent(name), shared = URL(fileURLWithPath: "//localhost/" + local.path.replacingOccurrences(of: ":", with: "$"))
+            try DownloadFolder.write(first.path, to: shared, replacing: false)
+            XCTAssertEqual(try text(local), "one")
+            try DownloadFolder.write(second.path, to: shared, replacing: true)
+            XCTAssertEqual(try text(local), "two")
+        }
+    }
+    #endif
+
     #if !os(Windows)
     func testReplacingKeepsTheLinkAndThePermissionsOfTheOldFile() throws {
         let source = try file("a", "new"), target = try file("b", "old"), link = root.appendingPathComponent("link")

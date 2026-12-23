@@ -1,4 +1,5 @@
 import Foundation
+import PlatformServices
 import Postbox
 
 public struct DownloadFolder {
@@ -26,7 +27,7 @@ public struct DownloadFolder {
     }
 
     public static func write(_ source: String, to chosen: URL, replacing: Bool) throws {
-        let files = FileManager.default, target = chosen.resolvingSymlinksInPath()
+        let files = FileManager.default, target = chosen.followingLinks
         var isFolder: ObjCBool = false
         guard files.isReadableFile(atPath: source) else { throw CocoaError(.fileReadNoSuchFile) }
         guard replacing, files.fileExists(atPath: target.path, isDirectory: &isFolder) else { return try MediaBoxContent.copyItem(atPath: source, toPath: target.path) }
