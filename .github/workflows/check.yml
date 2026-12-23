@@ -1,0 +1,106 @@
+name: Check
+on:
+  push:
+    branches: [check-win-winpaste]
+permissions:
+  contents: read
+concurrency:
+  group: check-win-winpaste
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 95
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.longpaths true
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          swift-version: swift-6.2.3-release
+          swift-build: 6.2.3-RELEASE
+      - name: Command
+        run: |
+          set +e
+          export CARGO_INCREMENTAL=0
+          t0=$(date +%s); at() { echo "#### $(( $(date +%s) - t0 )) s: $*"; }
+          top=$PWD
+          mkdir -p /c/proof
+          git fetch -q --depth 1 origin 83cacc25a150f33d99a98a0ddce2933e85fee1aa || exit 1
+          for i in 0 1 2 3; do git show FETCH_HEAD:check/tree.part0$i; done > /c/proof/base.tar.xz
+          python -X utf8 -c 'import tarfile; tarfile.open("C:/proof/base.tar.xz").extractall("C:/proof/base")'
+          python -X utf8 check/unpack.py . check C:/proof/base/tree client && cd client || exit 1
+          python -X utf8 "$top/check/no-storyring.py" . || exit 1
+          export PASTE_ITEM=631,535
+          at unpacked
+          export CLIENT_NATIVE_LIBRARY=$(cygpath -m "$PWD/native/target/release") LOOM_HOST_LIBRARY=$(cygpath -m "$PWD/host/gpui/target/release")
+          export CLIENT_MEDIA_LIBRARY=$(cygpath -m "$PWD/host/media/target/release") CLIENT_PLAYBACK_LIBRARY=$(cygpath -m "$PWD/playback/target/release")
+          (
+            cargo build --release --manifest-path native/Cargo.toml; echo "native exit $?"
+            cargo build --release --lib --manifest-path host/media/Cargo.toml; echo "media exit $?"
+            cargo build --release --lib --manifest-path playback/Cargo.toml; echo "playback exit $?"
+            cd host/gpui && cargo rustc --locked --release --lib --crate-type cdylib --features capture; echo "gpui exit $?"
+            cp target/release/loom_gpui.dll.lib target/release/loom_gpui.lib
+            date
+          ) > /c/proof/cargo.txt 2>&1 < /dev/null &
+          cargo=$!
+          for target in ClientApp ImageDecodeHelper MediaPlaybackHelper; do
+            swift build --target $target > /c/proof/compile-$target.txt 2>&1 < /dev/null; code=$?; at "$target compiled, exit $code"
+            if [ $code != 0 ]; then
+              grep -E "error" /c/proof/compile-$target.txt | sort -u | head -30
+              swift build -j 2 --target $target > /c/proof/compile-$target.txt 2>&1 < /dev/null; code=$?; at "$target again, exit $code"
+              [ $code = 0 ] || { tail -30 /c/proof/compile-$target.txt; kill $cargo; exit 1; }
+            fi
+          done
+          wait $cargo; at "cargo is done"; grep -E "exit|^error" /c/proof/cargo.txt
+          app() {
+            for product in ImageDecodeHelper MediaPlaybackHelper ClientApp; do
+              swift build --product $product > /c/proof/link.txt 2>&1 < /dev/null; code=$?; at "$product linked, exit $code"
+              [ $code = 0 ] || { grep -E "error|undefined|unresolved" /c/proof/link.txt | sort -u | head -30; tail -5 /c/proof/link.txt; return 1; }
+            done
+            products=$(cygpath -u "$(swift build --show-bin-path)")
+            cp host/gpui/target/release/loom_gpui.dll "$products/"
+            python -X utf8 - "$(cygpath -m "$products")" <<'PY'
+          import os, pathlib, shutil, sys
+          runtime = next(pathlib.Path(folder) for folder in os.environ["PATH"].split(os.pathsep) if folder and pathlib.Path(folder, "swiftCore.dll").is_file())
+          for library in runtime.glob("*.dll"): shutil.copy2(library, sys.argv[1])
+          print("the Swift runtime is beside the client,", len(list(runtime.glob("*.dll"))), "libraries from", runtime)
+          PY
+          }
+          proof() {
+            timeout 1500 powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$top/check/proof.ps1")" -Mode $1 -App "$(cygpath -w "$products/ClientApp.exe")" -Root "C:\\proof\\profile-$1" > /c/proof/$1.txt 2>&1 < /dev/null
+            echo "proof $1 exit $?"; tr -d '\r' < /c/proof/$1.txt
+            taskkill //f //im ClientApp.exe > /dev/null 2>&1
+            cat /c/proof/client-$1.txt /c/proof/client-$1-errors.txt 2> /dev/null | tr -d '\r' | grep -v "SQL error" | sort | uniq -c | sort -rn | head -12
+            true
+          }
+          pictures() {
+            for file in /c/proof/pictures/$1-*; do
+              [ -f "$file" ] || continue
+              echo "BEGIN-$(basename "$file")"; base64 -w 8000 "$file"; echo "END-$(basename "$file")"
+            done
+          }
+          ls -l /c/proof
+          app && { proof after; pictures after; }
+          at "after is done"
+          swift build --build-tests > /c/proof/tests.txt 2>&1 < /dev/null; at "tests built, exit $?"
+          grep -E "error" /c/proof/tests.txt | sort -u | head -20
+          cp host/gpui/target/release/loom_gpui.dll "$products/"
+          for target in ClientServicesTests ClientPasteTests ClientUploadsTests; do
+            timeout 400 swift test --skip-build --filter "$target" > /c/proof/$target.txt 2>&1 < /dev/null; echo "$target exit $?"
+            grep -E "error:|failed|Client(Services|Paste)Tests.*passed \(|Executed" /c/proof/$target.txt | tail -22
+          done
+          at "client tests are done"
+          timeout 900 swift test --package-path ../packages/PlatformServices > /c/proof/package.txt 2>&1 < /dev/null; echo "the whole package exit $?"
+          grep -E "error:|failed|skipped|Executed" /c/proof/package.txt | tail -20
+          at "the package is done"
+          timeout 300 swift test --skip-build --filter "^(ClientDownloadsTests|ClientSessionTests)[.]" > /c/proof/other-tests.txt 2>&1 < /dev/null; echo "ClientDownloadsTests and ClientSessionTests exit $?"
+          grep -E "error:|Fatal|failed [(]|Executed" /c/proof/other-tests.txt | tail -20 | cut -c1-300
+          timeout 1400 swift test --skip-build --filter "^ClientAppTests[.]" > /c/proof/app-tests.txt 2>&1 < /dev/null; echo "all of ClientAppTests exit $?"
+          echo "$(grep -cE "passed [(]" /c/proof/app-tests.txt) passed, last: $(grep "started at" /c/proof/app-tests.txt | tail -1)"
+          grep -E "error:|Fatal|failed [(]|Executed" /c/proof/app-tests.txt | tail -60 | cut -c1-300
+          at "all done"
