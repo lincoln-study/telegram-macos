@@ -193,7 +193,7 @@ final class PlatformRegularFileTests: XCTestCase {
         process.standardInput = input
         #if os(Windows)
         let protectedProcess: Int32 = 4
-        process.executableURL = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["ComSpec"]))
+        process.executableURL = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment.first { $0.key.uppercased() == "COMSPEC" }).value)
         process.standardOutput = FileHandle.nullDevice
         #else
         let protectedProcess: Int32 = 1
