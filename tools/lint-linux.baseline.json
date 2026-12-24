@@ -1,5 +1,5 @@
 {
-  "total": 244,
+  "total": 243,
   "packages": [
     "ApiCredentials",
     "AppAnalytics",
@@ -116,7 +116,7 @@
     "ModelPreviewUI": ["ModelPreviewGLTF", "ModelPreviewMessages", "ModelPreviewPolicy"],
     "NeuralActivityViews": ["NeuralActivityMotion", "NeuralActivityViews"],
     "NewsUI": ["NewsRules"],
-    "NumberPluralization": ["NumberPluralization", "PluralizationRules"],
+    "NumberPluralization": ["NumberPluralization"],
     "OnDeviceSpeech": ["OnDeviceSpeech", "SpeechNative", "TranslationLanguages"],
     "PeerInfoUI": ["PeerInfoLayout", "PeerInfoRules"],
     "PeerMediaUI": ["PeerMediaPaging"],
