@@ -98,7 +98,6 @@ let hookInstallers: [() -> Void] = [
     installNotificationListenerHooks,
     { FeatureFilePanelsHooks.showSavedPathSuccess = { appDelegate?.showSavedPathSuccess($0) } },
     installAppLinks,
-    installInstantPageRenderHooks,
     installLottieRenderHooks,
     {
         DispatchQueue.global(qos: .userInitiated).async {

@@ -3,11 +3,9 @@ import AppKit
 import LoomAppKit
 import LoomCore
 import LoomUI
-import PlatformFormulaMac
 import PlatformServices
 @testable import RichTextEditorViews
 import RichTextEditorCore
-import SwiftMath
 import XCTest
 
 typealias TestHostView = NSView
@@ -18,12 +16,6 @@ typealias TestEvent = NSEvent
 private let preparedPlatform: Void = {
     _ = NSApplication.shared
     NSApp.setActivationPolicy(.accessory)
-    RichTextFormulaRenderer.render = { latex, fontSize, color in
-        guard let rendered = MTMathRenderer.render(latex: latex, fontSize: fontSize, mode: .text, fonts: MacFormulaFonts.shared) else {
-            return nil
-        }
-        return RichTextFormulaRenderResult(image: rendered.drawing.image(color: color.nsColor), size: rendered.size, descent: rendered.descent)
-    }
 }()
 
 func prepareTestPlatform() { _ = preparedPlatform }

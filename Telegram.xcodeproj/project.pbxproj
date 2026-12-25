@@ -622,7 +622,6 @@
 		29B9B2CF4D64B3C4CF4AEA48 /* SettingsUI in Frameworks */ = {isa = PBXBuildFile; productRef = F31F9758C68E1A13DB8606A5 /* SettingsUI */; };
 		4814A4962B44210D05A4FD0F /* SettingsHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82B79FE406ED26EC2F7FE23 /* SettingsHooksInstall.swift */; };
 		07EF0922DAB1D45FDCF8AF9E /* InlineStickerLayer in Frameworks */ = {isa = PBXBuildFile; productRef = 4C61EB52D2B03822EFD5263F /* InlineStickerLayer */; };
-		56EBFD2B3EFA2379AFACDF40 /* InstantPageRenderHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56476F0CAFE1B8E84B91B0D2 /* InstantPageRenderHooksInstall.swift */; };
 		2044E554BD4864CC673C6741 /* Spotlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 845CFCF457831DA800FBA7CF /* Spotlight.swift */; };
 		0559C406EB7D21559190974E /* SkinWindowTitlebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16885A86FE5BC9FC9354D78 /* SkinWindowTitlebar.swift */; };
 		BD2936A2750E3FE6BCE9E2B3 /* DeclareEncodables.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE86FB0F59E064B14FB93C24 /* DeclareEncodables.swift */; };
@@ -1068,7 +1067,6 @@
 		00AE230B300112A4002DAD5B /* menu_article.tgs */ = {isa = PBXFileReference; lastKnownFileType = file; path = menu_article.tgs; sourceTree = "<group>"; };
 		6DF2B389CBB80EB29FD391E4 /* menu_message.tgs */ = {isa = PBXFileReference; lastKnownFileType = file; path = menu_message.tgs; sourceTree = "<group>"; };
 		0622EFB547D10790F4F02F6D /* Exports.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Exports.swift; sourceTree = "<group>"; };
-		56476F0CAFE1B8E84B91B0D2 /* InstantPageRenderHooksInstall.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InstantPageRenderHooksInstall.swift; sourceTree = "<group>"; };
 		47318F78978A06BD3FA4B985 /* PasscodeUIHooksInstall.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasscodeUIHooksInstall.swift; sourceTree = "<group>"; };
 		161B04EAF32DFAF90529A800 /* PremiumUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PremiumUI; path = packages/PremiumUI; sourceTree = "<group>"; };
 		170C7DFA984F778273587EA7 /* ChatHistoryModel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ChatHistoryModel; path = packages/ChatHistoryModel; sourceTree = "<group>"; };
@@ -3270,7 +3268,6 @@
 				A1CC80D01275FAA7FCDE0488 /* GroupCallScreenUIHooksInstall.swift */,
 				85D7BB2C3B124A0F863F1660 /* InputDataUIHooksInstall.swift */,
 				47318F78978A06BD3FA4B985 /* PasscodeUIHooksInstall.swift */,
-				56476F0CAFE1B8E84B91B0D2 /* InstantPageRenderHooksInstall.swift */,
 				A290137C51BC0DCC4E64A4B0 /* LottieRenderHooksInstall.swift */,
 				F3613FFCB2FFCD8C88AC786A /* MediaRecorderHooksInstall.swift */,
 				18EEEEECCB8B6B4E8A8F6EC6 /* PeerInfoUIHooksInstall.swift */,
@@ -4967,7 +4964,6 @@
 				BD2936A2750E3FE6BCE9E2B3 /* DeclareEncodables.swift in Sources */,
 				0559C406EB7D21559190974E /* SkinWindowTitlebar.swift in Sources */,
 				2044E554BD4864CC673C6741 /* Spotlight.swift in Sources */,
-				56EBFD2B3EFA2379AFACDF40 /* InstantPageRenderHooksInstall.swift in Sources */,
 				3D7E4C18318A9F29313300CE /* PeerInfoUIHooksInstall.swift in Sources */,
 				8B09F9C014E907AE80910FE9 /* ChatListUIHooksInstall.swift in Sources */,
 				F215CDCF89407F8501ECC60D /* GroupCallScreenUIHooksInstall.swift in Sources */,

@@ -148,12 +148,6 @@ enum UITestBootstrap {
             setDefaultTheme: { _ in },
             liteMode: { .standart },
             darkAppearance: { theme }))
-        InstantPageRenderHooks.install(InstantPageRenderHooks(renderMath: { _, _, _, _, _ in
-            let size = CGSize(width: 20, height: 16)
-            var drawing = LoomPictureDrawing(size: size)
-            drawing.fill(drawing.bounds, .black)
-            return InstantPageMathRenderResult(image: LoomImage(drawing.image()!, size: size), size: size, width: size.width, ascent: 12, descent: 4)
-        }))
         let telegramTheme = generateTheme(palette: dayClassicPalette, cloudTheme: nil, bubbled: false, fontSize: 13, wallpaper: ThemeWallpaper(), liquidGlass: false)
         telegramUpdateTheme(telegramTheme, window: nil, animated: false)
     }()

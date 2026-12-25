@@ -116,7 +116,6 @@ public enum AppHooks {
         installModelPreviews()
         installMenus(account: account)
         AudioPlayerUIHooks.install(audioPlayer(account))
-        InstantPageRenderHooks.install(instantPageRenderHooks())
         StarsHooks.install(.init())
         installPaymentsHooks(.init(meUrlHost: { account()?.meUrlHost }))
         MediaRenderHooks.install(media(account))
