@@ -166,6 +166,10 @@ final class PlatformFormulaFontsTests: XCTestCase {
         draw(1, 1, marks: 65_537)
         draw(1, 1, color: .init(space: .sRGB, components: [0, 1]))
         draw(1, 1, color: .init(red: 2, green: 0, blue: 0))
+        for (offsets, stretch) in [(1, 1), (3, 1), (2, 0), (2, -1), (2, .nan)] as [(Int, CGFloat)] {
+            let glyphs = PlatformFormulaMark.glyphs([0, 0], offsets: Array(repeating: .zero, count: offsets), size: 16, stretch: stretch, at: .zero)
+            XCTAssertNil(PlatformFormulaDrawing(font: font, size: CGSize(width: 1, height: 1), marks: [dot, glyphs]).raster(scale: 1, color: .init(red: 0, green: 0, blue: 0)))
+        }
         XCTAssertTrue(font.asked.isEmpty)
         draw(16_384, 1024, marks: 65_536)
         draw(10.2, 3, scale: 2)
