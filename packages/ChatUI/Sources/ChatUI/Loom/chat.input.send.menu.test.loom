@@ -71,6 +71,19 @@ test "Dictation needs a transcriber and no recording, and nothing is offered wit
     expect(state("items")[0] == ["title": "Dictate", "icon": "menu_voice", "id": "dictate", "key": "⌘R"])
 }
 
+test "A click with Option can schedule wherever the menu offers it" {
+    handle("schedules", args: [["send": true, "isSelf": false, "mode": "history", "secret": false, "paid": false, "whenOnline": false]])
+    expect(state("result") == true)
+    handle("schedules", args: [["send": true, "isSelf": true, "mode": "thread", "secret": false, "paid": false, "whenOnline": false]])
+    expect(state("result") == true)
+    handle("schedules", args: [["send": true, "isSelf": false, "mode": "other", "secret": false, "paid": false, "whenOnline": false]])
+    expect(state("result") == false)
+    handle("schedules", args: [["send": true, "isSelf": false, "mode": "history", "secret": true, "paid": false, "whenOnline": false]])
+    expect(state("result") == false)
+    handle("schedules", args: [["send": true, "isSelf": false, "mode": "history", "secret": false, "paid": true, "whenOnline": false]])
+    expect(state("result") == false)
+}
+
 test "The send menu keeps the silent shortcut and returns the choice" {
     handle("menu", args: [["send": true, "mode": "scheduled", "isSelf": false]])
     expectCall("ui.menu", args: ["picked", [["title": "Send Without Sound", "icon": "menu_mute", "id": "silent", "key": "⇧⌘↩"]]], count: 1)
