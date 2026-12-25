@@ -16,3 +16,11 @@ test "A muted chat has a gray badge, also when it is only marked as unread" {
     expect(unreadBadge(["unread": 1234, "markedUnread": false, "muted": true]) == ["text": "1234", "state": "muted"])
     expect(unreadBadge(["unread": 0, "markedUnread": true, "muted": false]) == ["text": " ", "state": "unread"])
 }
+
+test "a refused change of one chat says so and keeps the switch" {
+    set(communityId: "9", community: ["title": "Community", "admin": true, "collapsed": false, "chats": []])
+    handle("communityViewFailed")
+    expectCall("ui.info", count: 1)
+    tap("collapse")
+    expectCall("community.setCollapsed", args: ["9", true], count: 1)
+}
