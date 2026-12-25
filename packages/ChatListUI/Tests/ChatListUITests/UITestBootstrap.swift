@@ -1,7 +1,6 @@
 import Foundation
 import ColorPalette
 import LoomUI
-import TelegramScreenBackend
 import TelegramTheme
 import TelegramUtils
 import ThemeSettings
@@ -17,7 +16,6 @@ enum UITestBootstrap {
             setDefaultTheme: { _ in },
             liteMode: { .standart },
             darkAppearance: { theme }))
-        ChatActivityPresentation.resolver = resolveChatActivity
         let telegramTheme = generateTheme(palette: dayClassicPalette, cloudTheme: nil, bubbled: false, fontSize: 13, wallpaper: ThemeWallpaper(), liquidGlass: false)
         telegramUpdateTheme(telegramTheme, window: nil, animated: false)
     }()
