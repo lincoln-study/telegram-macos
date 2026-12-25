@@ -73,3 +73,13 @@ test "dismissing an admin goes after a yes" {
     handle("open", args: ["dismiss"])
     expectCall("channelAdmin.update", args: ["", "", "dismissed", nil, "", false], count: 1)
 }
+
+test "a bot processes the join requests only after the question is answered" {
+    set(peerId: "100", adminId: "77", info: ["kind": "supergroup", "guardBot": false, "admin": ["id": "77", "title": "Helper", "bot": true, "guardBot": true]])
+    handle("toggle", args: ["joinRequests"])
+    handle("toggle", args: ["joinRequests"])
+    expectCall("ui.confirm", count: 2)
+    expect(!joinRequestsOn())
+    handle("approveMembers")
+    expect(joinRequestsOn())
+}
