@@ -328,8 +328,42 @@ final class AccountMediaTests: XCTestCase {
             XCTAssertTrue(Self.wait { picture != nil }, name)
             let day = picture?.pixels
             telegramUpdateTheme(theme.withUpdatedColors(nightAccentPalette), animated: false)
-            XCTAssertTrue(Self.wait(5) { picture != nil && picture?.pixels != day }, name)
+            var night: LoomPixelImage?
+            let anew = messages.loadImage(name, size: CGSize(width: 40, height: 40), scale: 1) { image, _ in night = image }
+            defer { anew?.cancel() }
+            XCTAssertTrue(Self.wait(5) { night != nil && picture?.pixels == night?.pixels }, name)
+            XCTAssertNotEqual(picture?.pixels, day, name)
         }
+    }
+
+    func testAnIconOfTheChatListIsNotDeliveredAfterItIsCancelled() {
+        StartTheme.install { .standart }
+        defer { setDefaultTheme() }
+        let rows = ChatListLoomRows.RowImages(account: Self.account, fallback: nil)
+        for name in [ChatListLoomRows.savedAvatar, ChatListLoomRows.archiveAvatar] {
+            var isCancelled = false, early = 0, late = 0
+            let request = rows.loadImage(name, size: CGSize(width: 40, height: 40), scale: 1) { _, _ in
+                if isCancelled { late += 1 } else { early += 1 }
+            }
+            request?.cancel()
+            isCancelled = true
+            telegramUpdateTheme(theme.withUpdatedColors(theme.colors.isDark ? dayClassicPalette : nightAccentPalette), animated: false)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            XCTAssertEqual([early, late], [1, 0], name)
+        }
+    }
+
+    func testANameOfALookThatCannotBeDrawnKeepsNoRequest() {
+        StartTheme.install { .standart }
+        defer { setDefaultTheme() }
+        let avatars = TelegramPeerAvatars(account: Self.account), size = CGSize(width: 40, height: 40)
+        var drawn = 0
+        for name in ["peerLook:saved.7", "peerLook:none"] {
+            XCTAssertNil(avatars.loadImage(name, size: size, scale: 1) { _, _ in drawn += 1 }, name)
+        }
+        XCTAssertEqual(drawn, 0)
+        XCTAssertNotNil(avatars.loadImage("peerLook:saved.6", size: size, scale: 1) { _, _ in drawn += 1 })
+        XCTAssertEqual(drawn, 1)
     }
 
     func testAPhotoIsScaledAndBlurred() throws {
