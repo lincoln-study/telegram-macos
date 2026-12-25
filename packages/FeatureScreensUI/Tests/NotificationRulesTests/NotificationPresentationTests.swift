@@ -78,6 +78,7 @@ final class NotificationPresentationTests: XCTestCase {
         func settings(_ sound: PeerMessageSound, _ preview: PeerNotificationDisplayPreviews) -> TelegramPeerNotificationSettings {
             TelegramPeerNotificationSettings(muteState: .default, messageSound: sound, displayPreviews: preview, storySettings: .default)
         }
+        let composer = NotificationComposer(accountId: AccountRecordId(rawValue: 1), accountPeer: testUser(1, first: "Me"), repliesPeerId: testPeerId(Namespaces.Peer.CloudUser, 7), severalAccounts: false, displayPreviews: true, screenLocked: false, deviceTone: .default, soundPaths: []) { $0.debugDisplayTitle }
         let compared = try readFromTestPostbox { transaction -> (checked: Int, wrong: [String]) in
             transaction.updatePeersInternal([ann, group, forum, news, secret]) { $1 }
             var checked = 0, wrong: [String] = []
@@ -87,7 +88,8 @@ final class NotificationPresentationTests: XCTestCase {
                 _ = transaction.addMessages([StoreMessage(id: id, customStableId: nil, globallyUniqueId: nil, groupingKey: nil, threadId: item.topic, timestamp: id.id, flags: [.Incoming], tags: [], globalTags: [], localTags: [], forwardInfo: nil, authorId: ann.id, text: "", attributes: item.attributes, media: [])], location: .Random)
                 guard let message = transaction.getMessage(id) else { wrong.append("\(item.name) isn't stored"); continue }
                 if let unrelated = item.unrelated { transaction.updateCurrentPeerNotificationSettings([unrelated: settings(.bundledClassic(id: 7), .hide)]) }
-                for (tone, preview) in [(0, 0)] + (1 ..< 27).map({ ($0, 0) }) + (1 ..< 18).map({ (0, $0) }) {
+                let mixed = item.topic == nil ? [] : [(2, 6), (6, 2)]
+                for (tone, preview) in [(0, 0)] + (1 ..< 27).map({ ($0, 0) }) + (1 ..< 18).map({ (0, $0) }) + mixed {
                     if item.topic == nil && (tone % 3 != 0 || preview % 3 != 0) { continue }
                     let topicSettings = settings(tones[tone % 3], previews[preview % 3])
                     if let topic = item.topic {
@@ -97,22 +99,26 @@ final class NotificationPresentationTests: XCTestCase {
                     }
                     for level in item.levels { transaction.updateCurrentPeerNotificationSettings([level: settings(tones[tone / 3 % 3], previews[preview / 3 % 3])]) }
                     let category = MessageNotificationSettings(enabled: true, displayPreviews: preview < 9, sound: tones[tone / 9], storySettings: .default)
+                    let other = MessageNotificationSettings(enabled: true, displayPreviews: !category.displayPreviews, sound: .bundledClassic(id: 7), storySettings: .default)
                     var chosen = GlobalNotificationSettings.defaultSettings.effective
-                    (chosen.privateChats, chosen.groupChats, chosen.channels) = (category, category, category)
+                    chosen.privateChats = item.chat is TelegramChannel ? other : category
+                    chosen.groupChats = [group.id, forum.id].contains(item.chat.id) ? category : other
+                    chosen.channels = item.chat.id == news.id ? category : other
                     transaction.setPreferencesEntry(key: PreferencesKeys.globalNotifications, value: PreferencesEntry(GlobalNotificationSettings(toBeSynchronized: nil, remote: chosen)))
                     guard let global = transaction.getPreferencesEntry(key: PreferencesKeys.globalNotifications)?.get(GlobalNotificationSettings.self)?.effective else { continue }
                     let engine = messagesForNotification(transaction: transaction, id: id, alwaysReturnMessage: true)
                     let shown = messageNotificationPresentation(peer: message.peers[item.chat.id], globalSettings: global, peerSettings: messageNotificationSettings(message, topic: engine.threadData?.notificationSettings) {
                         transaction.getPeerNotificationSettings(id: $0) as? TelegramPeerNotificationSettings
                     })
-                    let sound = shown.sound == .default ? defaultCloudPeerNotificationSound : shown.sound, showPreview = shown.showPreview && !(item.chat is TelegramSecretChat)
+                    let request = composer.message(message, of: .messages([message], .root, engine.threadData), presentation: shown, image: nil, canSendMessage: { _, _ in false }, text: { "text" }, reaction: { "" }, repliesChatTitle: { nil })
+                    let sound = shown.sound == .default ? defaultCloudPeerNotificationSound : shown.sound, showPreview = request.body == "text"
                     checked += 1
                     if sound != engine.sound || showPreview != engine.displayContents { wrong.append("\(item.name) \(tone) \(preview): \(sound) \(showPreview), not \(engine.sound) \(engine.displayContents)") }
                 }
             }
             return (checked, wrong)
         }
-        XCTAssertEqual(compared.checked, 2 * 44 + 5 * 14)
+        XCTAssertEqual(compared.checked, 2 * 46 + 5 * 14)
         XCTAssertEqual(compared.wrong, [])
     }
 
