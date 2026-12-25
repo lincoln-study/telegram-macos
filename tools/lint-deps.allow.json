@@ -233,6 +233,7 @@
   "FilePreviewRules -> PlatformServices": "Reads the extension of a received file name through the shared pathWithSingleSlashes, which also folds repeated backslashes on Windows (#2275)",
   "BroadcastPlayback -> HLSPlayback": "Broadcasts use shared adaptive streaming bitrate selection and bandwidth estimates in HLSPlayback.",
   "EntertainmentUI -> TelegramMedia": "Fetches sticker and GIF media representations.",
+  "EntertainmentUI -> TelegramHelpers": "Reads the order of the emoji from the store that keeps it",
   "ImageCanvasUI -> PlatformServices": "Video editor encodes H.264 video and AAC audio through PlatformServices.",
   "ImageCanvasUI -> TelegramMedia": "Video editor uses the shared video trimming model, timeline and Loom binding.",
   "SettingsUI -> TelegramMedia": "Plays notification sound previews directly without reaching SoundEffects through TelegramMediaUtils.",
