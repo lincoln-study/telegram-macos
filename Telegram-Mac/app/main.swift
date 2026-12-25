@@ -108,7 +108,6 @@ let hookInstallers: [() -> Void] = [
     },
     installLockdownChatNavigation,
     installMessageTextUtilsHooks,
-    installInstantPageUIHooks,
     installBrowserUIHooks,
     installCallsCoreUIHooks,
     installPaymentsUIHooks,

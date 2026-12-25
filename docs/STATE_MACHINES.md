@@ -988,7 +988,7 @@ Run `python3 -B tools/tests/audio-playback-session/run.py` for the reducer, cont
 #### Instant View audio (`InstantPageAudioPlayback`)
 **File:** `packages/InstantPageUI/Sources/InstantPageUI/InstantPageAudioPlayback.swift`. One per Instant View session; it publishes the `instantPage.audio` source for the drawn audio rows. It holds at most one controller:
 - **Owned:** tapping a row whose audio is not current creates an `APSingleResourceController`, held strongly. Releasing it (another row is tapped, the session goes away) calls `cleanup()`, so it stops.
-- **Adopted:** when the app's own player already plays the same file (`currentSong.entry.isEqual(to: wrapper)`), the session observes that global controller, held weakly and never stopped by the session. Toggle and seek go to it only while `InstantPageHooks.shared.audioPlayer()` is still that controller and its current song is still that file. Otherwise it is released, the source publishes nil and the tap starts an owned controller.
+- **Adopted:** when the app's own player already plays the same file (`currentSong.entry.isEqual(to: wrapper)`), the session observes that global controller, held weakly and never stopped by the session. Toggle and seek go to it only while `APController.current(context)` is still that controller and its current song is still that file. Otherwise it is released, the source publishes nil and the tap starts an owned controller.
 - Only one audio is current: starting another row replaces the owned controller, and releases an adopted one without stopping it.
 
 #### MEDIA-M6. `ManagedAudioRecorderContext` (voice recording; implicit)
