@@ -16,3 +16,11 @@ test "sign-up refuses a name of spaces" {
     expectCall("auth.submitSignup", count: 0)
     expectCall("ui.shake", args: ["first"], count: 1)
 }
+
+test "editing a name clears the error" {
+    set(data: ["ready": true, "locked": false, "error": "invalidFirstName"])
+    type("first", "Ann")
+    expectCall("auth.clearError", args: ["signup"], count: 1)
+    type("last", "Example")
+    expectCall("auth.clearError", args: ["signup"], count: 2)
+}

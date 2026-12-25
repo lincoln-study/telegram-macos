@@ -106,22 +106,22 @@ func processCode() {
     }
 }
 
-func editCode(value) {
+func startEdit() {
     edited = true
+    auth.clearError("phone")
+}
+
+func editCode(value) {
+    startEdit()
     code = amounts.latinDigits(value)
     processCode()
 }
 
 func editNumber(value) {
-    edited = true
-    if startsWith(value, "+") && count(digits(value)) > 4 {
-        setNumber("")
-        code = "+" + digits(value)
-        typed = true
-        processCode()
-    } else if value + " " == shownNumber {
+    startEdit()
+    if value + " " == shownNumber {
         setNumber(value)
-    } else if country == nil {
+    } else if startsWith(value, "+") || country == nil {
         setNumber("")
         ui.focus("phoneCode")
         code = "+" + digits(value)
@@ -210,7 +210,7 @@ on country() {
 on countryPicked(id) {
     let picked = first(data.countries, item => item.id == id && !item.hidden)
     if picked != nil {
-        edited = true
+        startEdit()
         select(picked, nil)
         code = dialing == nil ? "+" : "+" + dialing.code
         if dialing != nil { preferred[dialing.code] = picked.id }
