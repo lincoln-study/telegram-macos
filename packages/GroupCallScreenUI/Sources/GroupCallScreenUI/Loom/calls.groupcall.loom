@@ -255,8 +255,7 @@ func callTitle(call) = call.scheduleTimestamp != nil ? l10n("VoiceChat.Title.Sch
     : (call.title ?? "") != "" ? call.title : call.peerTitle ?? l10n("Call.GroupCall")
 func conferenceKeyTitle(call) = (call.isStream || call.isFullScreen) && call.hasMainVideo && !call.hideParticipants ? l10n("GroupCall.EndToEnd.TitleShort") : l10n("GroupCall.EndToEnd.Title")
 func conferenceKeyWidth(call) = call.isConference && call.showConferenceKey ? floor((text.size(conferenceKeyTitle(call), 13)[0] + 104) * 1.2) : floor(104 * 1.2)
-func mediumDate(ts, now, locale, zone) = dates.mediumDateIn(ts, now, locale, zone)
-func scheduleDateText(call) = call.scheduleTimestamp == nil || call.clock == nil ? "" : mediumDate(call.scheduleTimestamp, floor(call.clock), nil, nil)
+func scheduleDateText(call) = call.scheduleTimestamp == nil || call.clock == nil ? "" : dates.mediumDateIn(call.scheduleTimestamp, floor(call.clock), nil, nil)
 func cantUnmute() = data.mutePermission == false
 
 func blobState(call) = call.scheduleTimestamp != nil ? "disabled"

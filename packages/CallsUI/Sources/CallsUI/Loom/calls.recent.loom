@@ -27,7 +27,6 @@ state boxMenu = ["image": "icon.chatActions", "label": "VoiceOver.Common.More"]
 let phoneMissed = 0
 let phoneBusy = 3
 
-func messageListDate(ts, now, locale, zone) = dates.messageListDateIn(ts, now, locale, zone)
 func callWhen(ts, now, locale, zone) {
     let p = dateParts(ts, zone)
     let n = dateParts(floor(now), zone)
@@ -146,7 +145,7 @@ component CallRow(c, separator, groupLabel, missedLabel, outgoingLabel, incoming
     let display = callDisplay(c)
     CallListRow(id: c.id, call: c, avatar: c.avatar, title: display.title, failed: display.failed, outgoing: c.outgoing,
                 status: callStatus(c, display.failed, display.durationSeconds, groupLabel, missedLabel, outgoingLabel, incomingLabel),
-                date: messageListDate(c.timestamp, now, nil, nil), when: callWhen(c.timestamp, now, nil, nil), pending: pending == c.id, divider: separator,
+                date: dates.messageListDateIn(c.timestamp, now, nil, nil), when: callWhen(c.timestamp, now, nil, nil), pending: pending == c.id, divider: separator,
                 leftMark: display.leftMark, leftMarkWidth: display.leftMarkWidth, mark: display.mark, markWidth: display.markWidth,
                 trust: display.trust, deleteLabel: deleteLabel)
 }
