@@ -63,7 +63,7 @@ on resetConfirmed() { account.twoStepReset("resetDone") }
 on resetDone(r) {
     if r.result == "done" || r.result == "waiting" { emit("reset") }
     if r.result == "limit" { ui.toast(refusals.refusal("limitExceeded") + (r.at > 0 ? " (" + dates.fullDate(r.at) + ")" : "")) }
-    if r.result == "error" { ui.toast(refusals.refusal("generic")) }
+    if r.result == "error" || r.result == "declined" { ui.toast(refusals.refusal("generic")) }
 }
 
 SettingsScreen {

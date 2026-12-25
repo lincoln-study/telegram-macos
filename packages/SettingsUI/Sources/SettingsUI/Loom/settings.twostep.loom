@@ -163,7 +163,7 @@ on resetDone(r) {
         bar = doneBar()
     }
     if r.result == "limit" { ui.info(r.at > 0 ? l10n("TwoStepAuth.UnableToReset", formatDate(r.at, "mediumDateTime")) : refusals.refusal("limitExceeded")) }
-    if r.result == "error" { ui.info(refusals.refusal("generic")) }
+    if r.result == "error" || r.result == "declined" { ui.info(refusals.refusal("generic")) }
 }
 
 on createPassword() {

@@ -640,10 +640,11 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
             publishPrompt("resetAccount")
             return
         }
+        guard !stateValue.with({ $0.locked }) else { return }
         let hint = passwordHint
         let number = passwordNumber
         updateState { $0.locked = true }
-        _ = (engine.auth.requestTwoStepVerificationPasswordRecoveryCode() |> deliverOnMainQueue).start(next: { [weak self] pattern in
+        stepRequestDisposable.set((engine.auth.requestTwoStepVerificationPasswordRecoveryCode() |> deliverOnMainQueue).start(next: { [weak self] pattern in
             self?.updateState {
                 $0.locked = false
                 $0.state = .passwordRecovery(hint: hint, number: number, code: nil, emailPattern: pattern, syncContacts: false)
@@ -656,7 +657,7 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
             self?.publishPrompt("recoveryMailFailed")
             self?.updateState { $0.locked = false }
             if !event.isEmpty { call.send(event, []) }
-        })
+        }))
     }
 
     private func submitEmailRecovery(_ code: String) {

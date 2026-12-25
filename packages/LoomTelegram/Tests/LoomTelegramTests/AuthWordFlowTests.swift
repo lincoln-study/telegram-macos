@@ -106,7 +106,7 @@ final class AuthWordFlowTests: XCTestCase {
             "limitExceeded": "Login.FloodWait",
             "invalidCode": "Login.WrongPhraseError",
             "codeExpired": "PHONE_CODE_EXPIRED",
-            "invalidEmailToken": "UnknownError",
+            "invalidEmailToken": "Email.InvalidEmailTokenError",
             "invalidEmailAddress": "Email.EmailNotAllowedError",
             "generic": "UnknownError",
         ]

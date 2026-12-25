@@ -19,3 +19,8 @@ test "too many resets are named with and without a date" {
     expectCall("ui.toast", count: 3)
     expectCall("ui.toast", args: ["Attempts exceeded, please try again later."], count: 1)
 }
+
+test "a declined reset is answered" {
+    handle("resetDone", args: [["result": "declined", "at": 0]])
+    expectCall("ui.toast", args: ["An error occurred, please try again later."], count: 1)
+}

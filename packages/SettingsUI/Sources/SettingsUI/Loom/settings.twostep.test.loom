@@ -48,6 +48,11 @@ test "too many requests for a recovery code or a reset are named" {
     expectCall("ui.info", args: ["Attempts exceeded, please try again later."], count: 2)
 }
 
+test "a declined reset is answered" {
+    handle("resetDone", args: [["result": "declined", "at": 0]])
+    expectCall("ui.info", args: ["An error occurred, please try again later."], count: 1)
+}
+
 test "a password that can't be removed says so" {
     handle("aborted", args: ["generic"])
     handle("disabled", args: ["generic"])

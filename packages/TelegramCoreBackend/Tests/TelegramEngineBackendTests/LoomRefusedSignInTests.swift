@@ -16,6 +16,7 @@ final class LoomRefusedSignInTests: XCTestCase {
         let kind: NetworkEngineKind = .rust
         let datacenterId = 2
         let error = Atomic(value: "")
+        let recoveries = Atomic<[NetworkEngineRequest]>(value: [])
         var requestService: NetworkEngineRequestService { self }
 
         func makeEngine(context: MTContext) -> NetworkEngine { self }
@@ -29,10 +30,16 @@ final class LoomRefusedSignInTests: XCTestCase {
         func add(_ request: NetworkEngineRequest) -> Disposable {
             let error = error.with { $0 }
             if !error.isEmpty {
-                let failure = NetworkEngineRequestFailure(error: MTRpcError(errorCode: 400, errorDescription: error), info: NetworkEngineResponseInfo(timestamp: 0, networkType: 0, duration: 0))
-                DispatchQueue.main.async { request.completed(.failure(failure)) }
+                refuse(request, error)
+            } else if "\(request.metadata)".contains("requestPasswordRecovery") {
+                _ = recoveries.modify { $0 + [request] }
             }
             return EmptyDisposable
+        }
+
+        func refuse(_ request: NetworkEngineRequest, _ error: String) {
+            let failure = NetworkEngineRequestFailure(error: MTRpcError(errorCode: 400, errorDescription: error), info: NetworkEngineResponseInfo(timestamp: 0, networkType: 0, duration: 0))
+            DispatchQueue.main.async { request.completed(.failure(failure)) }
         }
     }
 
@@ -153,6 +160,37 @@ final class LoomRefusedSignInTests: XCTestCase {
         try perform(.authForgotPassword, ["failed", false]) { events.append($0) }
         try wait { self.prompt?["kind"] == "recoveryMailFailed" }
         XCTAssertEqual(events, ["failed"])
+    }
+
+    private func settle() { RunLoop.main.run(until: Date().addingTimeInterval(0.3)) }
+
+    private func askForRecovery(times: Int, _ answered: @escaping (String) -> Void) throws -> [NetworkEngineRequest] {
+        try open("password", .passwordEntry(hint: "", number: nil, code: nil, suggestReset: false, syncContacts: false))
+        for _ in 0..<times { try perform(.authForgotPassword, ["failed", false], answered) }
+        try wait { self.server.recoveries.with { !$0.isEmpty } }
+        settle()
+        return server.recoveries.with { $0 }
+    }
+
+    func testASecondTapOnTheRecoveryLinkAsksNothingMore() throws {
+        var events: [String] = []
+        let requests = try askForRecovery(times: 2) { events.append($0) }
+        for (request, error) in zip(requests, ["FLOOD_WAIT_9", "PASSWORD_RECOVERY_NA"]) { server.refuse(request, error) }
+        try wait { self.steps["password"]?["error"] == "limitExceeded" }
+        settle()
+        XCTAssertEqual(requests.count, 1)
+        XCTAssertEqual(prompt?["kind"], "")
+        XCTAssertEqual(events, [])
+    }
+
+    func testALateAnswerAboutTheRecoveryChangesNothingAfterCancel() throws {
+        var events: [String] = []
+        let requests = try askForRecovery(times: 1) { events.append($0) }
+        try perform(.authCancelLogin)
+        for request in requests { server.refuse(request, "PASSWORD_RECOVERY_NA") }
+        settle()
+        XCTAssertEqual(prompt?["kind"], "")
+        XCTAssertEqual(events, [])
     }
 
     func testARefusedAccountResetNamesItsReason() throws {

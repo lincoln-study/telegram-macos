@@ -4,7 +4,7 @@ let sentences = [
     "invalidPassword": "TwoStepAuth.InvalidPasswordError", "wrong": "TwoStepAuth.InvalidPasswordError",
     "limitExceeded": "Login.FloodWait", "phoneLimitExceeded": "Login.FloodWait", "flood": "Login.FloodWait",
     "timeout": "Email.NetworkError",
-    "invalidEmail": "Email.InvalidEmailError",
+    "invalidEmail": "Email.InvalidEmailError", "invalidEmailToken": "Email.InvalidEmailTokenError",
     "invalidEmailAddress": "Email.EmailNotAllowedError", "emailNotAllowed": "Email.EmailNotAllowedError"
 ]
 
