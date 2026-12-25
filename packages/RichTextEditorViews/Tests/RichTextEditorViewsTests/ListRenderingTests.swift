@@ -99,6 +99,27 @@ final class ListRenderingTests: AppKitTestCase {
         XCTAssertEqual(textStart(9), v.boxes[9].frame.minX, accuracy: 0.01)
     }
 
+    func test_textStartsBehindWideLettersAndInHeadings() throws {
+        for style in [ParagraphStyleName.body, .heading1] {
+            for level in 0 ... 2 {
+                let v = canvas((1 ... 40).map {
+                    ParagraphBlock(id: BlockID("\($0)"), style: style, list: ListMembership(marker: .ordered, level: level), runs: [TextRun(text: "Item")])
+                })
+                v.frame.size.height = 2000; v.layoutSubtreeIfNeeded()
+                let starts = try v.boxes.enumerated().map { index, item in
+                    let box = try XCTUnwrap(item as? BlockBox), marker = try XCTUnwrap(v.decorationFrame("marker", of: box))
+                    let start = box.textOrigin.x + box.layout.caretRect(atOffset: 0).minX
+                    XCTAssertLessThanOrEqual(marker.maxX, start, "\(style), level \(level), item \(index + 1)")
+                    return start
+                }
+                if level == 1 {
+                    XCTAssertEqual(Set(starts.prefix(26)).count, 1)
+                    XCTAssertEqual(Set(starts.dropFirst(26)).count, 1)
+                }
+            }
+        }
+    }
+
     func test_caretOfAnEmptyItemStandsWhereItsTextStarts() {
         let v = canvas((1 ... 10).map {
             ParagraphBlock(id: BlockID("\($0)"), list: ListMembership(marker: .ordered), runs: $0 == 10 ? [] : [TextRun(text: "Item")])

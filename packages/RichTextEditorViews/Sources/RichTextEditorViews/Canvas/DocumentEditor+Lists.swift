@@ -21,20 +21,25 @@ extension DocumentEditor {
 
     func indentTextBehindLongNumbers() {
         let paragraphs = zip(boxes, listOrdinals(before: boxes.count)).compactMap { box, ordinal in (box as? BlockBox).map { ($0, ordinal) } }
-        let markers = paragraphs.compactMap { box, ordinal in ordinal > 1 ? [ordinal, box.listMembership?.level ?? 0] : nil }
+        let markers = paragraphs.compactMap { box, ordinal in ordinal > 0 ? [ordinal, box.listMembership?.level ?? 0] : nil }
         if markers != countedMarkers.markers {
             countedMarkers = (markers, RichEditorLoom.evaluate("rich.editor.block-decorations", "countExtraCharacters", [markers],
                                                                output: "extraCharacters") ?? [])
         }
-        var counts = countedMarkers.extraCharacters.makeIterator(), digits: [ParagraphStyleName: CGFloat] = [:]
+        func width(_ label: String, _ style: ParagraphStyleName) -> CGFloat {
+            LoomCoreTextBackend.Label(label, font: mapper.styleSheet.font(for: style, attributes: .plain)).size.width
+        }
+        lazy var room = width("0.", .body)
+        var counts = countedMarkers.extraCharacters.makeIterator(), indents: [String: [ParagraphStyleName: (first: CGFloat, next: CGFloat)]] = [:]
         for (box, ordinal) in paragraphs {
-            guard ordinal > 1, let count = counts.next(), count > 0 else {
+            guard ordinal > 0, let count = counts.next() else {
                 box.setExtraIndent(0)
                 continue
             }
-            let digit = digits[box.style] ?? LoomCoreTextBackend.Label("0", font: mapper.styleSheet.font(for: box.style, attributes: .plain)).size.width
-            digits[box.style] = digit
-            box.setExtraIndent(CGFloat(count) * digit)
+            let widest = max(0, box.listMembership?.level ?? 0) % 3 == 1 ? "m" : "0"
+            let indent = indents[widest]?[box.style] ?? (max(0, width(widest + ".", box.style) - room), width(widest, box.style))
+            indents[widest, default: [:]][box.style] = indent
+            box.setExtraIndent(indent.first + CGFloat(count) * indent.next)
         }
     }
 
