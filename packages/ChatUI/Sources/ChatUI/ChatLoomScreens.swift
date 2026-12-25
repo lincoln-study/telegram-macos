@@ -54,6 +54,7 @@ public enum ChatLoomScreens {
 
     public static func register() {
         installChatCoreHooksIfNeeded()
+        registerInstantPageFormulas()
         AppActions.register(.chatRemoveThreadInteractively) { context, input in
             removeChatInteractively(context: context, peerId: input.0, threadId: input.1, offerDeleteForAll: true)
         }

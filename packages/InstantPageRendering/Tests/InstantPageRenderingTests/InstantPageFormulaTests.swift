@@ -1,27 +1,11 @@
-import AppWiring
 import Foundation
-import InAppSettings
 @testable import InstantPageRendering
-import LoomCore
 import LoomUI
 import PlatformServices
-import Postbox
 import TelegramCore
 import XCTest
 
-final class ArticleWiringTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
-        AppHooks.install { nil }
-    }
-
-    private func items(_ blocks: [InstantPageBlock], keys: [String: PlatformColor] = [:]) -> [InstantPageV2LaidOutItem] {
-        let page = InstantPage(blocks: blocks, media: [:], isComplete: true, rtl: false, url: "", views: nil)
-        let content = TelegramMediaWebpageLoadedContent(url: "", displayUrl: "", hash: 0, type: nil, websiteName: nil, title: nil, text: nil, embedUrl: nil, embedType: nil, embedSize: nil, duration: nil, author: nil, isMediaLargeByDefault: nil, imageIsVideoCover: false, image: nil, file: nil, story: nil, attributes: [], instantPage: page)
-        let theme = instantPageThemeForType(.light, settings: .defaultSettings)
-        return layoutInstantPageV2(webpage: TelegramMediaWebpage(webpageId: MediaId(namespace: 0, id: 0), content: .Loaded(content)), instantPage: page, boundingWidth: 320, horizontalInset: 0, theme: theme, codeSyntaxThemeKeys: keys).items
-    }
-
+final class InstantPageFormulaTests: XCTestCase {
     private func texts(_ items: [InstantPageV2LaidOutItem]) -> [InstantPageTextItem] {
         items.compactMap { if case let .text(item) = $0 { item.textItem } else { nil } }
     }
@@ -37,7 +21,7 @@ final class ArticleWiringTests: XCTestCase {
     }
 
     func testAnArticleDrawsItsFormulas() throws {
-        let items = items([.paragraph(.concat([.plain("Energy is "), .formula(latex: "E = mc^2"), .plain(".")])), .formula(latex: "\\frac{a + b}{c}")])
+        let items = instantPageTestLayout([.paragraph(.concat([.plain("Energy is "), .formula(latex: "E = mc^2"), .plain(".")])), .formula(latex: "\\frac{a + b}{c}")]).items
         let inline = texts(items).flatMap(\.lines).flatMap(\.formulaItems)
         XCTAssertEqual(inline.count, 1)
         try inline.forEach { try check($0.attachment.rendered) }
@@ -47,7 +31,7 @@ final class ArticleWiringTests: XCTestCase {
     }
 
     func testAFormulaThatCannotBeReadStaysText() {
-        let items = items([.paragraph(.formula(latex: "\\frac{a")), .formula(latex: "\\nothing{b}")])
+        let items = instantPageTestLayout([.paragraph(.formula(latex: "\\frac{a")), .formula(latex: "\\nothing{b}")]).items
         XCTAssertEqual(texts(items).map(\.text.string), ["\\frac{a", "\\nothing{b}"])
         XCTAssertTrue(texts(items).flatMap(\.lines).flatMap(\.formulaItems).isEmpty)
     }

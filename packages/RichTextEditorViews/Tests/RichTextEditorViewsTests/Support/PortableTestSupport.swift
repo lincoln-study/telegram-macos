@@ -10,7 +10,6 @@ typealias TestScrollView = ScrollView
 
 private let preparedPlatform: Void = {
     _ = PortableWindow(size: .zero)
-    RichTextFormulaRenderer.render = { latex, _, _ in RichTextFormulaRenderResult(image: latex as NSString, size: CGSize(width: 24, height: 12), descent: 2) }
 }()
 
 func prepareTestPlatform() { _ = preparedPlatform }

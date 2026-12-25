@@ -42,7 +42,6 @@ class ArticleTestCase: XCTestCase {
         ))
         let presentation = generateTheme(palette: dayClassicPalette, cloudTheme: nil, bubbled: false, fontSize: 13, wallpaper: ThemeWallpaper(), liquidGlass: false)
         telegramUpdateTheme(presentation, window: nil, animated: false)
-        InstantPageRenderHooks.install(.init(renderMath: { _, _, _, _, _ in nil }))
     }
 
     override func tearDown() {

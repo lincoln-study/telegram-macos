@@ -20,16 +20,14 @@ let nativePackages: [Package.Dependency] = [
     .package(name: "PlatformMac", path: "../PlatformMac"),
     .package(name: "SharedCore", path: "../SharedCore"),
     .package(name: "RichTextEditor", path: "../../submodules/telegram-ios/submodules/TelegramUI/Components/RichTextEditor"),
-    .package(name: "SwiftMath", path: "../SwiftMath"),
 ]
+let nativeViews: [Target.Dependency] = [.product(name: "MacPixels", package: "PlatformMac")]
 let macOnlyTests = [
     "Support/AppKitTestSupport.swift", "CanvasAppKitTests.swift", "CanvasCaretPresentationTests.swift", "DocumentInkTests.swift", "DocumentReplayTests.swift",
 ]
 let portableOnlyTests = ["Support/PortableTestSupport.swift", "PortableEditorTests.swift", "PortableTextFlowTests.swift"]
 let nativeTests: [Target.Dependency] = [
     .product(name: "LoomAppKit", package: "LoomAppKit"),
-    .product(name: "PlatformFormulaMac", package: "PlatformMac"),
-    .product(name: "SwiftMath", package: "SwiftMath"),
 ]
 
 let products: [Product] = !hasCore ? [] : [
@@ -38,6 +36,7 @@ let products: [Product] = !hasCore ? [] : [
 
 let dependencies: [Package.Dependency] = !hasCore ? [] : (portableOnly ? portablePackages : nativePackages) + [
     .package(name: "PlatformServices", path: "../PlatformServices"),
+    .package(name: "SwiftMath", path: "../SwiftMath"),
     .package(name: "TelegramTheme", path: "../TelegramTheme"),
     .package(name: "Loom", path: "../Loom"),
     .package(name: "LoomTelegram", path: "../LoomTelegram"),
@@ -60,12 +59,13 @@ let viewsTarget: Target = .target(
         "EditorTextGeometry",
         colors,
         .product(name: "PlatformServices", package: "PlatformServices"),
+        .product(name: "SwiftMath", package: "SwiftMath"),
         .product(name: "ThemeInk", package: "TelegramTheme"),
         .product(name: "LoomCore", package: "Loom"),
         .product(name: "LoomUI", package: "Loom"),
         .product(name: "LoomTelegram", package: "LoomTelegram"),
         core,
-    ] + bridge,
+    ] + (portableOnly ? bridge : nativeViews),
     exclude: ["Loom"],
     plugins: [.plugin(name: "LoomScreensPlugin", package: "LoomTelegram")])
 

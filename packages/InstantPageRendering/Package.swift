@@ -20,6 +20,7 @@ let renderingPackages: [Package.Dependency] = [
     .package(name: "InputView", path: "../InputView"),
     .package(name: "DocumentXPC", path: "../DocumentXPC"),
     .package(name: "ChatModeTypes", path: "../ChatModeTypes"),
+    .package(name: "SwiftMath", path: "../SwiftMath"),
 ]
 let nativeRendering: [Target.Dependency] = [
     .product(name: "PlatformTextMac", package: "PlatformMac", condition: .when(platforms: [.macOS])),
@@ -71,6 +72,7 @@ let rendering: [Target] = [
             .product(name: "TelegramTheme", package: "TelegramTheme"),
             .product(name: "ChatInputText", package: "InputView"),
             .product(name: "DocumentXPC", package: "DocumentXPC"),
+            .product(name: "SwiftMath", package: "SwiftMath"),
         ] + (isMac ? nativeRendering : []),
         exclude: isMac ? ["Portable"] : []),
     .testTarget(
