@@ -33,6 +33,13 @@ test "A field keeps the digits, the first separator as a point and the decimals 
     expect(typedGrams("a1b2.3.4,5", 2) == "12.34")
     expect(typedGrams(".5", 2) == ".5")
     expect(typedGrams("1.", 2) == "1.")
-    expect(typedGrams("７7", 2) == "7")
+    expect(typedGrams("７7", 2) == "77")
     expect(typedGrams("", 2) == "")
+}
+
+test "Digits of every script become 0-9 and everything else stays" {
+    expect(latinDigits("١٢٣ ۴۵ ६७ ৮৯ ０") == "123 45 67 89 0")
+    expect(latinDigits("+49 (1) a.b,²") == "+49 (1) a.b,²")
+    expect(latinDigits("") == "")
+    expect(typedGrams("۱۲,۵۶۷ TON", 2) == "12.56")
 }

@@ -39,6 +39,24 @@ test "a whole number pasted into the number field is split too" {
     expect(state("country").id == "RU")
 }
 
+test "a code and a number typed with the digits of another keyboard are read" {
+    set(country: nil, dialing: nil, resolved: false, code: "+")
+    set(data: ["ready": true, "locked": false, "error": "", "qrEnabled": true, "passkeyAvailable": false, "appName": "Telegram", "region": "DE", "entry": nil, "external": "", "countries": [
+        ["id": "DE", "flag": "🇩🇪", "name": "Germany", "sortName": "germany", "englishName": "Germany", "hidden": false, "codes": [["code": "49", "patterns": [], "prefixes": []]]],
+        ["id": "KZ", "flag": "🇰🇿", "name": "Kazakhstan", "sortName": "kazakhstan", "englishName": "Kazakhstan", "hidden": false, "codes": [["code": "7", "patterns": [], "prefixes": []]]],
+        ["id": "RU", "flag": "🇷🇺", "name": "Russia", "sortName": "russia", "englishName": "Russia", "hidden": false, "codes": [["code": "7", "patterns": [], "prefixes": []]]]
+    ]])
+    handle("change", args: ["data"])
+    set(code: "+")
+    type("phoneCode", "۴۹")
+    expect(state("country").id == "DE" && state("code") == "+49")
+    type("phoneNumber", "५५५१")
+    expect(state("number") == "5551")
+    set(code: "+")
+    type("phoneCode", "০০০০০")
+    expect(state("country") == nil && state("code") == "+00000")
+}
+
 test "the list of the server takes over without moving the country or the code" {
     set(country: nil, dialing: nil, resolved: false, code: "+")
     set(data: ["ready": true, "locked": false, "error": "", "qrEnabled": true, "passkeyAvailable": false, "appName": "Telegram", "region": "DE", "entry": nil, "external": "", "countries": [

@@ -107,3 +107,9 @@ test "the payout follows live configuration updates and a wallet gift's fee" {
     set(sale: ["addressOwner": true, "feeBps": 450])
     expect(quoteFor("", "ton").proceeds == "95.5%")
 }
+
+test "a price in grams takes the digits of another keyboard" {
+    set(currency: "ton", amountText: "")
+    handle("input", args: ["amount", "٢.٥"])
+    expect(state("amountText") == "2.5")
+}
