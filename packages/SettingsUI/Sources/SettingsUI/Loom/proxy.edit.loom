@@ -160,7 +160,7 @@ func showsLink() = preview.qr != "" && (kind == "web" || validPort(parseInt(port
 component ProxyLinkCode() {
     VStack(spacing: 0, alignment: .center) {
         Label(text: l10n("ProxySettings.QR.Text"), role: .secondary).textAlign(.center).frame(width: 256)
-        Picture(name: preview.qr).frame(width: 256, height: 266).padding(top: 10).accessibility(l10n("VoiceOver.Common.QRCode"), role: "image")
+        Picture(name: preview.qr).padding(top: 10).frame(width: 256, height: 266).accessibility(l10n("VoiceOver.Common.QRCode"), role: "image")
     }.padding(top: 10, bottom: 20).fillWidth()
 }
 

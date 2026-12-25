@@ -163,8 +163,8 @@ component SessionDetail(title, value, id, accessory = "", help = "", loading = f
                 } else {
                     Icon(name: "icon.chatAttachLocation")
                 }
-            }.spacing(0).justify(.center).frame(width: 40, height: 38)
-                .padding(leading: 6, trailing: -4).disabled(loading)
+            }.spacing(0).justify(.center).padding(leading: 6, trailing: -4)
+                .frame(width: 40, height: 38).disabled(loading)
                 .id("location-preview").accessibility(help)
                 .onTap { emit("location", value) }
         }

@@ -379,7 +379,7 @@ FormPage(ready: call.ready, sections: [
         } else {
             Desc(text: l10n("VoiceChat.Settings.PushToTalk"))
             ShortcutCaptureCard(recording: editingShortcut) { ShortcutRow() }
-                .keyframes(shadowOpacity: editingShortcut ? [0.5, 1] : [], duration: 0.8, repeat: true, autoreverse: true, curve: "easeInEaseOut", restart: editingShortcut)
+                .keyframes(shadowOpacity: editingShortcut ? [0.5, 1] : [], duration: 0.8, repeat: true, autoreverse: true, curve: "easeInOut", restart: editingShortcut)
             if call.permission == false {
                 Label(l10n("VoiceChat.Settings.PushToTalk.Access"), role: "caption", tone: "destructive").accessibility(role: "").markdown().onLink { emit("link", url) }.padding(leading: 36, top: 4, bottom: 7, trailing: 20)
             } else if call.permission == true {

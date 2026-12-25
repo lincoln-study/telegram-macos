@@ -19,7 +19,7 @@ state picked = 0
 
 component AgentRow(agent) {
     Row(id: "agent." + str(agent.id), height: agentDetail(agent) != "" ? 48 : 40) {
-        if agent.avatar != "" { HStack(spacing: 0) { Avatar(image: agent.avatar, size: 30) }.frame(width: 40, height: agentDetail(agent) != "" ? 32 : 33).padding(top: agentDetail(agent) != "" ? 2 : 3, trailing: 10) }
+        if agent.avatar != "" { HStack(spacing: 0) { Avatar(image: agent.avatar, size: 30) }.padding(top: agentDetail(agent) != "" ? 2 : 3, trailing: 10).frame(width: 40, height: agentDetail(agent) != "" ? 32 : 33) }
         if agentDetail(agent) != "" {
             RowTitleDesc(title: agent.name != "" ? agent.name : l10n("AIConversation.ProfileController.AgentWithId", str(agent.id)), desc: agentDetail(agent))
         } else {

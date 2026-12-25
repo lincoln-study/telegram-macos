@@ -128,10 +128,9 @@ component PackList(packs) {
             for pack, i in packs key pack.id {
                 let isFirst = packCount <= 1 || i == 0
                 let isLast = packCount <= 1 || i == packCount - 1
-                let packShape = isFirst && isLast ? "card" : (isFirst ? "cardTop" : (isLast ? "cardBottom" : "rectangle"))
-                Surface(role: "card", shape: packShape) {
+                GroupStickerPackRowFrame(grouped: true, roundTop: isFirst, roundBottom: isLast) {
                     PackRow(pack: pack, id: pack.id, checked: pack.id == listedId, separator: !isLast)
-                }.fillWidth().clip()
+                }
             }
         }.frame(height: packCount * 50).padding(h: pageInset).fillWidth()
     }.frame(maxWidth: 640)

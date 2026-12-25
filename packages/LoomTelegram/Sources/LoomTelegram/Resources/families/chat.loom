@@ -255,7 +255,7 @@ component BubbleChrome(c, hovered = false, ins = 0, upd = null) {
                 MessageVisibilityBadge(b: c.visibility, motion: upd)
             }
             for a in c.av key "\(a.p):\(a.w)" {
-                BubbleChromeAvatar(a: a, m: upd).transition(upd ? "fade|fade" : "none")
+                ZStack(alignment: .topLeading) { BubbleChromeAvatar(a: a, m: upd) }.transition(upd ? "fade|fade" : "none")
             }
             if c.cmf {
                 CommentsBar(f: c.cmf, m: upd)
@@ -660,8 +660,8 @@ component RtRtSlide(e) {
         }.frame(width: e.w, height: e.h).onChange { emit("richSlide", e.row, e.first, newValue) }
         if n > 1 {
             for i in range(0, n) key i {
-                Circle().background(i == e.position ? "#ffffff" : "#ffffff80").frame(width: 6, height: 6)
-                    .padding(3).offset(x: floor((e.w - (n - 1) * 12 - 6) / 2) + i * 12 - 3, y: e.h - 18)
+                ZStack { Circle().background(i == e.position ? "#ffffff" : "#ffffff80").frame(width: 6, height: 6) }
+                    .frame(width: 12, height: 12).offset(x: floor((e.w - (n - 1) * 12 - 6) / 2) + i * 12 - 3, y: e.h - 18)
                     .onTap { emit("richSlide", e.row, e.first, i) }
             }
         }

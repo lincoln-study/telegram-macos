@@ -1121,7 +1121,7 @@ component PageDots(count, page, width, height, on = "white", off = "#ffffff80", 
     let start = count <= 7 ? 0 : max(0, min(page - 3, count - 7))
     ZStack(alignment: .topLeading) {
         for i in range(max(0, start - 3), min(count, start + n + 3)) key i {
-            Svg("<svg viewBox='0 0 6 6' width='6' height='6'><circle cx='3' cy='3' r='3' fill='currentColor'/></svg>").color(i == page ? on : off).rasterize(true).hardEdges().frame(width: 6, height: 6).padding((15 - 6) / 2).frame(width: 15, height: 15).offset(x: (i - start) * 12).opacity(i >= start && i < start + n ? 1 : 0).animation(duration: 0.2, curve: "easeInOut", appear: "pixelSteps").onTap { emit("page", id, i) }.accessibility(l10n("VoiceOver.Common.PageOf", i + 1, count), role: i >= start && i < start + n ? "button" : "none", value: i == page ? "1" : "0")
+            Svg("<svg viewBox='0 0 6 6' width='6' height='6'><circle cx='3' cy='3' r='3' fill='currentColor'/></svg>").color(i == page ? on : off).rasterize(true).hardEdges().padding((15 - 6) / 2).frame(width: 15, height: 15).offset(x: (i - start) * 12).opacity(i >= start && i < start + n ? 1 : 0).animation(duration: 0.2, curve: "easeInOut", appear: "pixelSteps").onTap { emit("page", id, i) }.accessibility(l10n("VoiceOver.Common.PageOf", i + 1, count), role: i >= start && i < start + n ? "button" : "none", value: i == page ? "1" : "0")
         }
     }.frame(width: n * 12 + 15, height: 15).clip().offset(x: (width - (n * 12 + 15) + 12) / 2, y: height - 23)
 }
@@ -1786,10 +1786,10 @@ component GiftCard(g, width, height, catalog = false, selected = false, showsTog
             Rect().border(g.premiumBorder, 1).cornerRadius(16, curve: "continuous").frame(width: width - 2, height: height - 2).offsetX(1).offsetY(1)
         }
         if g.ribbon != nil {
-            if g.ribbon.outline { ZStack { Image("theme:GiftRibbon").tint(.background).frame(width: 66, height: 66).contentMode("stretch") }.frame(width: 66, height: 66).padding(leading: width - 66).offsetX(6.5).offsetY(-4) }
+            if g.ribbon.outline { ZStack { Image("theme:GiftRibbon").tint(.background).frame(width: 66, height: 66).contentMode("stretch") }.padding(leading: width - 66).frame(width: 66, height: 66).offsetX(6.5).offsetY(-4) }
             ZStack(alignment: .topLeading) {
                 GiftRibbon(text: g.ribbon.text, colors: g.ribbon.colors, glass: g.ribbon.glass, textColor: g.ribbon.textColor, direction: g.ribbon.direction).id("gift.ribbon." + g.key)
-            }.frame(width: 58, height: 58).padding(leading: width - 58).offsetX(2).offsetY(-2)
+            }.padding(leading: width - 58).frame(width: 58, height: 58).offsetX(2).offsetY(-2)
         }
         if g.avatar != "" { Avatar(image: g.avatar, size: 20).offsetX(4).offsetY(4) }
         if g.invisible {
@@ -2369,10 +2369,8 @@ component RichLabel(spans, role = "primary", tone = "", links = false, loading =
     let resolved = map(spans, s => s.role == nil && s.tone == nil ? s : ["text": s.text, "size": richSpanStyles[s.role ?? ""]?.size, "weight": richSpanStyles[s.role ?? ""]?.weight, "color": labelToneInks[s.tone ?? ""], "link": s.link, "emoji": s.emoji])
     if links {
         Text(spans: resolved).font(style.font).fontWeight(style.weight).color(labelToneInks[tone] ?? style.ink).onLink { emit("link", url) }.accessibility(role: "staticText")
-    } else if loading {
-        Text(spans: resolved).font(style.font).fontWeight(style.weight).color(labelToneInks[tone] ?? style.ink).mask("shimmer").accessibility(role: "staticText")
     } else {
-        Text(spans: resolved).font(style.font).fontWeight(style.weight).color(labelToneInks[tone] ?? style.ink).accessibility(role: "staticText")
+        Text(spans: resolved).font(style.font).fontWeight(style.weight).color(labelToneInks[tone] ?? style.ink).mask(loading ? "shimmer" : nil).accessibility(role: "staticText")
     }
 }
 component Icon(name, role = "original", size = nil) {
@@ -3746,7 +3744,7 @@ component EmptyState(text = "", header = "", icon = "icon.emptySearch", loading 
     } else {
         VStack(spacing: 0) {
             if loading {
-                Spinner().frame(width: 36, height: 36).padding(leading: 1, top: 1)
+                Spinner().padding(leading: 1, top: 1).frame(width: 36, height: 36)
             } else {
                 if text == "" {
                     Image(icon).padding(leading: 1, top: 1)

@@ -853,7 +853,7 @@ component SearchDirectory() {
                     VStack(spacing: 0, alignment: .leading) {
                         if recent > 0 && i == recent { Header(text: l10n("AccountSettings.FAQ")) }
                         SettingsSectionRowFrame {
-                            if icon != nil { SettingsSectionIcon(image: icon, name: thumbs[item.icon] ?? "").frame(width: 38) }
+                            if icon != nil { ZStack { SettingsSectionIcon(image: icon, name: thumbs[item.icon] ?? "") }.frame(width: 38) }
                             VStack(spacing: 0, alignment: .leading) {
                                 Label(text: title, role: .row).lineLimit(1)
                                 if desc != "" { Label(text: desc, role: .secondary).lineLimit(1) }
