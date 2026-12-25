@@ -82,15 +82,14 @@ public struct PremiumLimitConfig {
         let number = served(limit.rawValue + (premium ? "_premium" : "_default")) ?? builtIn
         switch limit {
         case .messageLength: return max(4096, number)
-        case .uploadBytes:
-            let (bytes, overflow) = (number / 2).multipliedReportingOverflow(by: 1024 * 1024)
-            return overflow ? builtIn / 2 * 1024 * 1024 : bytes
+        case .uploadBytes: return number / 2 * 1024 * 1024
         default: return number
         }
     }
 
     public func offersMore(_ limit: PremiumLimit, count: Int, isPremium: Bool) -> Bool {
-        !isPremium && !premium_purchase_blocked && count >= value(limit, premium: false)
+        let free = value(limit, premium: false)
+        return !isPremium && !premium_purchase_blocked && count >= free && value(limit, premium: true) > free
     }
 
     public func saveGif(_ gif: FileMediaReference, postbox: Postbox, count: Int, isPremium: Bool) -> Bool {
@@ -99,7 +98,8 @@ public struct PremiumLimitConfig {
     }
 
     private func served(_ key: String) -> Int? {
-        guard case let .dictionary(values)? = configuration.data, case let .number(value)? = values[key] else { return nil }
-        return Int(exactly: value.rounded(.towardZero))
+        guard case let .dictionary(values)? = configuration.data, case let .number(value)? = values[key],
+              let number = Int32(exactly: value.rounded(.towardZero)), number >= 0 else { return nil }
+        return Int(number)
     }
 }

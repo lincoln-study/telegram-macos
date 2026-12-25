@@ -452,6 +452,14 @@ test "a favourite with Premium, or where it can't be bought, offers nothing" {
         limits: ["premium": false, "current": ["favedStickers": 5], "free": ["favedStickers": 5], "max": ["favedStickers": 10]])
     handle("cellMenuPicked", args: ["favorite"])
     expect(!favReached)
+}
+
+test "a favourite is offered once the limits are known" {
     set(limits: nil)
-    expect(favoriteLimit() == 6)
+    expect(count(where(cellMenu(["kind": "recent"], ["id": "9"]), "id", "favorite")) == 0)
+    set(packs: ["saved": [["id": "9"]], "installed": []])
+    expect(count(where(cellMenu(["kind": "pack", "installed": true], ["id": "9"]), "id", "unfavorite")) == 1)
+    set(limits: ["premium": false, "current": ["favedStickers": 5], "free": ["favedStickers": 5], "max": ["favedStickers": 10]])
+    expect(count(where(cellMenu(["kind": "recent"], ["id": "8"]), "id", "favorite")) == 1)
+    expect(count(where(cellMenu(["kind": "pack", "installed": true], ["id": "8"]), "id", "favorite")) == 1)
 }

@@ -36,16 +36,16 @@ final class SavedMediaLimitTests: XCTestCase {
             thumbnail: nil, thumbnailFileId: nil, immediateThumbnailData: nil, hash: 0, count: 2))
         let items = [file(999), sticker].enumerated().map { StickerPackItem(index: .init(index: Int32($0), id: $1.fileId.id), file: $1, indexKeys: [ValueBoxKey($0 == 0 ? "a" : "b").toMemoryBuffer()]) }
         for (name, answers, words) in [
-            ("in the pack", [.fetching, .result(info: info, items: items, installed: true)], ["b"]), ("not in the pack", [.result(info: info, items: [items[0]], installed: true)], []), ("no pack", [.fetching, .none], nil),
-        ] as [(String, [LoadedStickerPack], [String]?)] {
+            ("in the pack", [.fetching, .result(info: info, items: items, installed: true)], ["b"]), ("not in the pack", [.result(info: info, items: [items[0]], installed: true)], []), ("no pack", [.fetching, .none], []),
+        ] as [(String, [LoadedStickerPack], [String])] {
             try fill(postbox, stickers, 7)
             var asked: [StickerPackReference] = []
             let before = try value(saveFavoriteSticker(sticker, postbox: postbox, limit: 10) { asked.append($0); return Signal { answers.forEach($0.putNext); return EmptyDisposable } })
             XCTAssertEqual(asked, [reference], name)
-            XCTAssertEqual(before, words.map { _ in 7 }, name)
-            XCTAssertEqual(try ids(postbox, stickers), (words == nil ? [] : [1000]) + (1 ... 7), name)
+            XCTAssertEqual(before, 7, name)
+            XCTAssertEqual(try ids(postbox, stickers), [1000] + (1 ... 7), name)
             let saved = try value(postbox.transaction { [stickers] in $0.getOrderedListItems(collectionId: stickers).first?.contents.get(SavedStickerItem.self) })
-            XCTAssertEqual(saved?.stringRepresentations, words ?? [], name)
+            XCTAssertEqual(saved?.stringRepresentations, words, name)
         }
     }
 
