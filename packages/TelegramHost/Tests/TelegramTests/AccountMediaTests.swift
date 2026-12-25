@@ -10,6 +10,7 @@ import ColorPalette
 @testable import FeatureNavigation
 @testable import FeatureScreensUI
 import Foundation
+import HiddenChats
 import ImageDecodeXPC
 import InAppSettings
 import InputDataUI
@@ -643,6 +644,16 @@ final class AccountMediaTests: XCTestCase {
         StartTheme.install { .standart }
         let environment = LoomUIEnvironment { LoomUIContext(theme: .light, localize: { $0 }) }
         return StartContext(Self.account, shared: Self.shared, window: PortableWindow(size: CGSize(width: 800, height: 600)), environment: environment)
+    }
+
+    func testTheSampleAccountOpensItsArchiveAndHiddenChats() {
+        let hidden = HiddenChatsVisibility(hiddenPeerIds: [Self.friend], privatePeerIds: [Self.friend])
+        let lists: [(PeerGroupId, ChatListFilter?, [PeerId])] = [(.root, hidden.privateFolder, [Self.friend]), (Namespaces.PeerGroup.archive, nil, [])]
+        for (group, folder, peerIds) in lists {
+            let view = chatListViewForLocation(chatListLocation: .chatList(groupId: group), location: .Initial(50, nil), filter: folder, account: Self.account)
+            let shown = Self.outcome(view |> filter { !$0.list.isLoading }, 10).value
+            XCTAssertEqual(shown?.list.items.map(\.renderedPeer.peerId), peerIds)
+        }
     }
 
     func testTheShownAccountAsksForItsContacts() {
