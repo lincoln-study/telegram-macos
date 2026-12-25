@@ -1,3 +1,4 @@
+import FeatureNavigation
 import ChatModeTypes
 import Foundation; import PlatformServices
 import FoundationUtils
@@ -909,18 +910,15 @@ public class ChatListRowItem: ChatListRow {
             }
             _ = (context.engine.peers.toggleItemPinned(location: location, itemId: .peer(peerId)) |> deliverOnMainQueue).start(next: { result in
                 guard case .limitExceeded = result else { return }
-                if context.isPremium {
-                    LoomAppUI.ask(L.chatList.contextPinErrorNew2, ok: L.alert.ok, third: L.chatList.contextPinErrorNewSetupFolders, for: context.window) { answer in
+                let limit = chatListPinLimit(filter: filter, group: associatedGroupId)
+                if context.isPremium, case .pin = limit {
+                    LoomAppUI.ask(L.premium.limitLockedPinInfo("\(context.limit(.pinnedChats))"), ok: L.alert.ok, third: L.chatList.contextPinErrorNewSetupFolders, for: context.window) { answer in
                         if answer.third, let controller = LoomScreens.controller("settings.folders", context: context, native: ["environment": context]) as? LoomScreenHost {
                             context.bindings.rootNavigation().push(controller)
                         }
                     }
-                } else if case .filter = filter {
-                    AppActions.perform(.featureShowPremiumLimit, context, (.pinInFolders(.group(filter.folderSharingId)), nil))
-                } else if case .archive = associatedGroupId {
-                    AppActions.perform(.featureShowPremiumLimit, context, (.pinInArchive, nil))
                 } else {
-                    AppActions.perform(.featureShowPremiumLimit, context, (.pin, nil))
+                    AppActions.perform(.featureShowPremiumLimit, context, (limit, nil))
                 }
             })
         }
@@ -1204,7 +1202,7 @@ public class ChatListRowItem: ChatListRow {
     }
 
     private static func removePeerFromFilter(context: any AccountContextProtocol, peerId: PeerId, filterId: Int32) {
-        let limit = context.isPremium ? context.premiumLimits.dialog_filters_chats_limit_premium : context.premiumLimits.dialog_filters_chats_limit_default
+        let limit = context.limit(.folderChats)
         _ = context.engine.peers.updateChatListFiltersInteractively({ list in
             var list = list
             if let index = list.firstIndex(where: { $0.id == filterId }), var data = list[index].data {
@@ -1213,7 +1211,7 @@ public class ChatListRowItem: ChatListRow {
                 } else {
                     if !data.excludePeers.contains(peerId), data.excludePeers.count >= limit {
                         Queue.mainQueue().async {
-                            LoomAppUI.info(L.chatList.filterExcludeLimitReachedNew(Int(limit)), for: context.window)
+                            LoomAppUI.info(L.chatList.filterExcludeLimitReachedNew(limit), for: context.window)
                         }
                         return list
                     }
@@ -1320,4 +1318,10 @@ extension ChatListRowItem {
             "pinned": .bool(pinned), "muted": .bool(muted),
         ]
     }
+}
+
+func chatListPinLimit(filter: ChatListFilter, group: EngineChatList.Group) -> PremiumLimitKind {
+    if case .filter = filter { return .pinInFolders(.group(filter.folderSharingId)) }
+    if case .archive = group { return .pinInArchive }
+    return .pin
 }
