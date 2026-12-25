@@ -103,8 +103,6 @@ extension LoomAppDataAccountHooks {
         nightThemes = { [weak context] data in context.map { LoomThemeThumbnails.catalog(data, context: $0) } ?? .complete() }
         nightTheme = LoomThemeThumbnails.preferredTheme
         nightModeChanged = SettingsUI.nightModeChanged
-        solarTimes = nightSolarTimes
-        locateNight = locateNightSchedule
         pickAutoremoveChats = { [weak context] timeout, apply in if let context { LoomScreens.present("share.modal", context: context, native: ["share": SettingsAutoremoveCallbackObject(context, currentValue: timeout, callback: apply)], window: context.window) } }
         settingsCatalog = { [weak context] recent in context.map { SettingsAgentSearch.catalog(context: $0, recent: recent) } ?? .complete() }
         openSetting = { [weak context] id, index, call in
@@ -121,23 +119,6 @@ extension LoomAppDataAccountHooks {
         toneTooLarge = { [weak context] size, _ in if let context { SettingsNotices.show("info", ["toneSize", .int(size)], context: context) } }
         notificationAuthorization = (AppActions.perform(.notificationAuthorizationStatus, context) ?? .single(.authorized)) |> map { String(describing: $0) }
     }
-}
-
-private func nightSolarTimes(_ latitude: Double, _ longitude: Double) -> Value {
-    guard let sun = SunTimes(date: Date(), timeZone: .current, latitude: latitude, longitude: longitude) else { return .null }
-    return ["sunset": .int(Int(sun.sunset.timeIntervalSince1970)), "sunrise": .int(Int(sun.sunrise.timeIntervalSince1970))]
-}
-
-private func locateNightSchedule(_ call: LoomCall, apply: @escaping (AutoNightSchedule) -> Void) {
-    let schedule = requestUserLocation() |> take(1) |> mapToSignal { result -> Signal<AutoNightSchedule, UserLocationError> in
-        switch result {
-        case let .success(point):
-            return reverseGeocodeLocation(latitude: point.latitude, longitude: point.longitude)
-                |> castError(UserLocationError.self)
-                |> map { .sunrise(latitude: point.latitude, longitude: point.longitude, localizedGeo: $0?.city) }
-        }
-    }
-    call.complete(schedule, value: { apply($0); return .null })
 }
 
 private final class SettingsRootAvatarVideoLayer: SettingsAvatarVideoLayer, LoomLayerProvider {
