@@ -10,7 +10,8 @@ let albumTargets: [Target] = [
 ]
 
 let messageRules: [Target.Dependency] = [
-    "SharedCore", "TelegramContext", "TelegramLinks", .product(name: "MessageTypes", package: "ChatModeTypes"),
+    "SharedCore", "TelegramContext", "TelegramLinks",
+    .product(name: "ChatPermissions", package: "ChatModeTypes"), .product(name: "MessageTypes", package: "ChatModeTypes"),
     .product(name: "LoomCore", package: "Loom"), .product(name: "TextDetection", package: "LoomTelegramAPI"),
 ]
 
@@ -58,7 +59,7 @@ package = Package(
             .product(name: "LoomUI", package: "Loom"), .product(name: "TextDetection", package: "LoomTelegramAPI"), .product(name: "RichTextEditorCore", package: portableOnly ? "TelegramEngine" : "RichTextEditor"),
             .product(name: "ChatInputText", package: "InputView"), .product(name: "TelegramScreenBackend", package: "TelegramCoreBackend"),
         ]),
-        .testTarget(name: "ChatCoreTests", dependencies: ["ChatCore", "SharedCore", "ChatModeTypes", .product(name: "InputView", package: "InputView")]),
+        .testTarget(name: "ChatCoreTests", dependencies: ["ChatCore", "SharedCore", "ChatModeTypes", "TelegramUtils", .product(name: "InputView", package: "InputView"), .product(name: "LoomCompiler", package: "Loom"), "PlatformServices"]),
     ]
 )
 } else {

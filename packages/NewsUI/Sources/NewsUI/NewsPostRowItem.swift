@@ -69,7 +69,7 @@ struct NewsCompactText: Equatable {
         guard !emoji.isEmpty else { return text.trimmingCharacters(in: .whitespacesAndNewlines) }
         let result = NSMutableString(string: text)
         for range in emoji.sorted(by: { $0.lowerBound > $1.lowerBound }) where range.upperBound <= result.length {
-            result.replaceCharacters(in: NSRange(location: range.lowerBound, length: range.count), with: "")
+            result.replaceExactly(in: NSRange(location: range.lowerBound, length: range.count), with: "")
         }
         var spoken = result as String
         spoken = spoken.replacingOccurrences(of: "[ \u{2009}\u{200A}\u{202F}]{2,}", with: " ", options: .regularExpression)
