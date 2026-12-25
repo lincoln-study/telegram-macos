@@ -14,10 +14,11 @@ import ui
 import peers
 import chats
 import navigate
+import usernames from "telegram:usernames"
 
 state mode = "quick"
 state query = ""
-state list = ["ready": false, "recent": [], "peers": [], "me": nil, "accountsLimit": 0, "premiumBlocked": false] from peers.discovery(query, mode == "accounts")
+state list = ["ready": false, "recent": [], "peers": [], "me": nil, "accountsLimit": 0, "premiumBlocked": false] from peers.discovery(usernames.searched(query), mode == "accounts")
 state forum = ""
 state forumGeneration = 0
 state topicReply = nil from chats.topics(["peer": forum, "generation": forumGeneration])

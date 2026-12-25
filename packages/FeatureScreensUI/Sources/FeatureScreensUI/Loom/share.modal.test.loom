@@ -191,3 +191,9 @@ test "return in the comment sends to the recipient picked with the keyboard" {
     expect(count(tokens) == 1)
     expectCall("share.submit", count: 1)
 }
+
+test "a pasted link searches for the person in it" {
+    handle("searchChanged", args: ["https://t.me/ada"])
+    expect(query == "https://t.me/ada")
+    expectCall("share.items", args: ["@ada", false, 0, "", "", false, true], count: 1)
+}

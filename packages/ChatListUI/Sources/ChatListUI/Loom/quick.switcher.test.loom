@@ -90,3 +90,9 @@ test "topics list the newest first and filter by title" {
     set(query: "gen")
     expect(count(visibleTopics()) == 1 && visibleTopics()[0].id == "1")
 }
+
+test "a pasted link searches for the person in it" {
+    handle("queryChanged", args: ["https://t.me/ada"])
+    expect(query == "https://t.me/ada")
+    expectCall("peers.discovery", args: ["@ada", false], count: 1)
+}
