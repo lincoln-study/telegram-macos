@@ -111,6 +111,7 @@ final class PortableTextEditor: HostedTextEditor, PlatformTextEditor {
         view.onHostSecondaryPointer = { [weak self] event, point in self?.showMenu(event, at: point) ?? false }
         editor.pasteHandler = { [weak self] native in self?.paste(native) }
         textLayout.onInvalidate = { [weak self] in self?.host?.editorLayoutInvalidated() }
+        view.copyAttributedText = { [weak self] _ in self?.hostCopies() ?? false }
         editor.onProcessEditing = { [weak self] in
             self?.host?.editorDidProcessEditing($0)
             self?.host?.editorLayoutInvalidated()
@@ -164,6 +165,13 @@ final class PortableTextEditor: HostedTextEditor, PlatformTextEditor {
         host.pasteSelection {
             if host.readEditorSelection(from: Platform.current.pasteboard) != true { native() }
         }
+    }
+
+    private func hostCopies() -> Bool {
+        guard let host else { return false }
+        var isCopied = true
+        host.copySelection { isCopied = false }
+        return isCopied
     }
 
     private func insertPasted(_ text: String) {
