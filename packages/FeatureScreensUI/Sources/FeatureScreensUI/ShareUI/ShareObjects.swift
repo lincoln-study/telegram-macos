@@ -332,7 +332,7 @@ public class ShareMessageObject: ShareObject, ShareDeliveryProviding {
     }
 
     public override func possibilityPerformTo(_ peer: Peer) -> Bool {
-        (!peer.isSecretChat || !message.attributes.contains(where: { $0 is RichTextMessageAttribute })) && ShareUIHooks.shared.canForwardMessageToPeer(message, peer)
+        (!peer.isSecretChat || !message.attributes.contains(where: { $0 is RichTextMessageAttribute })) && peer.accepts(message)
     }
 }
 
@@ -374,7 +374,7 @@ public class ShareStoryObject: ShareObject {
     }
 
     public override func possibilityPerformTo(_ peer: Peer) -> Bool {
-        !peer.isSecretChat && peer.canSendMessage(false) && (peer as? TelegramChannel)?.hasBannedRights(.banSendMedia) != true
+        !peer.isSecretChat && peer.canSendMessage(media: media)
     }
 }
 
@@ -389,7 +389,7 @@ public final class ReplyForwardMessageObject: ShareObject {
     public override var messagesCount: Int { 1 }
     public override var multipleSelection: Bool { false }
     public override func statusString(_ peer: Peer, presence: PeerStatusStringResult?, autoDeletion: Int32?) -> String? { peer.id == context.peerId ? nil : presence?.status }
-    public override func possibilityPerformTo(_ peer: Peer) -> Bool { peer.id.namespace != Namespaces.Peer.SecretChat && !excludePeerIds.contains(peer.id) && peer.canSendMessage(media: message.media.first) }
+    public override func possibilityPerformTo(_ peer: Peer) -> Bool { peer.id.namespace != Namespaces.Peer.SecretChat && !excludePeerIds.contains(peer.id) && peer.canSendAnyMessage() }
 
     public override func perform(to peerIds: [PeerId], threadId: Int64?, comment: ChatTextInputState? = nil, sendPaidMessageStars: [PeerId: StarsAmount] = [:]) -> Signal<Never, String> {
         guard let peerId = peerIds.first else { return .complete() }
@@ -428,7 +428,7 @@ public final class ForwardMessagesObject: ShareObject {
     private var containsRichText: Bool { messages.contains { $0.attributes.contains { $0 is RichTextMessageAttribute } } }
 
     public override func possibilityPerformTo(_ peer: Peer) -> Bool {
-        (!peer.isSecretChat || !containsRichText) && !excludePeerIds.contains(peer.id) && messages.allSatisfy { peer.canSendMessage(media: $0.media.first) }
+        (!peer.isSecretChat || !containsRichText) && !excludePeerIds.contains(peer.id) && messages.allSatisfy { peer.accepts($0) }
     }
 
     public override func perform(to peerIds: [PeerId], threadId: Int64?, comment: ChatTextInputState? = nil, sendPaidMessageStars: [PeerId: StarsAmount] = [:]) -> Signal<Never, String> {

@@ -33,7 +33,6 @@ public struct ShareUIHooks {
     public var tryApplyForwardInCurrentChat: (LoomNavigationHost, PeerId?, [MessageId], ChatTextInputState?, AnalyticsContext) -> Bool = { _, _, _, _, _ in false }
     public var hasChatController: (LoomNavigationHost, PeerId) -> Bool = { _, _ in false }
     public var inheritChatAnalyticsContext: (LoomScreenHost, AnalyticsContext) -> Void = { _, _ in }
-    public var canForwardMessageToPeer: (Message, Peer) -> Bool = { _, _ in false }
     public init() {}
     private static var _shared: ShareUIHooks?
     public static var shared: ShareUIHooks {
