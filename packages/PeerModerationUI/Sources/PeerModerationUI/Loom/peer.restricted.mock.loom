@@ -1,6 +1,7 @@
 scenario "default" {
     width(350)
     height(1200)
+    library("time.now", 1800000000)
     state(
         peerId: "10", memberId: "1", participant: "member", reference: 1800000000,
         chat: ["defaults": 8388608, "isForum": false, "isGroup": true, "isChannel": true],
@@ -11,6 +12,7 @@ scenario "default" {
 scenario "exception" {
     width(350)
     height(1200)
+    library("time.now", 1800000000)
     state(
         peerId: "10", memberId: "2", participant: "member", reference: 1800000000,
         banFlags: 17, banUntil: 1800003600, bannedBy: "5", bannedAt: 1799996400,
@@ -23,6 +25,7 @@ scenario "exception" {
 scenario "stickers" {
     width(350)
     height(1200)
+    library("time.now", 1800000000)
     state(
         peerId: "10", memberId: "3", participant: "member", reference: 1800000000,
         banFlags: 524296, banUntil: 2147483647,

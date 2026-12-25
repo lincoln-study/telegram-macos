@@ -186,3 +186,62 @@ test "media banned for the whole group stays locked and does not hold the switch
     expectCall("ui.toast", count: 1)
     expect(state("editedFlags") == nil)
 }
+
+test "a restriction opened again shows the length that was chosen" {
+    scenario("exception")
+    set(durationChoices: false, banUntil: 1800086390)
+    expect(contains(element("timeout").text, "1 day"))
+    set(banUntil: 1800604790)
+    expect(contains(element("timeout").text, "1 week"))
+    set(banUntil: 1802591990)
+    expect(contains(element("timeout").text, "1 month"))
+    set(banUntil: 1800864000)
+    expect(contains(element("timeout").text, "10 days"))
+}
+
+test "the choice of a running restriction is on, an own date is on its own row" {
+    scenario("exception")
+    set(durationChoices: true, banUntil: 1800604790)
+    expect(selectedInterval() == 604800)
+    set(banUntil: 1800086390)
+    expect(selectedInterval() == 86400)
+    set(banUntil: 1800864000)
+    expect(selectedInterval() == 864000)
+    set(banUntil: 2147483647)
+    expect(selectedInterval() == forever)
+}
+
+test "a restriction that has run out says forever and is not applied again by itself" {
+    scenario("exception")
+    set(durationChoices: false, participant: "", banFlags: 120, banUntil: 1799999700)
+    expect(contains(element("timeout").text, "Forever"))
+    handle("primary")
+    expectCall("ui.done", args: [], count: 1)
+}
+
+test "a right changed after the end is sent with the length on the screen" {
+    scenario("exception")
+    set(durationChoices: false, banUntil: 1799999700)
+    handle("toggleRight", args: [32768, false])
+    handle("primary")
+    expect(until() == forever)
+    expectCall("ui.done", args: [["flags": unionFlags(completeRights(flags()), 131072), "until": 2147483647]], count: 1)
+}
+
+test "an end within half a minute counts as run out" {
+    scenario("exception")
+    set(banUntil: 1800000029)
+    expect(until() == forever)
+    set(banUntil: 1800000030)
+    expect(until() == 1800000030)
+    handle("customUntil", args: [1800000010])
+    expect(until() == 1800000030)
+}
+
+test "choosing forever for a restriction that has run out is sent" {
+    scenario("exception")
+    set(banFlags: 120, banUntil: 1799999700)
+    handle("durationPicked", args: [2147483647])
+    handle("primary")
+    expectCall("ui.done", args: [["flags": unionFlags(completeRights(flags()), 131072), "until": 2147483647]], count: 1)
+}

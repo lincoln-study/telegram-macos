@@ -217,19 +217,9 @@ extension ChatController {
             "kind": .string(kind),
         ]
         if canManageTimer, !isServicePeer(peer), !peer.isSecretChat, !paidMessages {
-            var selected: Int32 = 0
-            var values: [Int32] = [0, .secondsInDay, .secondsInWeek, .secondsInMonth]
-            if let timeout = chatInteraction.presentation.messageSecretTimeout?.timeout {
-                if !values.contains(timeout.effectiveValue) {
-                    values.append(timeout.effectiveValue)
-                }
-                selected = timeout.effectiveValue
-            }
-            record["timer"] = .record([
-                "selected": .int(Int(selected)),
-                "values": .list(values.map { .record(["value": .int(Int($0)), "label": .string($0 == 0 ? "" : autoremoveLocalized(Int($0)))]) }),
-            ])
-            for value in values {
+            let selected = chatInteraction.presentation.messageSecretTimeout?.timeout?.effectiveValue ?? 0
+            record["timer"] = .record(["selected": .int(Int(selected))])
+            for value in Set<Int32>([0, .secondsInDay, .secondsInWeek, .secondsInMonth, selected]) {
                 actions["timer:\(value)"] = {
                     _ = pendingToast(context.engine.peers.setChatMessageAutoremoveTimeoutInteractively(peerId: peerId, timeout: value == 0 ? nil : value), for: context.window).start()
                 }

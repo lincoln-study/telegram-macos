@@ -24,10 +24,7 @@ test "loading links show the loading row" {
     expect(!element("delete_all").exists)
 }
 
-test "counts and expiry units are derived in the document" {
-    expect(expiryUnits(90000, false) == 2)
-    expect(expiryUnits(1209600, true) == 2)
-    expect(expiryUnits(1296000, true) == 3)
+test "counts and the clock of the last day are derived in the document" {
     expect(shortCount("1500 joined", 1500) == formatCompactNumber(1500) + " joined")
     expect(shortCount("999 joined", 999) == "999 joined")
     expect(timeLeft(3661) == "01:01:01")
@@ -64,4 +61,10 @@ test "a channel opened without the flag still gets the channel QR code" {
 test "the header of the revoked links stands on the left, delete all on the right" {
     expect(element("revoked_header").frame.x < 40)
     expect(element("delete_all").frame.x > 200)
+}
+
+test "the list names the time left like the editor, with a clock on the last day" {
+    expect(timeLeft(86399) == "23:59:59" && timeLeft(86400) == "1 day" && timeLeft(604790) == "1 week")
+    expect(timeLeft(8 * 86400) == "8 days" && timeLeft(10 * 86400) == "10 days" && timeLeft(14 * 86400) == "2 weeks")
+    expect(timeLeft(30 * 86400) == "1 month" && timeLeft(365 * 86400) == "1 year")
 }

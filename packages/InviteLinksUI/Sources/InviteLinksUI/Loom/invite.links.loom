@@ -10,6 +10,7 @@ import invite from "./invite.shared.loom"
 import peers
 import time
 import ui
+import timer from "telegram:timer"
 
 state peerId = ""
 state adminId = ""
@@ -39,12 +40,8 @@ func menuItem(url, action, key, icon) = ["id": ["url": url, "action": action], "
 
 func shortCount(text, n) = n < 1000 ? text : replace(text, str(n), formatCompactNumber(n))
 func twoDigits(n) = padStart(str(n), 2, "0")
-func expiryUnits(seconds, weeks) = ceil(weeks ? seconds / 604800 : seconds / 86400)
-func timeLeft(seconds) {
-    let weeks = seconds >= 604800
-    return seconds <= 86400 ? twoDigits(floor(seconds / 3600)) + ":" + twoDigits(floor(seconds / 60) % 60) + ":" + twoDigits(seconds % 60) :
-        l10n(weeks ? "Timer.Weeks_other" : "Timer.Days_other", expiryUnits(seconds, weeks))
-}
+func timeLeft(seconds) = seconds >= 86400 ? timer.periodTitle(seconds)
+    : twoDigits(floor(seconds / 3600)) + ":" + twoDigits(floor(seconds / 60) % 60) + ":" + twoDigits(seconds % 60)
 func usage(link) {
     let joined = link.joined ?? 0
     let requests = link.requested ?? 0

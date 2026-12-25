@@ -205,3 +205,20 @@ test "the permission editor offers Save only for deferred changes" {
     expect(element("primary").exists == state("deferChanges"))
     expect(element("secondary").exists == state("deferChanges"))
 }
+
+test "five seconds of slow mode from another app have their own step" {
+    set(data: ["ready": true, "kind": "channel", "slowMode": 5, "defaultFlags": 0, "maxStars": 10000])
+    expect(slowValues() == [0, 5, 10, 30, 60, 300, 900, 3600])
+    expect(slowSteps() == ["Off", "5s", "10s", "30s", "1m", "5m", "15m", "1h"])
+    expect(slowSeconds() == 5)
+}
+
+test "a step chosen next to a foreign value saves the step that was pressed" {
+    set(deferChanges: true, data: ["ready": true, "kind": "channel", "slowMode": 5, "defaultFlags": 0, "maxStars": 10000])
+    handle("select", args: ["slowMode", 2])
+    expect(slowSeconds() == 10)
+    set(data: ["ready": true, "kind": "channel", "slowMode": 0, "defaultFlags": 0, "maxStars": 10000])
+    expect(slowSeconds() == 10)
+    handle("primary")
+    expectCall("peers.setSlowMode", args: ["42", 10], count: 1)
+}

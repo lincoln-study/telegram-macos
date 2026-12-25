@@ -146,7 +146,7 @@ on input(raw) {
 
 on open(id) {
     if id == "date" {
-        ui.pickDate("datePicked", nil, l10n("Edit.PostSuggestion.Date.Title"), l10n("Edit.PostSuggestion.Date.Done"), 0, date == nil ? "" : l10n("Edit.PostSuggestion.Date.Reset"))
+        ui.pickDate("datePicked", date, l10n("Edit.PostSuggestion.Date.Title"), l10n("Edit.PostSuggestion.Date.Done"), 0, date == nil ? "" : l10n("Edit.PostSuggestion.Date.Reset"))
     }
 }
 

@@ -330,7 +330,7 @@ on openDeadlineMenu() {
 
 on deadlinePicked(choice) {
     if choice == "custom" {
-        ui.pickDate("customDeadlinePicked", 0, l10n("NewPoll.Deadline"), l10n("NewPoll.SetDeadline"), 86400)
+        ui.pickDate("customDeadlinePicked", deadlineDate, l10n("NewPoll.Deadline"), l10n("NewPoll.SetDeadline"), deadlineDate == nil ? 86400 : 0)
     } else {
         deadlineTimeout = choice
         deadlineDate = nil
