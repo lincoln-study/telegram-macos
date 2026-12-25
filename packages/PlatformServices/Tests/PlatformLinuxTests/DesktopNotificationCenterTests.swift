@@ -46,9 +46,52 @@ final class DesktopNotificationCenterTests: XCTestCase {
     func testQuittingTakesTheNotificationsAway() {
         post("m1")
         post("m2", account: 2)
-        NotificationCenter.default.post(name: Platform.current.application.notification(.willTerminate), object: nil)
+        quit()
         XCTAssertEqual(daemon.shown, [:])
         XCTAssertEqual(delivered(), [])
+    }
+
+    func testQuittingFinishesOpenRequests() {
+        for (removed, end) in [([], "ok"), (["m2", "m3"], "cancelled")] as [([String], String)] {
+            let daemon = FakeDaemon(), sounds = PlayedSounds(), queue = DispatchQueue(label: "notifications")
+            var results: [String] = []
+            daemon.names = ["body"]
+            let center = DesktopNotificationCenter(bus: daemon, isolate: { queue.async(execute: $0) }, deliver: { $0() }, sounds: { sounds }, soundPause: 0)
+            let shown = expectation(description: "shown")
+            func post(_ identifier: String, sound: String? = nil) {
+                center.post(PlatformNotificationRequest(identifier: identifier, title: identifier, body: "", soundName: sound)) {
+                    results.append("\(identifier) \($0.map { "\($0)" } ?? "ok")")
+                    if results.count == 2 { shown.fulfill() }
+                }
+            }
+            post("m1")
+            post("m2")
+            wait(for: [shown], timeout: 10)
+            queue.sync { daemon.holdsReplies = true }
+            post("m2")
+            post("m3", sound: "default")
+            center.removePending(identifiers: removed)
+            daemon.onClose = {
+                daemon.onClose = nil
+                queue.asyncAfter(deadline: .now() + 0.05) { (0 ..< 2).forEach(daemon.answer) }
+            }
+            quit()
+            XCTAssertEqual(daemon.shown, [:])
+            post("m4")
+            queue.sync {}
+            XCTAssertEqual(daemon.calls.map(\.summary), ["m1", "m2", "m2", "m3"])
+            XCTAssertEqual(results, ["m1 ok", "m2 ok", "m2 \(end)", "m3 \(end)", "m4 cancelled"])
+            XCTAssertEqual(sounds.played, [])
+        }
+    }
+
+    func testQuittingWhileConnectingPostsNothing() {
+        daemon.holdsCapabilities = true
+        post("m1")
+        quit()
+        daemon.answerCapabilities()
+        XCTAssertEqual(daemon.calls, [])
+        XCTAssertEqual(results, ["m1 cancelled"])
     }
 
     func testTheAppPlaysTheSoundWhenTheServerCannot() {
@@ -587,6 +630,10 @@ final class DesktopNotificationCenterTests: XCTestCase {
         XCTAssertEqual(daemon.shown.count, 20)
     }
 
+    private func quit() {
+        NotificationCenter.default.post(name: Platform.current.application.notification(.willTerminate), object: nil)
+    }
+
     private func rejectedReplacement() throws -> (URL, URL) {
         let original = try postPicture("m1", title: "original")
         daemon.holdsReplies = true
@@ -679,6 +726,7 @@ private final class FakeDaemon: DesktopNotificationBus {
     var holdsReplies = false
     var rejects = false
     var isInhibited: Bool?
+    var onClose: (() -> Void)?
     private(set) var calls: [DesktopNotificationCall] = []
     private(set) var shown: [UInt32: String] = [:]
     private var lastID: UInt32 = 0
@@ -713,6 +761,7 @@ private final class FakeDaemon: DesktopNotificationBus {
 
     func close(id: UInt32) {
         if shown.removeValue(forKey: id) != nil { emit(.closed(id)) }
+        onClose?()
     }
 
     func isInhibited(_ reply: @escaping (Bool?) -> Void) { reply(isInhibited) }
