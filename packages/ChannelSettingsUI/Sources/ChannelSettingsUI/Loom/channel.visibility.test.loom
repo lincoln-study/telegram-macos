@@ -102,7 +102,7 @@ test "reselecting public keeps the existing address and saves the forwarding cha
 }
 
 test "a link of a channel waits for the answer" {
-    set(peerId: "10", busy: "")
+    set(peerId: "10", busy: "", data: ["ready": true, "link": ["url": "https://t.me/+old"]])
     handle("linkAction", args: ["revoke"])
     expectCall("ui.ask", count: 1)
     expectCall("peers.revokeInviteLink", count: 0)
@@ -110,7 +110,7 @@ test "a link of a channel waits for the answer" {
 
 test "a link of a channel goes after a yes" {
     scenario("confirmed")
-    set(peerId: "10", busy: "")
+    set(peerId: "10", busy: "", data: ["ready": true, "link": ["url": "https://t.me/+old"]])
     handle("linkAction", args: ["revoke"])
     expectCall("peers.revokeInviteLink", args: ["10", ""], count: 1)
 }
@@ -132,4 +132,14 @@ test "a refused link says why" {
     expect(validationText(["name": "ada", "status": "invalid", "format": ""]) == "This username is invalid.")
     expect(validationText(["name": "ada", "status": "taken", "format": ""]) == "This username is already taken.")
     expect(validationText(["name": "ada", "status": "purchaseAvailable", "format": ""]) == "This link is already taken.")
+}
+
+test "a yes for a link that has been replaced leaves the new one" {
+    scenario("confirmedLater")
+    set(peerId: "10", busy: "", data: ["ready": true, "link": ["url": "https://t.me/+old"]])
+    handle("linkAction", args: ["revoke"])
+    set(data: ["ready": true, "link": ["url": "https://t.me/+new"]])
+    advance(50)
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.revokeInviteLink", count: 0)
 }

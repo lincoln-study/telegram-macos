@@ -71,8 +71,7 @@ final class ChannelAdminFlowTests: XCTestCase {
             calls.progress = call
             call.onCancel { calls.actions.append("checkTransfer:cancelled") }
         }
-        libraries.implementAsync("ui.ask") { _, call in calls.progress = call }
-        libraries.implementAction("channelAdmin.transfer") { args, _ in calls.transfers.append([args[2], args[5]]) }
+        libraries.implementAsync("ui.ask") { _, call in calls.progress = call }; libraries.implementAction("channelAdmin.transfer") { args, _ in calls.transfers.append([args[2], args[5]]) }
         libraries.implementAction("ui.confirm") { a, _ in calls.confirms.append(a) }; libraries.implementAction("ui.choose") { a, _ in calls.chooses.append(a) }
         libraries.implementAction("ui.info") { a, _ in calls.infos.append(a[0].text) }; libraries.implementAction("ui.toast") { a, _ in calls.toasts.append(a[0].text) }
         libraries.implementAction("ui.done") { _, _ in calls.done += 1 }; libraries.implementAction("ui.success") { a, _ in calls.successes.append(a.first ?? .null) }
@@ -189,7 +188,7 @@ final class ChannelAdminFlowTests: XCTestCase {
         XCTAssertEqual(calls.done, 1)
         XCTAssertEqual(calls.actions.last, "twoStep")
 
-        try tap(runtime, "dismiss")
+        try tap(runtime, "dismiss"); calls.progress?.reply(.record(["ok": .bool(true)])); pump(runtime)
         XCTAssertEqual(calls.updates.last?.first, .string("dismissed"))
         XCTAssertEqual(calls.updates.last?[1], .null)
         runtime.handle("dismissed", [.string("")])
@@ -361,12 +360,9 @@ final class ChannelAdminFlowTests: XCTestCase {
         XCTAssertEqual(calls.actions.last, "inactiveChannels")
         XCTAssertNil(row(runtime, "dismiss"))
 
-        let removal = Calls()
-        let member = try screen(removal, info: info(kind: "group", creator: true), participant: participant("member", rights: ["changeInfo"]))
-        try tap(member, "dismiss")
-        XCTAssertEqual(removal.actions, [])
-        removal.progress?.reply(.record(["ok": .bool(true)]))
-        pump(member)
+        let removal = Calls(); let member = try screen(removal, info: info(kind: "group", creator: true), participant: participant("member", rights: ["changeInfo"]))
+        try tap(member, "dismiss"); XCTAssertEqual(removal.actions, [])
+        removal.progress?.reply(.record(["ok": .bool(true)])); pump(member)
         XCTAssertEqual(removal.actions, ["removeGroupAdmin dismissed"])
     }
 

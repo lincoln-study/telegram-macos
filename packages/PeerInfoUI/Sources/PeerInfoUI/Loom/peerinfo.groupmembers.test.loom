@@ -477,3 +477,39 @@ test "a member goes after a yes" {
     handle("picked", args: [["peer": "7", "action": "remove"]])
     expectCall("peers.removeMember", args: ["", "7", "removeFailed"], count: 1)
 }
+
+test "a yes after the right to remove is gone does nothing" {
+    scenario("confirmedLater")
+    set(data: ["now": 1000000, "editing": true, "basicGroup": true, "highlightAdmins": true, "isAdmin": false, "removing": [], "background": "card", "text": "text", "secondary": "secondary", "border": "separator", "accent": "accent", "radius": 10, "accountId": "1", "basicRole": "owner", "rows": [["avatar": "peer:7", "id": "7", "peerNumber": 7, "role": "member", "title": "Ann", "invitedBy": "2"]]])
+    handle("change", args: ["data"])
+    handle("viewportChanged", args: [0, 700, 0])
+    handle("picked", args: [["peer": "7", "action": "remove"]])
+    set(data: ["now": 1000000, "editing": true, "basicGroup": true, "highlightAdmins": true, "isAdmin": false, "removing": [], "background": "card", "text": "text", "secondary": "secondary", "border": "separator", "accent": "accent", "radius": 10, "accountId": "1", "basicRole": "member", "rows": [["avatar": "peer:7", "id": "7", "peerNumber": 7, "role": "member", "title": "Ann", "invitedBy": "2"]]])
+    handle("change", args: ["data"])
+    advance(50)
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.removeMember", count: 0)
+}
+
+test "a yes for a row that can't be removed any more does nothing" {
+    scenario("confirmedLater")
+    set(data: ["now": 1000000, "editing": true, "basicGroup": true, "highlightAdmins": true, "isAdmin": false, "removing": [], "background": "card", "text": "text", "secondary": "secondary", "border": "separator", "accent": "accent", "radius": 10, "accountId": "1", "basicRole": "member", "rows": [["avatar": "peer:7", "id": "7", "peerNumber": 7, "role": "member", "title": "Ann", "invitedBy": "2", "deletable": true]]])
+    handle("change", args: ["data"])
+    handle("viewportChanged", args: [0, 700, 0])
+    tap("remove:7")
+    set(data: ["now": 1000000, "editing": true, "basicGroup": true, "highlightAdmins": true, "isAdmin": false, "removing": [], "background": "card", "text": "text", "secondary": "secondary", "border": "separator", "accent": "accent", "radius": 10, "accountId": "1", "basicRole": "member", "rows": [["avatar": "peer:7", "id": "7", "peerNumber": 7, "role": "member", "title": "Ann", "invitedBy": "2"]]])
+    handle("change", args: ["data"])
+    advance(50)
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.removeMember", count: 0)
+}
+
+test "a row removed in the edit mode doesn't need the right of the menu" {
+    scenario("confirmedLater")
+    set(data: ["now": 1000000, "editing": true, "basicGroup": true, "highlightAdmins": true, "isAdmin": false, "removing": [], "background": "card", "text": "text", "secondary": "secondary", "border": "separator", "accent": "accent", "radius": 10, "accountId": "1", "basicRole": "member", "rows": [["avatar": "peer:7", "id": "7", "peerNumber": 7, "role": "member", "title": "Ann", "invitedBy": "2", "deletable": true]]])
+    handle("change", args: ["data"])
+    handle("viewportChanged", args: [0, 700, 0])
+    tap("remove:7")
+    advance(50)
+    expectCall("peers.removeMember", args: ["", "7", "removeFailed"], count: 1)
+}

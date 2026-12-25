@@ -31,8 +31,9 @@ on linkMenuPicked(choice) {
     if choice == "copy" {
         emit("copyLink")
     } else {
+        let target = link
         let answer = choice == "revoke" && canRevoke && pending == "" ? await ui.ask(removals.inviteLink(true)) : nil
-        if answer?.ok && pending == "" {
+        if answer?.ok && canRevoke && pending == "" && link == target {
             pending = "revoke"
             try {
                 let replacement = await calls.revokeConferenceLink(conference, link)

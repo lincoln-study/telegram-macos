@@ -104,7 +104,7 @@ component MemberRow(row) {
             ZStack(alignment: .leading) {
                 if row.deletable {
                     ImageButton(image: enabled ? "icon.deleteItem" : "icon.deleteItemDisabled", enabled: enabled)
-                        .onTap { emit("remove", row.id) }
+                        .onTap { emit("remove", row.id, false) }
                         .accessibility(l10n("VoiceOver.Common.Remove")).id("remove:" + row.id).transition("slideLeading")
                 }
             }.frame(width: 42)
@@ -150,7 +150,7 @@ component MemberRow(row) {
         .onTap { if enabled && !(data.editing && row.deletable) { ui.publish([row.id, "profile"]) } }
         .onMenu { if enabled { let items = memberMenu(row); if count(items) > 0 { ui.menu("picked", items) } } }
         .accessibilityAction(data.editing && row.deletable && enabled ? l10n("VoiceOver.Common.Remove") : "") {
-            if data.editing && row.deletable && enabled { emit("remove", row.id) }
+            if data.editing && row.deletable && enabled { emit("remove", row.id, false) }
         }
 }
 
@@ -187,9 +187,10 @@ ScrollView {
     }.fillWidth()
 }.fillHeight()
 
-on remove(id) {
+on remove(id, fromMenu) {
     let answer = await ui.ask(removals.member(member(id).title, false))
-    if answer.ok && member(id) != nil && !data.removing[id] { peers.removeMember(source, id, "removeFailed") }
+    let row = member(id)
+    if answer.ok && row != nil && !data.removing[id] && (fromMenu ? canRemove(row) : row.deletable) { peers.removeMember(source, id, "removeFailed") }
 }
 
 on removeFailed() { ui.info(l10n("UnknownError")) }
@@ -210,7 +211,7 @@ on picked(choice) {
     let action = choice.action
     let row = member(peer)
     if row != nil && !data.removing[peer] && canPerform(row, action) {
-        if action == "remove" { emit("remove", peer) }
+        if action == "remove" { emit("remove", peer, true) }
         else { ui.publish([peer, action]) }
     }
 }

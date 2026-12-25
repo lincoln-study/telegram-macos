@@ -17,6 +17,7 @@
   },
   "scenarios": {
     "confirmed": {"libraries": {"ui.ask": {"value": {"ok": true}}}},
+    "confirmedLater": {"libraries": {"ui.ask": {"value": {"ok": true}, "delayMs": 50}}},
     "replies": {
       "libraries": {
         "business.quickReplies": {

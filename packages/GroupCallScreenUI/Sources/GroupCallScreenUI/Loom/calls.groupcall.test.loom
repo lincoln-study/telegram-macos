@@ -779,6 +779,26 @@ test "the removal prompt uses the group and channel copy and removes only after 
     expectCall("ui.ask", count: 2)
 }
 
+test "a person in a call without a chat is removed only after a yes, a call that rings stops at once" {
+    fixture("live-facts")
+    handle("peerMenuPicked", args: ["removeFromCall", "101"])
+    expectCall("ui.ask", args: [["title": "Remove", "text": "Ada", "ok": "Remove", "cancel": "Cancel", "destructive": true, "palette": "call"]], count: 1)
+    advance(1)
+    expectCall("calls.removeFromCall", args: ["", "101"], count: 1)
+    handle("peerMenuPicked", args: ["stopCalling", "101"])
+    expectCall("ui.ask", count: 1)
+    expectCall("calls.removeFromCall", args: ["", "101"], count: 2)
+}
+
+test "a person in a call without a chat stays after a no" {
+    fixture("video-decline-share")
+    set(data: mergeRecord(state("data"), ["callMembers": [["peerId": "101", "title": "Ada"]]]))
+    handle("peerMenuPicked", args: ["removeFromCall", "101"])
+    advance(1)
+    expectCall("ui.ask", count: 1)
+    expectCall("calls.removeFromCall", count: 0)
+}
+
 test "member controls follow the call palette" {
     expect(memberButtonTint(["isSpeaking": true, "muted": false, "canUnmute": true, "raisedHand": false]) == "green")
     expect(memberButtonTint(["isSpeaking": false, "muted": true, "canUnmute": false, "raisedHand": false]) == "red")

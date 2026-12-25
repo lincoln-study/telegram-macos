@@ -84,3 +84,13 @@ test "a quick reply goes after a yes" {
     handle("remove", args: ["price"])
     expectCall("business.deleteQuickReplies", args: [[5]], count: 1)
 }
+
+test "a yes doesn't delete another reply that has got the same name" {
+    scenario("confirmedLater")
+    set(source: [["id": 5, "shortcut": "price"]], replies: ["ready": true, "configured": 20, "avatar": "", "items": [["id": "price", "preview": ["text": "Hi", "marks": []], "total": 1]]])
+    handle("remove", args: ["price"])
+    set(source: [["id": 6, "shortcut": "price"]])
+    advance(50)
+    expectCall("ui.ask", count: 1)
+    expectCall("business.deleteQuickReplies", count: 0)
+}

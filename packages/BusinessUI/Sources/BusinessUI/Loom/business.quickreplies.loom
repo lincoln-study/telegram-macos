@@ -60,8 +60,9 @@ on rowAction(pick) {
     if pick[0] == "editName" && any(replies.items, r => r.id == pick[1]) { emit("askName", pick[1]) }
 }
 on remove(id) {
-    let answer = await ui.ask(removals.quickReply())
-    if answer.ok && any(replies.items, r => r.id == id) && shortcutId(id) != nil { business.deleteQuickReplies([shortcutId(id)]) }
+    let target = shortcutId(id)
+    let answer = target != nil ? await ui.ask(removals.quickReply()) : nil
+    if answer?.ok && shortcutId(id) == target { business.deleteQuickReplies([target]) }
 }
 on reordered(from, to) {
     let size = count(replies.items)

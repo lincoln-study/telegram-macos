@@ -60,3 +60,21 @@ test "a call that no longer exists gives the join link back with the alert" {
     expectCall("ui.info", count: 1)
     expectCall("ui.done", count: 0)
 }
+
+test "a yes for a link that has been replaced leaves the new one" {
+    scenario("replacementLater")
+    handle("linkMenuPicked", args: ["revoke"])
+    set(link: "https://t.me/call/other")
+    advance(60)
+    expectCall("ui.ask", count: 1)
+    expectCall("calls.revokeConferenceLink", count: 0)
+}
+
+test "a yes after the right to revoke is gone does nothing" {
+    scenario("replacementLater")
+    handle("linkMenuPicked", args: ["revoke"])
+    set(canRevoke: false)
+    advance(60)
+    expectCall("ui.ask", count: 1)
+    expectCall("calls.revokeConferenceLink", count: 0)
+}

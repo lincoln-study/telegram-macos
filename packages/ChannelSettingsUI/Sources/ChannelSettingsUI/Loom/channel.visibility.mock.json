@@ -66,6 +66,7 @@
   },
   "scenarios": {
     "confirmed": {"libraries": {"ui.ask": {"value": {"ok": true}}}},
+    "confirmedLater": {"libraries": {"ui.ask": {"value": {"ok": true}, "delayMs": 50}}},
     "toggleFails": {"libraries": {"peers.setUsernameActive": {"error": "limit"}}},
     "none": {
       "state": {

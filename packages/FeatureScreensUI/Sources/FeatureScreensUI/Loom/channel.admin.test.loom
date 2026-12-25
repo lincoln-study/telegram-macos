@@ -68,10 +68,10 @@ test "dismissing an admin waits for the answer" {
 
 test "dismissing an admin goes after a yes" {
     scenario("confirmed")
-    set(info: ["kind": "supergroup", "creator": true, "guardBot": false, "mine": ["changeInfo", "addAdmins"], "mask": ["changeInfo", "addAdmins"], "admin": ["id": "77", "guardBot": false, "bot": false]], participant: ["kind": "member", "admin": true, "rights": ["changeInfo"], "editable": true], rank: "", updating: false, busy: "")
+    set(peerId: "10", adminId: "77", info: ["kind": "supergroup", "creator": true, "guardBot": false, "mine": ["changeInfo", "addAdmins"], "mask": ["changeInfo", "addAdmins"], "admin": ["id": "77", "guardBot": false, "bot": false]], participant: ["kind": "member", "admin": true, "rights": ["changeInfo"], "editable": true], rank: "", updating: false, busy: "")
     expect(canDismiss())
     handle("open", args: ["dismiss"])
-    expectCall("channelAdmin.update", args: ["", "", "dismissed", nil, "", false], count: 1)
+    expectCall("channelAdmin.update", args: ["10", "77", "dismissed", nil, "", false], count: 1)
 }
 
 test "a bot processes the join requests only after the question is answered" {

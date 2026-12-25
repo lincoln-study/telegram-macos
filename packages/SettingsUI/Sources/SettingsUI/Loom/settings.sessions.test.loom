@@ -61,12 +61,12 @@ test "device icons are theme assets that the document greys in a monochrome them
 
 test "a session in the list waits for the answer" {
     handle("revoke", args: ["2"])
-    expectCall("ui.ask", count: groupedDevices ? 1 : 0)
+    expectCall("ui.ask", count: 1)
     expectCall("session.terminate", count: 0)
 }
 
 test "a session in the list goes after a yes" {
     scenario("confirmed")
     handle("revoke", args: ["2"])
-    expectCall("session.terminate", count: groupedDevices ? 1 : 0)
+    expectCall("session.terminate", args: ["2"], count: 1)
 }

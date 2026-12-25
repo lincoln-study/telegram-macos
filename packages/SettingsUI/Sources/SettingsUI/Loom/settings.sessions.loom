@@ -64,7 +64,7 @@ on preview(id) {
 }
 
 on revoke(id) {
-    if groupedDevices && busy == "" && any(data.sessions, s => !s.current && s.id == id) {
+    if busy == "" && any(data.sessions, s => !s.current && s.id == id) {
         let answer = await ui.ask(removals.session())
         if answer.ok { emit("terminate", id) }
     }
