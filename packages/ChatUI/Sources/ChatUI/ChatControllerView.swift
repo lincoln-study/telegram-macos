@@ -177,7 +177,9 @@ public final class ChatControllerView: ChatInputDelegate {
         searchInteractions = ChatScreenHeaderLibrary.search(chatInteraction)
 
         view.onHostLayout = { [weak self] in
-            self?.updateLayout()
+            guard let self else { return }
+            updateLayout()
+            syncHistoryInset(inputView.height(for: frame.width))
         }
 
         history.addScroll(listener: TableScrollListener(dispatchWhenVisibleRangeUpdated: false, { [weak self] _ in
