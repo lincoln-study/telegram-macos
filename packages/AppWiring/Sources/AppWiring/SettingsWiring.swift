@@ -6,8 +6,6 @@ import ChatUI
 import FeatureScreensUI
 import Foundation
 import FoundationUtils
-import GroupCallScreenUI
-import InlineStickerLayer
 import InputDataUI
 import InputView
 import LoomCore
@@ -35,11 +33,6 @@ extension inAppLink: SettingsSearchInAppLinkValue {
     }
 }
 
-extension InlineStickerItemLayer: @retroactive LoomOverlayEffect {
-    public var layer: LoomPlatformLayer { self }
-    public func play(finished: @escaping () -> Void) {}
-}
-
 extension ChatLoomAppearancePreview: @retroactive AppearanceDrawnPreview {
     public func update(messages: [Message], bubbled: Bool, presentation: TelegramPresentationTheme) {
         update(entries: messages.map { previewEntry($0, bubbled: bubbled) }, presentation: presentation)
@@ -62,16 +55,6 @@ func installSettings(appUpdateState: @escaping () -> Signal<Value?, NoError>?) {
     }
     hooks.makeThemeChatPreview = { context, editing in
         ChatLoomAppearancePreview(interaction: ChatInteraction(chatLocation: .peer(PeerId(0)), context: context, isLogInteraction: false, disableSelectAbility: true), layout: editing ? .editor : .theme)
-    }
-    hooks.makeStatusOverlayEffect = { context, name, width, height in
-        let parts = name.split(separator: ":"), size = CGSize(width: width, height: height)
-        guard parts.count == 2, let fileId = Int64(parts[1]) else { return nil }
-        switch parts[0] {
-        case "sticker":
-            return InlineStickerItemLayer(account: context.account, inlinePacksContext: (context as? any InlineStickersContextProviding)?.inlinePacksContext, emoji: .init(fileId: fileId, file: nil, emoji: ""), size: size)
-        case "effect": return GroupCallScreenUIHooks.shared.makeCustomReactionEffect(context, fileId, size)
-        default: return nil
-        }
     }
     hooks.makeAvatarVideoLayer = SettingsRootAvatarVideoLayer.init
     hooks.importWallpaperImage = { importWallpaperImage(postbox: $0.postbox, data: $1) }

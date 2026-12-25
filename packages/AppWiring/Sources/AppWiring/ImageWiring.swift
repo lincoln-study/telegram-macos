@@ -1,6 +1,5 @@
 import ChatInputText
 import ColorPalette
-import HiddenChats
 import InlineStickerLayer
 import InputDataUI
 import LocalAnimations
