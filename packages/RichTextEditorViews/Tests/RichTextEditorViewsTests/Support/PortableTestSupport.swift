@@ -5,7 +5,7 @@ import RichTextEditorCore
 import XCTest
 @testable import RichTextEditorViews
 #if DRAWS_PICTURES
-@testable import LoomDesktop
+import LoomRenderer
 #endif
 
 typealias TestHostView = LoomHostView

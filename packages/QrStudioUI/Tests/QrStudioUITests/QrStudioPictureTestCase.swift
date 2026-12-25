@@ -1,6 +1,6 @@
 import XCTest
 #if DRAWS_PICTURES
-@testable import LoomDesktop
+import LoomRenderer
 #endif
 
 class QrStudioPictureTestCase: XCTestCase {
