@@ -38,6 +38,19 @@ extension ChatHistoryMediaModeTests {
         }
     }
 
+    func testARightClickIsJudgedByTheWindowItComesFrom() {
+        let main = UITestBootstrap.pointerWindow(size: CGSize(width: 90, height: 60)), companion = UITestBootstrap.pointerWindow(size: CGSize(width: 90, height: 60))
+        defer { main.close(); companion.close() }
+        func passes(_ source: TestWindow, drawing: TestWindow?) -> [Bool] {
+            let role = ChatInputRecordingPanel.PointerSource(source, main: main, companion: companion, drawing: drawing)
+            return [(true, false), (false, true), (false, false)].map { role.passesRightClick(button: $0.0, field: $0.1) }
+        }
+        XCTAssertEqual(passes(main, drawing: companion), [false, true, false], "the window of the app lets only its field through")
+        XCTAssertEqual(passes(companion, drawing: companion), [true, false, false], "a window over the app opens only the menu of its button")
+        XCTAssertEqual(passes(companion, drawing: nil), [true, false, false])
+        XCTAssertEqual(passes(main, drawing: main), [true, true, false], "one window does both")
+    }
+
     func testReleasingAwayFromTheButtonDiscardsUntilTheRecordingIsLocked() throws {
         try recording { stage, counts in
             try stage.point(at: 160)

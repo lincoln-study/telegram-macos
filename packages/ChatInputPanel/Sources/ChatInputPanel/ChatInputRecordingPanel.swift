@@ -393,6 +393,18 @@ final class ChatInputRecordingPanel {
         }
     }
 
+    struct PointerSource {
+        let isMain, drawsOverlay: Bool
+
+        init(_ source: HandlerWindow, main: HandlerWindow, companion: HandlerWindow, drawing: AnyObject?) {
+            (isMain, drawsOverlay) = (source === main, source === (drawing === main ? main : companion))
+        }
+
+        func passesRightClick(button: @autoclosure () -> Bool, field: @autoclosure () -> Bool) -> Bool {
+            drawsOverlay && button() || isMain && field()
+        }
+    }
+
     private func showOverlay(window: HandlerWindow) {
         startMouseLocation = window.pointerLocation
         overlayWindow?.detach()
@@ -421,15 +433,24 @@ final class ChatInputRecordingPanel {
 
         let processMouseUp: (PlatformInputEvent) -> KeyHandlerResult = { [weak self] event in self?.processMouseUp(event) ?? .rejected }
         for source: HandlerWindow in [window, overlayWindow] {
+            let role = PointerSource(source, main: window, companion: overlayWindow, drawing: overlayScreen?.view.hostWindow)
             source.set(.mouseMoved, with: self, priority: .modal) { [weak self, weak source] event in
                 guard let self, let source else { return .rejected }
                 self.convertTooltip.update(at: event.locationInWindow, in: source, presenter: self.overlayControlVisible("transcribe") ? self.overlayScreen?.presenter?.view : nil)
                 if self.isPaused { return .rejected }
                 self.pointerHits("inside")
-                return isVideoRecorder && self.overlayScreen?.view.hostWindow === source ? .invokeNext : .invoked
+                return isVideoRecorder && role.drawsOverlay ? .invokeNext : .invoked
             }
             source.set(.mouseDown, with: self, priority: .modal) { _ in .invoked }
             source.set(.mouseUp, with: self, priority: .modal, processMouseUp)
+            for event: PlatformEventKind in [.rightMouseDown, .rightMouseUp] {
+                source.set(event, with: self, priority: .modal) { [weak self] _ in
+                    guard let self else { return .invoked }
+                    return role.passesRightClick(
+                        button: self.canTranscribe && (self.pointerHits("over") || self.overlayMouseInside("transcribe")),
+                        field: self.shouldPassMouseEvent(includeNavigation: false)) ? .invokeNext : .invoked
+                }
+            }
         }
         window.set(.mouseDragged, with: self, priority: .modal) { [weak self] _ in
             guard let self else { return .rejected }
@@ -437,14 +458,6 @@ final class ChatInputRecordingPanel {
             if self.shouldPassMouseEvent(includeNavigation: false) { return .invokeNext }
             if self.state != .fixed { self.handleDrag() }
             return .invoked
-        }
-        let rightMouse: (PlatformInputEvent) -> KeyHandlerResult = { [weak self] _ in
-            guard let self else { return .invoked }
-            let opensMenu = self.canTranscribe && (self.pointerHits("over") || self.overlayMouseInside("transcribe"))
-            return opensMenu || self.shouldPassMouseEvent(includeNavigation: false) ? .invokeNext : .invoked
-        }
-        for source: HandlerWindow in [window, overlayWindow] {
-            for event: PlatformEventKind in [.rightMouseDown, .rightMouseUp] { source.set(event, with: self, priority: .modal, rightMouse) }
         }
         if recorder.autohold { hold() }
     }
