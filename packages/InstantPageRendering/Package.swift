@@ -25,10 +25,9 @@ let nativeRendering: [Target.Dependency] = [
     .product(name: "PlatformTextMac", package: "PlatformMac", condition: .when(platforms: [.macOS])),
     .product(name: "MacPixels", package: "PlatformMac", condition: .when(platforms: [.macOS])),
 ]
-let nativeTests: [Target.Dependency] = [
-    .product(name: "DocumentXPC", package: "DocumentXPC"),
-    .product(name: "PlatformMac", package: "PlatformMac"), .product(name: "PlatformTextMac", package: "PlatformMac"),
-]
+let systemTests: [Target.Dependency] = portableOnly
+    ? [.product(name: "PlatformServices", package: "PlatformServices")]
+    : [.product(name: "PlatformMac", package: "PlatformMac"), .product(name: "PlatformTextMac", package: "PlatformMac")]
 
 let engineValues: [Target.Dependency] = engine.isEmpty ? [] : [
     .product(name: "InAppSettings", package: "InAppSettings"),
@@ -87,8 +86,8 @@ let package = Package(
                 .product(name: "LoomCore", package: "Loom"), .product(name: "LoomUI", package: "Loom"),
                 .product(name: "SharedCore", package: "SharedCore"),
                 .product(name: "ChatModeTypes", package: "ChatModeTypes"),
-            ] + (portableOnly ? [.product(name: "DocumentXPC", package: "DocumentXPC"), .product(name: "PlatformServices", package: "PlatformServices")] : nativeTests)
-                + [.product(name: "CodeHighlightXPC", package: "TelegramXPC")],
+                .product(name: "DocumentXPC", package: "DocumentXPC"), .product(name: "CodeHighlightXPC", package: "TelegramXPC"),
+            ] + systemTests,
             exclude: portableOnly ? [
                 "DocumentPreviewTests.swift",
             ] : []),
