@@ -72,6 +72,7 @@ let rendering: [Target] = [
             .product(name: "TelegramTheme", package: "TelegramTheme"),
             .product(name: "ChatInputText", package: "InputView"),
             .product(name: "DocumentXPC", package: "DocumentXPC"),
+            .product(name: "MessageTypes", package: "ChatModeTypes"),
             .product(name: "SwiftMath", package: "SwiftMath"),
         ] + (isMac ? nativeRendering : []),
         exclude: isMac ? ["Portable"] : []),
