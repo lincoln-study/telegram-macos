@@ -2,9 +2,11 @@ import ApiCredentials
 import AppWiring
 import AvatarEditorUI
 import ChatCore
-import ChatListUI
+import ChatDrawnRows
+@testable import ChatListUI
 import ChatModeTypes
 import ChatUI
+import ColorPalette
 @testable import FeatureNavigation
 @testable import FeatureScreensUI
 import Foundation
@@ -14,6 +16,7 @@ import InputDataUI
 import IsolatedProcess
 import LoomCore
 import LoomNavigation
+import LoomTelegram
 import LoomUI
 @testable import LottiePlayer
 import MediaRecorder
@@ -27,7 +30,9 @@ import TelegramCore
 import TelegramHelpers
 import TelegramMedia
 import TelegramMediaResources
+import TelegramScreenBackend
 @testable import TelegramStart
+import TelegramTheme
 import TelegramUtils
 import ThemeTestSupport
 import XCTest
@@ -458,6 +463,26 @@ final class AccountMediaTests: XCTestCase {
         encoder.encodeInt64(10, forKey: "i")
         encoder.encodeData(sound, forKey: "d")
         XCTAssertEqual(read(LottieSoundMediaResource(decoder: PostboxDecoder(buffer: encoder.makeReadBufferAndReset()))).value, sound)
+    }
+
+    func testAvatarsOnTheScreenTakeTheColorsOfANewTheme() throws {
+        StartTheme.install { .standart }
+        defer { setDefaultTheme() }
+        let avatars = TelegramPeerAvatars(account: Self.account), rows = ChatListLoomRows.RowImages(account: Self.account, fallback: avatars)
+        let friend = try XCTUnwrap(Self.outcome(Self.account.postbox.loadedPeerWithId(Self.friend)).value)
+        avatars.update([friend])
+        let messages = ChatLoomDrawnRichImages(account: Self.account, fallback: rows), card = ChatLoomDrawnRichImages.avatar(friend, token: "card", font: .avatar(.text))
+        let saved = TelegramPeerAvatars.savedLookName(Self.account.peerId, accountPeerId: Self.account.peerId)
+        for name in [LoomPeerAvatars.name(Self.friend), saved, card, ChatListLoomRows.savedAvatar, ChatListLoomRows.archiveAvatar] {
+            telegramUpdateTheme(theme.withUpdatedColors(dayClassicPalette), animated: false)
+            var picture: LoomPixelImage?
+            let request = messages.loadImage(name, size: CGSize(width: 40, height: 40), scale: 1) { image, _ in picture = image }
+            defer { request?.cancel() }
+            XCTAssertTrue(Self.wait { picture != nil }, name)
+            let day = picture?.pixels
+            telegramUpdateTheme(theme.withUpdatedColors(nightAccentPalette), animated: false)
+            XCTAssertTrue(Self.wait(5) { picture != nil && picture?.pixels != day }, name)
+        }
     }
 
     func testAPhotoIsScaledAndBlurred() throws {

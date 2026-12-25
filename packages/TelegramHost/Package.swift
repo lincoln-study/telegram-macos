@@ -56,11 +56,12 @@ let linuxTests: [String] = []
 let helperPackages: [String] = []
 let helperTests: [Target.Dependency] = []
 #else
-let helperPackages = ["GalleryUI", "HiddenChats", "InputTextView", "OnDeviceSpeech", "PlatformIsolation"]
+let helperPackages = ["ChatDrawnRows", "GalleryUI", "HiddenChats", "InputTextView", "OnDeviceSpeech", "PlatformIsolation"]
 let helperTests: [Target.Dependency] = [
     .product(name: "ApiCredentials", package: "ApiCredentials"),
     .product(name: "AvatarEditorUI", package: "AvatarEditorUI"),
     .product(name: "ChatCore", package: "ChatCore"),
+    .product(name: "ChatDrawnRows", package: "ChatDrawnRows"),
     .product(name: "ChatHistoryModel", package: "ChatHistoryModel"),
     .product(name: "ChatInputPanel", package: "ChatInputPanel"),
     .product(name: "ChatListUI", package: "ChatListUI"),
@@ -71,6 +72,7 @@ let helperTests: [Target.Dependency] = [
     .product(name: "InputTextView", package: "InputTextView"),
     .product(name: "IsolatedProcess", package: "PlatformIsolation"),
     .product(name: "LoomDesktopHost", package: "LoomDesktop"),
+    .product(name: "LoomTelegram", package: "LoomTelegram"),
     .product(name: "MediaRecorder", package: "MediaRecorder"),
     .product(name: "ModelPreviewGLTF", package: "ModelPreviewUI"),
     .product(name: "OnDeviceSpeech", package: "OnDeviceSpeech"),
