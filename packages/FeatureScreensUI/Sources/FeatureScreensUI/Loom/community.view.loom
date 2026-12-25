@@ -130,8 +130,11 @@ on communityViewChatPicked(id) {
 
 on chatAdded() { community.refresh(communityId) }
 
+func unreadBadge(chat) = ["text": previews.unreadText(chat.unread, chat.markedUnread, false), "state": previews.unreadState(chat.muted, false)]
+
 component UnreadBadge(chat) {
-    Counter(text: chat.unread > 0 ? str(chat.unread) : " ", kind: .unread, muted: chat.unread > 0 && chat.muted)
+    let badge = unreadBadge(chat)
+    UnreadCount(variant: .row, text: badge.text, state: badge.state)
 }
 
 component PreviewRow(chat, separator) {

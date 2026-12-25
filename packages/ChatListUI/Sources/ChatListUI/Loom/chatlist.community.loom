@@ -12,6 +12,7 @@ import chats
 import savedMessages
 import navigate
 import text
+import previews from "telegram:preview"
 import ui
 import names from "telegram:names"
 import "./chatlist.header-button.view.loom"
@@ -281,8 +282,7 @@ component PendingRow() {
         .onTap { emit("pending") }
 }
 
-func unreadBadge(chat) = chat.unread > 0 && (!chat.mention || chat.unread > 1) ? "\(chat.unread)"
-    : chat.markedUnread && !chat.mention ? " " : ""
+func unreadBadge(chat) = previews.unreadText(chat.unread, chat.markedUnread, chat.mention)
 func badgeIcon(name, selected) = name + (selected ? "Active" : "")
 func badgeReserve(unread) {
     let size = text.measure(str(unread), ["size": 11, "weight": "medium"])
@@ -312,7 +312,7 @@ component PreviewChat(chat) {
                 if chat.reaction { Icon(name: badgeIcon("icon.chatListReaction", selected)).id("reaction-" + chat.id) }
                 if chat.mention { Icon(name: badgeIcon("icon.chatListMention", selected)).id("mention-" + chat.id) }
                 if badge != "" {
-                    UnreadCount(variant: .row, text: badge, state: selected ? "selected" : (chat.badgeMuted ? "muted" : "unread"),
+                    UnreadCount(variant: .row, text: badge, state: previews.unreadState(chat.badgeMuted, selected),
                                  ink: selected ? "chatBadgeSelectedText" : "accentText")
                 }
             }.margin(top: 40, trailing: 10).fillWidth().id("badges-" + chat.id)

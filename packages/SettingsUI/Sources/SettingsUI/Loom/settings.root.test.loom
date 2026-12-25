@@ -34,13 +34,13 @@ test "preserves the phone fallback and zero add-account count" {
     set(data: [
         "ready": true, "g": 1, "premiumBlocked": false,
         "header": ["user": ["firstName": "", "phone": "123"], "avatar": "avatar", "video": "", "markWidth": 0],
-        "accounts": [["id": "9007199254740992", "user": ["firstName": "", "phone": "123"], "avatar": "avatar"]],
+        "accounts": [["id": "9007199254740992", "user": ["firstName": "", "phone": "123"], "avatar": "avatar", "unread": 1234]],
         "addAccountCount": 0,
         "language": "English"
     ])
     expect(element("info-name").text == "123")
     expect(element("info-details").text == "123")
-    expect(element("account:9007199254740992").text == "123")
+    expect(element("account:9007199254740992").text == "123 1.2K")
     scroll(300)
     tap("account:9007199254740992")
     expectCall("settingsRoot.open", args: ["account:9007199254740992"])

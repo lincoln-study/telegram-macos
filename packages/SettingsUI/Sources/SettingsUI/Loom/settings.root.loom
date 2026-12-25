@@ -74,14 +74,6 @@ func accountProfileRow() = accountInfoLayout == 1 ? "myAccount" : "stories"
 func selectedSection() = destination.ownProfile ? accountProfileRow() : destination.businessChat ? "business"
     : (sections[destination.screen] ?? (startsWith(destination.screen, "business.") ? "business" : ""))
 
-func unreadBadge(count) {
-    let scale = count >= 1000000000 ? 1000000000 : count >= 1000000 ? 1000000 : 1000
-    let suffix = scale == 1000 ? "K" : scale == 1000000 ? "M" : "B"
-    let tenths = floor(count / (scale / 10))
-    let digit = tenths % 10
-    return count < 1000 ? str(count) : str(floor(tenths / 10)) + (digit == 0 ? "" : data.decimalSeparator + str(digit)) + suffix
-}
-
 func accountTitle(account) {
     let user = account.user
     let first = user.firstName ?? ""
@@ -539,7 +531,7 @@ component AccountRow(a, isCurrent = false) {
             }
         }.margin(leading: 10)
         Spacer()
-        if a.unread > 0 { Counter(text: unreadBadge(a.unread)) }
+        if a.unread > 0 { Counter(text: formatCompactNumber(a.unread)) }
     }.pressOpacity(1).onTap { emit("open", "account:\(a.id)") }.onMenu {
         if !isCurrent {
             ui.menu("accountMenu", [
@@ -548,7 +540,7 @@ component AccountRow(a, isCurrent = false) {
                 ["id": ["action": "delete", "id": a.id], "title": l10n("AccountSettings.DeleteAccount"), "destructive": true, "icon": "menu_delete"]
             ])
         }
-    }.accessibility(trust == "" ? title : title + ", " + trust, role: "button").id("account:\(a.id)")
+    }.accessibility(trust == "" ? title : title + ", " + trust, role: "button", value: a.unread > 0 ? str(a.unread) : "").id("account:\(a.id)")
 }
 
 component AccountHeader(header) {

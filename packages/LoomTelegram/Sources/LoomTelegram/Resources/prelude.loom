@@ -1279,7 +1279,7 @@ component MenuRow(title, icon = "", key = "", checked = false, submenu = false, 
         if badgeSpace {
             ZStack(alignment: .trailing) {
                 Rect().frame(width: 40, height: 1)
-                if badge != "" { MenuBadge(text: badge) }
+                if badge != "" { Counter(text: badge) }
             }
         }
     }
@@ -1435,11 +1435,7 @@ component MenuAvatars(images, color = "grayIcon@0.14") {
         }
     }.frame(width: total > 0 ? total * 17 + 1 : 0, height: 18).accessibility(role: "none")
 }
-component MenuBadge(text) {
-    HStack(spacing: 0) {
-        Text(text).font(size: 11, weight: "semibold").color("accentText").lineLimit(1)
-    }.justify(.center).pixelCenter("round").padding(leading: 4, trailing: 4).frame(minWidth: 20, height: 20).background("accent").cornerRadius(10, curve: "drawn")
-}
+component MenuBadge(text) { Counter(text: text) }
 component MenuPeerRow(title, avatar, status = "", ring = false, lock = false, enabled = true, selected = false, pick = -1, lockImage = "") {
     VStack(spacing: 0) {
         Button {
@@ -2608,12 +2604,13 @@ component TitleBadge(text, kind = "new", selected = false) {
     }.justify(.center).pixelCenter("round").padding(h: 3, v: 2).background(selected ? "listSelectionBadge" : "accent").cornerRadius(5).accessibility(role: "none")
 }
 component Counter(text, kind = "accent", muted = false) {
-    if kind == "unread" || kind == "pending" {
-        let side = kind == "pending" ? 22 : 20
+    if kind == "unread" {
+        UnreadCount(variant: .row, text: text, state: muted ? "muted" : "unread")
+    } else if kind == "pending" {
         HStack(spacing: 0) {
-            Text(text).font(size: kind == "pending" ? 12 : 11, weight: .medium).color(kind == "pending" ? "accentText" : "card").lineLimit(1).padding(h: 4).offsetY(-0.5)
-        }.justify(.center).pixelCenter("round").frame(minWidth: side, height: side).cornerRadius(side / 2)
-            .glass(radius: side / 2, tint: kind == "pending" ? "accent" : (muted ? "chatBadgeMuted" : "chatBadge"), tintAlpha: 0.96, appearance: "dark", border: true, shadow: false, interactive: false, look: "baked").accessibility(role: "none")
+            Text(text).font(size: 12, weight: .medium).color("accentText").lineLimit(1).padding(h: 4).offsetY(-0.5)
+        }.justify(.center).pixelCenter("round").frame(minWidth: 22, height: 22).cornerRadius(11)
+            .glass(radius: 11, tint: "accent", tintAlpha: 0.96, appearance: "dark", border: true, shadow: false, interactive: false, look: "baked").accessibility(role: "none")
     } else if kind == "prominent" {
         HStack(spacing: 0) {
             Text(text).font(size: 12, weight: .medium).color(.accentText).lineLimit(1).padding(h: 4)
@@ -4118,4 +4115,25 @@ component StoryRing(count, unseen, size = 40, active = nil, close = false, live 
             }
         }
     }.frame(width: size, height: size)
+}
+
+let unreadBadgeFills = ["unread": "chatBadge", "muted": "chatBadgeMuted", "selected": "chatBadgeSelected", "accent": "accent"]
+
+component UnreadCount(text, state = "unread", smooth = false, ink = "", variant = "row") {
+    if variant == "avatar" {
+        HStack(spacing: 0) {
+            Text(text).font(size: 11, weight: .medium).color(state == "selected" ? "chatBadgeSelectedText" : "card").lineLimit(1).padding(h: 5).offsetY(-0.5)
+        }.justify(.center).pixelCenter("round").frame(minWidth: 20, height: 20).cornerRadius(10).border("background", 2)
+            .glass(radius: 10, tint: unreadBadgeFills[state] ?? "chatBadge", tintAlpha: 0.96, appearance: "dark", border: true, shadow: false, interactive: false, look: "baked").accessibility(role: "none")
+    } else if variant == "dense" {
+        HStack(spacing: 0) {
+            Text(text).font(size: 12, weight: .semibold).color(state == "selected" ? "chatBadgeSelectedText" : "accentText")
+                .lineLimit(1).padding(h: 6).offsetY(-0.5).counter()
+        }.justify(.center).pixelCenter("round").frame(minWidth: 20, height: 20).background(unreadBadgeFills[state] ?? "chatBadge").cornerRadius(10)
+    } else {
+        HStack(spacing: 0) {
+            Text(text).font(size: 11, weight: .medium).smoothFonts(smooth).color(ink != "" ? ink : (state == "selected" ? "chatBadgeSelectedText" : "card")).lineLimit(1).padding(h: 5).offsetY(-0.5)
+        }.justify(.center).pixelCenter("round").frame(minWidth: 20, height: 20).cornerRadius(10)
+            .glass(radius: 10, tint: unreadBadgeFills[state] ?? "chatBadge", tintAlpha: 0.96, appearance: "dark", border: true, shadow: false, interactive: false, look: "baked").accessibility(role: "none")
+    }
 }
