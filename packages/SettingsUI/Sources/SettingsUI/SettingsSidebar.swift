@@ -552,7 +552,11 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
         overlay.view.overlayEffects = { [weak flight = overlay.view] name, size in
             let parts = name.split(separator: ":")
             guard let flight, parts.count == 2, let fileId = Int64(parts[1]) else { return nil }
-            return parts[0] == "sticker" ? LoomStickerOverlay(fileId, size: size, over: flight, context: context) : FeatureSceneEffectsHooks.reactionOverlay(fileId, size: size, over: flight, context: context)
+            switch parts[0] {
+            case "sticker": return LoomStickerOverlay(fileId, size: size, over: flight, context: context)
+            case "effect": return FeatureSceneEffectsHooks.reactionOverlay(fileId, size: size, over: flight, context: context)
+            default: return nil
+            }
         }
         overlay.view.onEmit = { [weak self, weak overlay] (name: String, _: [Value]) in
             switch name {

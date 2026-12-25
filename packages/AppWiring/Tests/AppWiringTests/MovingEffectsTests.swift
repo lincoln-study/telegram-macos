@@ -26,17 +26,29 @@ final class MovingEffectsTests: WiringTestCase {
         XCTAssertEqual([place.midX, place.midY], [name.midX, name.midY])
     }
 
-    func testAStatusWithoutAPlaceBurstsAtOnce() throws {
+    func testAStatusThatDoesNotSayWhereItComesFromBurstsAtTheNameAtOnce() throws {
         let page = try settings()
         try XCTUnwrap(root).presentStatusFlight(fileId: "7", origin: .null)
         XCTAssertNotNil(burst(in: try XCTUnwrap(newest(over: page))))
+    }
+
+    func testThePageOfTheFlightKnowsOnlyItsTwoEffects() throws {
+        let page = try settings()
+        try XCTUnwrap(root).presentStatusFlight(fileId: "7", origin: .null)
+        let effects = try XCTUnwrap(try XCTUnwrap(newest(over: page)).overlayEffects), size = CGSize(width: 30, height: 30)
+        XCTAssertNotNil(effects("sticker:7", size))
+        XCTAssertNotNil(effects("effect:7", size))
+        for name in ["around:7", ":7", "effect:", "effect", "effect:seven"] { XCTAssertNil(effects(name, size), name) }
     }
 
     func testACustomReactionInACallBurstsOverTheFace() throws {
         let context = try account()
         AppHooks.install { context }
         let page = try open("import effects\non react() { effects.play(\"effect:7\", \"face\", [\"size\": 80, \"duration\": 60]) }\nRect().frame(width: 40, height: 40).id(\"face\")", context)
-        page.overlayEffects = { [weak page] _, size in page.flatMap { FeatureSceneEffectsHooks.reactionOverlay(7, size: size, over: $0, context: context) } }
+        page.overlayEffects = { [weak page] name, size in
+            XCTAssertEqual(name, "effect:7")
+            return page.flatMap { FeatureSceneEffectsHooks.reactionOverlay(7, size: size, over: $0, context: context) }
+        }
         page.handle("react")
         let place = try XCTUnwrap(burst(in: page)).frame, face = page.rect(of: try XCTUnwrap(page.element(id: "face")))
         XCTAssertEqual([place.midX, place.midY, place.width], [face.midX, face.midY, 80])
