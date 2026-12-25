@@ -10,6 +10,7 @@ import peers
 import time
 import ui
 import dates from "telegram:dates"
+import names from "telegram:names"
 
 state peerId = ""
 state data = ["ready": false, "isChannel": true, "canAdd": false, "contacts": [], "recent": []] from peers.channelMembers(peerId)
@@ -154,11 +155,7 @@ component Members(section, rows, total) {
     }
 }
 
-func directoryRows(text) = matchingRows(contactRows() + otherRows(), text)
-func matchingRows(rows, text) {
-    let q = lower(trim(text))
-    return q == "" ? rows : filter(rows, r => contains(lower(r.title), q))
-}
+func directoryRows(text) = names.matching(contactRows() + otherRows(), "title", text)
 
 if profileMediaList == 1 {
     Surface(role: "card") {
@@ -172,7 +169,7 @@ if profileMediaList == 1 {
                         Footer(text: l10n("ChannelMembers.Group.HideMembers.Info"))
                     }
                     let everyone = contactRows() + otherRows()
-                    let directory = matchingRows(everyone, query)
+                    let directory = names.matching(everyone, "title", query)
                     if !data.ready {
                         LoadingRow()
                     } else if count(directory) == 0 {

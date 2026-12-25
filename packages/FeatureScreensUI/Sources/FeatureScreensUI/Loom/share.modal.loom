@@ -19,6 +19,7 @@ meta ready = "ready"
 import share
 import ui
 import navigate
+import names from "telegram:names"
 import actions from "./sidebar.folder.actions.loom"
 
 state collectible = nil
@@ -117,7 +118,7 @@ func groupedRows(rows) {
             + (count(top) > 0 ? [sectionHeader("popular", 1)] + sectionRows(top, true) : [])
             + (count(recent) > 0 ? [sectionHeader("recent", count(top) > 0 ? 2 : 1)] + sectionRows(recent, false) : [])
 }
-func listRows() = filtersByTitle() ? filter(items.rows, r => contains(lower(r.title), lower(query))) : groupedRows(items.rows)
+func listRows() = filtersByTitle() ? names.matching(items.rows, "title", query) : groupedRows(items.rows)
 func shareCells() = map(listRows(), r => ["id": r.id, "kind": r.kind, "avatar": recipientAvatar(r), "title": r.kind == "separator" ? "" : recipientTitle(r, r.title), "picked": isPicked(r), "row": r])
 func tokenItems() = map(tokens, t => ["id": t.id, "title": t.title])
 func headerHeight() = 50 + (showFolders() ? 30 : 0)
