@@ -156,10 +156,7 @@ final class ChatLoomHistoryServiceItem: HostedRowItem, ChatHistoryServiceRow, Ch
 
     static func lifetimeMessage(in entry: ChatHistoryEntry) -> Message? {
         guard case let .MessageEntry(message, _, _, _, _, _, _) = entry, message.media.count == 1, let media = message.media.first else { return nil }
-        if media is TelegramMediaExpiredContent { return message }
-        guard message.id.peerId.namespace == Namespaces.Peer.CloudUser, message.autoclearTimeout != nil,
-              media is TelegramMediaImage || (media.isVideoFile && !media.isInstantVideo) else { return nil }
-        return message
+        return media is TelegramMediaExpiredContent || message.hasVanishingMedia ? message : nil
     }
 
     static func storyMentionMessage(in entry: ChatHistoryEntry) -> Message? {

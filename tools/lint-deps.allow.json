@@ -413,6 +413,8 @@
   "StudioCore -> LoomTelegramAPI": "The preview account answers the read functions of plugins with fixture records",
   "Svg -> PathRaster": "SVG pictures and formulas fill their paths with one rasterizer on Linux and Windows (#1244)",
   "StudioCore -> PlatformServices": "Drafts are read through the shared service that never follows a link, on every platform",
+  "ChatMessageRules -> MessageTypes": "A screen reader says the dates of a message as the chat shows them, with Message.shownText; ChatCore has this dependency",
+  "SharedMediaRows -> MessageTypes": "The list of shared links shows the dates of a message as the chat does, with Message.shownText; PeerMediaUI has this dependency",
   "ChatMessageRules -> TelegramLinks": "The start button of a bot follows the action of the link that opened the chat; ChatCore had this dependency",
   "ChatMessageRules -> TextDetection": "Links and phone numbers of a message come from the shared detector; ChatCore had this dependency",
   "FoundationUtils -> PlatformServices": "Reads the region and the clock of the system from SystemLanguage, because Locale.current is always en_001 on Windows and Linux",

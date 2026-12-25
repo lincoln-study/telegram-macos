@@ -162,3 +162,13 @@ public func observeAccountPeer(
         peerDisposable.dispose()
     }
 }
+
+public extension AccountContextProtocol {
+    func isSensitive(_ message: Message) -> Bool {
+        !contentConfig.sensitiveContentEnabled && message.isSensitiveContent(platform: "ios", contentSettings: contentSettings)
+    }
+
+    func coversMedia(of message: Message) -> Bool {
+        message.attributes.contains { $0 is MediaSpoilerMessageAttribute } || isSensitive(message)
+    }
+}

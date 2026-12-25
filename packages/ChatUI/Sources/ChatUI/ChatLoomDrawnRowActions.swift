@@ -283,8 +283,7 @@ enum ChatLoomDrawnRowActions {
         guard region.kind == .media, let cell = cell(region, item: item), let media = cell.media,
               let parameters = cell.parameters, !parameters.isProtected,
               let id = watchID(cell), case .Local? = owner.visual.status(id)?.authentic else { return nil }
-        let sensitive = cell.parent.isSensitiveContent(platform: "ios", contentSettings: item.context.contentSettings) && !item.context.contentConfig.sensitiveContentEnabled
-        if cell.parent.isMediaSpoilered || parameters.forceSpoiler || sensitive {
+        if item.context.coversMedia(of: cell.parent) || parameters.forceSpoiler {
             guard parameters.isRevealed else { return nil }
         }
         return (media, cell.parent)
@@ -294,9 +293,7 @@ enum ChatLoomDrawnRowActions {
         guard let cell = cell(region, item: item), let media = cell.media, let id = watchID(cell),
               case .Local? = owner.visual.status(id)?.display else { return nil }
         let parent = cell.parent
-        let context = item.context
-        let sensitive = parent.isSensitiveContent(platform: "ios", contentSettings: context.contentSettings) && !context.contentConfig.sensitiveContentEnabled
-        if parent.isMediaSpoilered || cell.parameters?.forceSpoiler == true || sensitive {
+        if item.context.coversMedia(of: parent) || cell.parameters?.forceSpoiler == true {
             guard cell.parameters?.isRevealed == true else { return nil }
         }
         return (media, parent)
@@ -345,8 +342,7 @@ enum ChatLoomDrawnRowActions {
         let parent = cell.parent
         let context = item.context
         if !isControl {
-            let sensitive = parent.isSensitiveContent(platform: "ios", contentSettings: context.contentSettings) && !context.contentConfig.sensitiveContentEnabled
-            if (parent.isMediaSpoilered || parameters.forceSpoiler || sensitive) && !parameters.isRevealed, parameters.canReveal {
+            if (context.coversMedia(of: parent) || parameters.forceSpoiler) && !parameters.isRevealed, parameters.canReveal {
                 parameters.revealMedia(parent)
                 return true
             }

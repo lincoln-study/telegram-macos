@@ -1,5 +1,6 @@
 import Foundation
 import LoomCore
+import MessageTypes
 import Postbox
 import TelegramCore
 
@@ -22,9 +23,8 @@ public enum SharedMediaRow: String {
     }
 
     public static func links(_ message: Message) -> [Link] {
-        let text = message.text as NSString
-        let marks = message.attributes.lazy.compactMap { $0 as? TextEntitiesMessageAttribute }.first?.entities ?? []
-        return marks.compactMap { mark in
+        let shown = message.shownText, text = shown.text as NSString
+        return shown.entities.compactMap { mark in
             let range = mark.range, isInside = range.lowerBound >= 0 && range.upperBound <= text.length && !range.isEmpty
             let label = isInside ? text.substring(with: NSRange(location: range.lowerBound, length: range.count)) : nil
             switch mark.type {
@@ -80,7 +80,7 @@ public enum SharedMediaRow: String {
     }
 
     private static func linkFields(_ message: Message, _ webpage: TelegramMediaWebpage?, _ webURL: (String) -> String?) -> [String: Value] {
-        let links = links(message)
+        let links = links(message), text = message.shownText.text
         var title = "", subtitle = "", initial = "H", address: String?
         if case let .Loaded(page)? = webpage?.content {
             let host = host(page.url) ?? ""
@@ -91,13 +91,13 @@ public enum SharedMediaRow: String {
         } else if let link = links.first {
             let host = link.isEmail ? nil : host(link.url)
             title = host ?? link.url
-            subtitle = message.text == link.url ? "" : message.text
+            subtitle = text == link.url ? "" : text
             initial = host.map { String($0.prefix(1)) } ?? "L"
         }
         let records: [Value] = links.enumerated().map { index, link in
             ["id": .int(index), "url": .string(link.url), "label": .string(link.label), "webURL": webURL(link.url).map(Value.string) ?? .null]
         }
-        return ["kind": "link", "message": .string(message.text), "hasPage": .bool(address != nil), "pageURL": address.map(Value.string) ?? .null,
+        return ["kind": "link", "message": .string(text), "hasPage": .bool(address != nil), "pageURL": address.map(Value.string) ?? .null,
                 "title": .string(title), "subtitle": .string(subtitle), "initial": .string(initial), "links": .list(records)]
     }
 }
