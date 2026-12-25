@@ -1,6 +1,7 @@
 {
   "state": {"peer": {"user": {"firstName": "Ann", "lastName": "Lee"}}, "animateShimmer": false},
   "scenarios": {
-    "readTime": {"state": {"readTime": true}}
+    "readTime": {"state": {"readTime": true}},
+    "shimmer": {"width": 340, "state": {"animateShimmer": true}}
   }
 }
