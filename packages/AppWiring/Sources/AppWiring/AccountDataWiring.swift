@@ -54,8 +54,8 @@ public extension LoomAppDataAccountHooks {
     static func visibility(_ account: Account) -> Signal<LoomTelegramReadVisibility, NoError> { HiddenChatsContext.context(for: account).visibility |> map(\.readVisibility) }
 
     mutating func connect(_ context: any AppAccountContext) {
-        connectSettings(context)
         let account = context.account
+        connectSettingsPages(context)
         setPages(present: { [weak context] peers, call in context.flatMap { LoomPeerRecords.avatars(call, $0) }?.update(peers) }, openPeer: { [weak context] peerId, call in
             if let context { pushProfile(context, peerId, from: call.ownerScreen, origin: call.ownerScreen?.analyticsContext) }
         }, openMessage: { [weak context] id, _ in context?.openChat(.peer(id.peerId), focus: .init(messageId: id)) }, openURL: { [weak context] in context?.openLink($0, window: AppCall.originWindow($1)) }, share: { [weak context] url, call in
@@ -105,6 +105,7 @@ public extension LoomAppDataAccountHooks {
                 view.showMenu(items, event: Platform.current.input.currentEvent.flatMap { $0.hostWindow === view.hostWindow && $0.kind == .mouseUp ? $0 : nil })
             })
         } }
+        recommendation = PeerRecommendation.record
         copyPollText = { text, entities in
             if !copyPollTextWithEmoji(text, entities: entities) { Platform.current.pasteboard.copy(text) }
         }
