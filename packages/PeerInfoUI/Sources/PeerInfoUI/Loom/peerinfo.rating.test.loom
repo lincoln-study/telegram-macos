@@ -130,6 +130,11 @@ test "Rating badge derives locale-aware text and fractional progress from thresh
     expect(ratingBadge(["stars": 999999999999999, "currentLevelStars": 1000000, "separator": "."]).caption == "999.9T")
 }
 
+test "A rating of thousands of Stars shows the decimal of its short number" {
+    expect(ratingRecord(["isSelf": false], ["level": 5, "stars": 1500, "currentLevelStars": 1000, "nextLevelStars": 2500], 1).badge.caption
+        == ["stars": "1" + substring(formatNumber(1.5), 1, 2) + "5K", "next": " / 2" + substring(formatNumber(1.5), 1, 2) + "5K"])
+}
+
 test "Rating badge preserves negative, zero, owner, and inconsistent-threshold states" {
     expect(ratingBadge(["stars": -1250, "own": true, "currentLevelStars": 0, "nextLevelStars": 1000, "separator": "."]) == ["formattedStars": "-1250", "formattedNextLevelStars": "1K", "caption": "-1250", "threshold": " / 1K", "progress": 0.5, "alert": true, "red": true])
     expect(ratingBadge(["stars": 0, "currentLevelStars": 100, "nextLevelStars": 1000, "separator": "."]) == ["formattedStars": "0", "formattedNextLevelStars": "1K", "caption": nil, "threshold": " / 1K", "progress": 0, "alert": false, "red": true])

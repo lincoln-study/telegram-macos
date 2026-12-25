@@ -22,7 +22,7 @@ func negativeRating() = rating.level == -1
 func pendingStars() = rating.pendingStars == nil ? 0 : max(0, rating.pendingStars - rating.stars)
 func ratingAccessibilityValue() = rating.formattedStars + (rating.nextLevelStars == nil ? "" : " / " + rating.formattedNextLevelStars)
 
-func decimalSeparator() = slice(formatUnits(15, 1), 1, 2)
+func decimalSeparator() = substring(formatUnits(15, 1), 1, 2)
 
 func compactCount(value, separator, unit) {
     let whole = (value - value % 1000) / 1000
