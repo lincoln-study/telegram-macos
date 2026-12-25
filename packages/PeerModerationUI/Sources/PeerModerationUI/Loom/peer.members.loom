@@ -3,6 +3,7 @@ meta host = "PeerModerationUI.PeerMembersSession"
 meta analytics = "peer_info.members"
 meta ready = "data"
 meta titleState = "heading"
+meta navigationTitleState = "heading"
 meta barButtons = "bar"
 
 import navigate

@@ -1,4 +1,5 @@
 meta titleState = "heading"
+meta navigationTitleState = "heading"
 meta ready = "data"
 meta commandBackKeyPassThrough = true
 meta swipeBackUsesDistanceThreshold = true
