@@ -40,7 +40,7 @@ func badgeLayout(label) {
         "textTop": 10 + round((contentHeight - size[1]) / 2), "starTop": 8 + round((contentHeight - 30) / 2),
         "spans": [["text": label, "size": 25, "weight": "bold", "rounded": true, "color": "#ffffff"]]]
 }
-func buttonState() = ["title": l10n("Story.LiveStream.StarMessage.Add", l10n("Star.List.Item.Count_other", amount))]
+func buttonState() = ["title": l10n("Story.LiveStream.StarMessage.Add", amounts.starsLabel(amount))]
 
 func sliderPosition(value) = amounts.sliderPosition(value, sliderMinimum, 10000)
 func sliderAmount(value) = amounts.sliderAmount(value, sliderMinimum, 10000)

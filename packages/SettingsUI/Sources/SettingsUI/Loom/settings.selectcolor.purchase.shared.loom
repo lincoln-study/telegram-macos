@@ -1,7 +1,8 @@
+import amounts from "telegram:amounts"
 import format
 
-func amountText(price) = price.currency == "ton" ? formatUnits(price.value, 9, 2, 0, ".", ",") + " TON"
-    : replace(l10nPlural("Star.List.Item.Count", price.value), str(price.value), formatUnits(price.value, 0, 0, 0, ".", " "))
+func amountText(price) = price.currency == "ton" ? amounts.ton(price.value, 9) + " TON"
+    : amounts.starsLabel(price.value)
 
 func notice(paid) = paid == nil ? nil
     : paid.peer == nil ? l10n("Star.Nft.Gift.Buy.Success.Self", paid.gift, amountText(paid.price))

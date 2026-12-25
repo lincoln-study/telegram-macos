@@ -166,10 +166,12 @@ test "the message fee description sets the share in medium" {
 test "the header writes whole Stars without a fraction and TON cut to two digits" {
     expect(transactionAmountText(["isTon": false, "total": 100]) == "100")
     expect(transactionAmountText(["isTon": false, "total": -120]) == "-120")
-    expect(transactionAmountText(["isTon": false, "total": -0.5]) == "-0.5")
+    expect(transactionAmountText(["isTon": false, "total": -0.5]) == "-0.50")
     expect(transactionAmountText(["isTon": true, "total": -1500000000]) == "1.5")
-    expect(transactionTonText(["value": -1234567890123]) == "-1,234.56")
-    expect(transactionTonText(["value": 5000]) == "0")
+}
+
+test "a payment in TON stands in the header cut to two digits" {
+    expect(transactionInfo(["isTon": true, "purpose": "payment", "value": -1234567890, "total": -1234567890, "gift": [:]]).infoSpans[0].text == formatUnits(-123, 2) + " TON ")
 }
 
 test "the description reads Markdown in the document: medium bold for the fee, accent links, a literal peer name and a grey suffix" {

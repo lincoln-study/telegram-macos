@@ -10,6 +10,7 @@ meta returnKey = "primary"
 import peers
 import text
 import ui
+import amounts from "telegram:amounts"
 
 state peerId = ""
 state backingScale = 1
@@ -80,7 +81,7 @@ func ratingPeerTitle(compact) {
     return user == nil ? "" : (user.kind == "user" || user.kind == "bot" ? ratingUserName(user, compact) : (user.title != "" ? user.title : " "))
 }
 
-func header() = negativeRating() ? (rating.own ? l10n("Peer.Rating.Negative.Self", l10n("Star.List.Item.Count_other", abs(rating.stars))) : l10n("Peer.Rating.Negative.Other", ratingPeerTitle(false))) : (rating.own ? l10n("Peer.RatingPreview.Info.Header.You") : l10n("Peer.RatingPreview.Info.Header", ratingPeerTitle(true)))
+func header() = negativeRating() ? (rating.own ? l10n("Peer.Rating.Negative.Self", amounts.starsLabel(abs(rating.stars))) : l10n("Peer.Rating.Negative.Other", ratingPeerTitle(false))) : (rating.own ? l10n("Peer.RatingPreview.Info.Header.You") : l10n("Peer.RatingPreview.Info.Header", ratingPeerTitle(true)))
 
 func ratingPi() = 3.141592653589793
 func ratingX(x) = fixed(x, 3)

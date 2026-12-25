@@ -13,6 +13,7 @@ meta analytics = "chat.media_composer"
 meta host = "PreviewSenderUI.AttachmentComposer"
 requires account
 
+import amounts from "telegram:amounts"
 import messages
 import app
 import format
@@ -132,8 +133,7 @@ func sessionMessageCount() = session.mediaCount + (sessionSendsSeparateComment()
 func sessionPaidMessageStars() = paidStarsTotal(session.paidMessageStarsPerItem, sessionMessageCount())
 func sessionCaptionLimit() = limits != nil ? limits.current.captionLength : 1024
 func paymentConfirmationText(messages, stars) {
-    let amount = l10n("Star.List.Item.Count_other", stars)
-    return l10n("Chat.PayStars.Confirm.Text", session.peerTitle, amount, amount, l10n("Chat.PayStars.Confirm.Medias_other", messages))
+    return l10n("Chat.PayStars.Confirm.Text", session.peerTitle, amounts.starsLabel(session.paidMessageStarsPerItem), amounts.starsLabel(stars), l10n("Chat.PayStars.Confirm.Medias_other", messages))
 }
 func sessionSinglePhoto() = isSinglePhotoState(session.chatComposer, session.mode, session.totalCount, count(session.rows), session.firstIsImage)
 

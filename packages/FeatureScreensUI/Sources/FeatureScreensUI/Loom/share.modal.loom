@@ -16,6 +16,7 @@ meta buttonState = "buttonState"
 meta returnKey = "returnPressed"
 meta ready = "ready"
 
+import amounts from "telegram:amounts"
 import share
 import ui
 import navigate
@@ -477,7 +478,7 @@ on aiSent(status) {
 
 on paymentQuote(users, stars, messages) {
     paymentHeader = l10n("Chat.PayStars.Confirm.Title")
-    paymentInfo = l10n("Share.Pay.Confirm.Text", l10n("Share.Pay.Confirm.UserCount_other", users), l10n("Star.List.Item.Count_other", stars), l10n("Chat.PayStars.Confirm.Messages_other", messages))
+    paymentInfo = l10n("Share.Pay.Confirm.Text", l10n("Share.Pay.Confirm.UserCount_other", users), amounts.starsLabel(stars), l10n("Chat.PayStars.Confirm.Messages_other", messages))
     paymentButton = l10n("Chat.PayStars.Confirm.Pay_other", messages)
 }
 

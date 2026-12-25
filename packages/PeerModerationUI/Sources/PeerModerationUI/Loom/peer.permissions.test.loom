@@ -120,6 +120,7 @@ test "charging stars shows the price section and saves the price" {
     tap("chargeStars")
     expectCall("peers.setPaidMessagePrice", args: ["42", 500], count: 1)
     expect(element("priceInfo").exists)
+    expect(contains(element("price").text, formatNumber(10000)))
     tap("kicked")
     expectCall("ui.open", args: ["peer.blocklist", ["peerId": "42"], "push"])
 }
