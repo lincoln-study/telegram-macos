@@ -61,7 +61,7 @@ extension OfflineAccountSeed {
         func poll(_ id: Int64, _ question: String, votes: [Int32]?) -> TelegramMediaPoll {
             let voters = votes?.enumerated().map { TelegramMediaPollOptionVoters(selected: $0 == 0, opaqueIdentifier: options[$0].opaqueIdentifier, count: $1, isCorrect: false, recentVoters: $1 == 0 ? [] : [friendId]) }
             return TelegramMediaPoll(pollId: MediaId(namespace: Namespaces.Media.CloudPoll, id: id), publicity: .public, kind: .poll(multipleAnswers: votes != nil), text: question, textEntities: [], options: options, correctAnswers: nil,
-                                     results: TelegramMediaPollResults(voters: voters, totalVoters: votes?.reduce(0, +) ?? 2, recentVoters: [friendId, secondFriendId], solution: nil, hasUnseenVotes: nil, canViewStats: false),
+                                     results: TelegramMediaPollResults(voters: voters, totalVoters: votes?.max() ?? 2, recentVoters: [friendId, secondFriendId], solution: nil, hasUnseenVotes: nil, canViewStats: false),
                                      isClosed: false, deadlineTimeout: nil, deadlineDate: nil, pollHash: 0)
         }
         func voter(_ peerId: PeerId, _ value: MessageReaction.Reaction) -> ReactionsMessageAttribute.RecentPeer {
