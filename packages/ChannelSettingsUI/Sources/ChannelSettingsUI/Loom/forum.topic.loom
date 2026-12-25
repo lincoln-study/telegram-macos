@@ -38,6 +38,7 @@ state editor = ["ready": false]
 state bar = ["title": "ForumTopic.Done.New", "enabled": false]
 state canSave = false
 state saving = false
+state unsaved = false from ui.unsaved(hasDraft())
 state iconAppearRun = 0
 state previousIcon = nil
 state flight = nil
@@ -59,6 +60,7 @@ func flightPath(from, box) {
 }
 
 func emojiId() = icon.kind == "emoji" ? icon.fileId : ""
+func hasDraft() = !saving && titleKey != "" && (purpose == "create" ? name != originalName || emojiId() != originalIcon : edited())
 func infoEdited() = purpose == "create" || name != originalName || (!general && emojiId() != originalIcon)
 func hiddenEdited() = purpose != "create" && hidden != originalHidden
 func edited() = infoEdited() || hiddenEdited()

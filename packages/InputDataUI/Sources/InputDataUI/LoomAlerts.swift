@@ -247,6 +247,9 @@ public enum LoomAppUI {
         let hdr = header ?? transfer.map { ModalAlertData.Header(id: "avatar_header", context: $0.context, fromPeer: $0.from, toPeer: $0.to) }
         LoomAsk.present(for: window, spec: req, appName: "Telegram", images: nil, header: hdr, closed: closed) { reply(LoomAskAnswer($0)) }
     }
+    static func askToDiscard(for window: PlatformWindow, reply: @escaping (Bool) -> Void) {
+        ask(translate(key: "ChatList.Filter.Discard.Text", []), title: translate(key: "ChatList.Filter.Discard.Header", []), ok: translate(key: "ChatList.Filter.Discard.OK", []), for: window) { reply($0.ok) }
+    }
     public static func ask(plain runs: Value, title: String? = "Telegram", ok: String? = nil, cancel: String? = nil, third: String? = nil, single: Bool = false, for window: PlatformWindow, reply: @escaping (LoomAskAnswer) -> Void = { _ in }) {
         LoomAsk.present(for: window, spec: spec(runs, title: title, ok: ok, cancel: cancel, third: third, single: single, plain: true), appName: "Telegram", images: nil) { reply(LoomAskAnswer($0)) }
     }

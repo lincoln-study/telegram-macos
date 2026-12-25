@@ -219,3 +219,13 @@ test "Another account has the same unread badge as in Settings" {
     expect(contains(element("account:2").text, "1.2K"))
     expect(element("account:3").exists && !contains(element("account:3").text, "0"))
 }
+
+test "a new name or bio counts as unsaved until it is put back" {
+    expect(!hasDraft())
+    set(lastName: lastName + "x")
+    expect(hasDraft())
+    set(lastName: data.lastName ?? "")
+    expect(!hasDraft())
+    set(about: about + "x")
+    expect(hasDraft())
+}

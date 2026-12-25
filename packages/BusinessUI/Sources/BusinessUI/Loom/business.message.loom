@@ -29,6 +29,7 @@ state contactLabel = ""
 state nonContactLabel = ""
 state deletedShortcut = nil
 state changed = false
+state unsaved = false from ui.unsaved(changed)
 state picking = nil
 
 func away() = kind == "away"

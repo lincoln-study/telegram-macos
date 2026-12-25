@@ -30,8 +30,11 @@ state usernameCheck = nil from peers.botUsername(botLookup(botUsername, premium,
 state submitting = false
 state submittedName = ""
 state finished = false
+state suggested = nil
+state unsaved = false from ui.unsaved(hasDraft())
 state button = ["enabled": false, "loading": false]
 
+func hasDraft() = !submitting && !finished && suggested != nil && suggested != [botName, botUsername]
 func botEndings(config) = unique(filter(map(filter(config ?? [], item => item == str(item)), item => lower(item)), item => item != "" && item != "bot"))
 
 func botEnding(name, endings) {
@@ -114,6 +117,7 @@ func footerText(issue) {
 }
 
 on appear() {
+    if suggested == nil { suggested = [botName, botUsername] }
     if managerId == "" && managerUsername != "" {
         try { managerId = await peers.resolve(managerUsername) } catch error {}
     }
@@ -177,18 +181,9 @@ on increaseLimit() { navigate.premium("doubleLimits:channels") }
 
 on link(url) { if url == "premium" { navigate.premium("settings") } }
 
+on cancel() { emit("close") }
+
 on close() {
-    if submitting && !finished {
-        finished = true
-        ui.done()
-    } else if !finished {
-        ui.confirm("discard", l10n("CreateBot.ModalController.UnsavedChangesHeader"), l10n("CreateBot.ModalController.UnsavedChangesInfo"), l10n("CreateBot.ModalController.UnsavedChangesDiscard"))
-    }
-}
-
-on cancel() { emit("discard") }
-
-on discard() {
     if !finished {
         finished = true
         ui.done()
@@ -214,7 +209,7 @@ InfoColumn(bottom: 20, blocks: [
                 Label(text: l10n("CreateBot.Description", managerUsername)).textAlign(.center)
                     .markdown(["weight": "bold", "color": "accent"])
             }.pixelCenter("round").padding(h: pageInset, top: 15, bottom: 5).fillWidth()
-            ModalChromeButton(image: "icon.glassClose").id("dismiss").onTap { emit("cancel") }
+            ModalChromeButton(image: "icon.glassClose").id("dismiss").onTap { ui.close() }
                 .accessibility(l10n("VoiceOver.Common.Close"), role: "button").padding(leading: 10, top: 10)
         }.fillWidth()
     }

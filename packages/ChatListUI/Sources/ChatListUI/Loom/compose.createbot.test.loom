@@ -129,6 +129,28 @@ test "Configured endings are normalized and the longest typed ending wins" {
     expect(botSuffix("helperbo", []) == "bot")
 }
 
+test "a name of a new bot counts as unsaved until it is put back" {
+    handle("appear")
+    expect(!hasDraft())
+    set(botName: botName + " Weather")
+    expect(hasDraft())
+    set(botName: suggested[0])
+    expect(!hasDraft())
+    set(botUsername: "weather")
+    expect(hasDraft())
+    set(submitting: true)
+    expect(!hasDraft())
+}
+
+test "the cross leaves by the window, which asks about a typed name, and Cancel leaves at once" {
+    scenario("typed")
+    tap("dismiss")
+    expectCall("ui.close", count: 1)
+    expectCall("ui.done", count: 0)
+    handle("cancel")
+    expectCall("ui.done", count: 1)
+}
+
 test "Only locally valid and eligible names are checked" {
     expect(botLookup("a", false, []) == "")
     expect(botLookup("ab", false, []) == "abbot")

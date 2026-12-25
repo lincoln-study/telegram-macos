@@ -34,3 +34,14 @@ test "a number typed with another keyboard's digits is kept" {
     expect(phoneInput("+۴۴ ٧٧(०00)") == "+44 77000")
     expect(phoneInput("abc") == "")
 }
+
+test "a new contact counts as unsaved until it is saved" {
+    set(firstName: "", lastName: "", phone: "", note: "")
+    expect(!hasDraft())
+    set(note: "Met at the fair")
+    expect(hasDraft())
+    set(note: "", phone: "+1555")
+    expect(hasDraft())
+    set(saving: true)
+    expect(!hasDraft())
+}

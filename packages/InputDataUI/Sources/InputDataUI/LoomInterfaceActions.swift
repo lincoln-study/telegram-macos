@@ -248,6 +248,15 @@ public enum LoomInterfaceActions {
             }
             return { monitor?.cancel() }
         }
+        libraries.implementSource("ui.unsaved") { args, call, update in
+            let unsaved = args.first?.isTruthy == true
+            call.ownerScreen?.hasUnsavedInput = unsaved
+            update(.bool(unsaved))
+            return {}
+        }
+        libraries.implementAction("ui.close") { _, call in
+            if let screen = call.ownerScreen { (screen.hostModal ?? screen.pageHost)?.close() }
+        }
         libraries.implementSource("ui.after") { args, _, update in
             update(.bool(false))
             let item = DispatchWorkItem { update(.bool(true)) }

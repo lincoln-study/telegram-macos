@@ -116,13 +116,20 @@ open class LoomScreenModal: ModalPresentable {
     }
     open func escapeKeyAction() -> KeyHandlerResult {
         guard pendingPage != nil || !pages.isEmpty else { return screen.runKey("escape") ? .invoked : .rejected }
-        if pendingPage == nil, let page = pages.last, Self.morphs(page), page.handle("close") { return .invoked }
-        pop(animated: true)
+        if pendingPage == nil, let page = pages.last, Self.morphs(page) {
+            if page.asksBeforeLeaving(then: { [weak self, weak page] in if let page, self?.pages.last === page { _ = self?.escapeKeyAction() } }) { return .invoked }
+            if page.handle("close") { return .invoked }
+        }
+        if let page = pendingPage ?? pages.last { popLoomPage(page) }
         return .invoked
     }
     open func close(animationType: ModalAnimationCloseBehaviour = .common) {
         let page = chromeScreen
-        if !isDismissing, !page.isFinishing, page.handle("close") { return }
+        if !isDismissing, !page.isFinishing {
+            let edited = pages.last { $0.hasUnsavedInput } ?? screen
+            if edited.asksBeforeLeaving(then: { [weak self] in self?.close(animationType: animationType) }) { return }
+            if page.handle("close") { return }
+        }
         page.loomView?.runtime.cancelScheduledActions()
         modal?.close(animationType: animationType)
     }
@@ -132,7 +139,9 @@ open class LoomScreenModal: ModalPresentable {
         isDismissing = false
     }
     func popLoomPage(_ page: LoomScreenController) {
-        if (pendingPage ?? pages.last) === page { pop(animated: true) }
+        guard (pendingPage ?? pages.last) === page else { return }
+        if page.asksBeforeLeaving(then: { [weak self, weak page] in if let page { self?.popLoomPage(page) } }) { return }
+        pop(animated: true)
     }
     open func push(_ page: LoomScreenController, animated: Bool) {
         guard acceptsPages, page !== screen, pendingPage !== page, !pages.contains(where: { $0 === page }) else { return }
