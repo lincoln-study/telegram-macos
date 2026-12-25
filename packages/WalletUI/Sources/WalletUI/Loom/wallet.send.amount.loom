@@ -47,7 +47,7 @@ func amountNanograms(text, mode, rate, sep) {
 }
 
 func amountAllowed(text, sep) = count(filter(amountChars(text), c => indexOf("0123456789" + sep, c) < 0)) == 0
-func amountReplacement(raw, sep) = amountNormalized(raw) == "." || amountNormalized(raw) == "," ? sep : amountNormalized(raw)
+func amountReplacement(raw, sep) = contains([".", ","], amounts.latinAmount(raw)) ? sep : amountNormalized(raw)
 func amountInRange(text, start, length) = start >= 0 && start <= count(text) && length >= 0 && length <= count(text) - start
 func amountJoined(text, start, length, replacement) = substring(text, 0, start) + replacement + substring(text, start + length)
 func amountShapeOK(joined, mode, sep) = amountAllowed(joined, sep) && amountOccurrences(joined, sep) <= 1

@@ -27,3 +27,12 @@ test "an offer in grams takes the digits of another keyboard" {
     handle("input", args: ["amount", "۲,۶ TON"])
     expect(state("amountText") == "2,6")
 }
+
+test "an offer in grams keeps the decimal mark of another keyboard" {
+    handle("input", args: ["amount", "٢٫٥ TON"])
+    expect(state("amountText") == "2.5")
+    handle("input", args: ["amount", "۱٬۰۰۰٫۵"])
+    expect(state("amountText") == "1000.5")
+    handle("input", args: ["amount", "1.234,5"])
+    expect(offerAmount(state("amountText")) == nil)
+}

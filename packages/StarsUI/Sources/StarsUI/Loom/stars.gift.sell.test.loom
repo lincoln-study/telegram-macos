@@ -113,3 +113,9 @@ test "a price in grams takes the digits of another keyboard" {
     handle("input", args: ["amount", "٢.٥"])
     expect(state("amountText") == "2.5")
 }
+
+test "a price in grams keeps the decimal mark of another keyboard" {
+    set(currency: "ton", amountText: "")
+    handle("input", args: ["amount", "٢٫٥"])
+    expect(state("amountText") == "2.5")
+}

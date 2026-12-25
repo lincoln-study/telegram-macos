@@ -74,3 +74,19 @@ test "an offer takes the digits of another keyboard" {
     handle("input", args: ["amount", "٢,٥"])
     expect(state("amountText") == "2,5")
 }
+
+test "an offer in grams keeps the decimal mark of another keyboard" {
+    set(currency: "TON", amountText: "", acceptedText: "")
+    handle("input", args: ["amount", "۲٫"])
+    expect(state("amountText") == "2.")
+    handle("input", args: ["amount", "2.۵"])
+    expect(state("amountText") == "2.5")
+    set(currency: "XTR", amountText: "6", acceptedText: "6")
+    handle("input", args: ["amount", "۶٫۵"])
+    expect(state("amountText") == "6")
+    set(currency: "TON", amountText: "3", acceptedText: "3")
+    handle("input", args: ["amount", "١٬٢٣٤٫٥"])
+    expect(state("amountText") == "3")
+    handle("input", args: ["amount", "1.234,5"])
+    expect(state("amountText") == "3")
+}

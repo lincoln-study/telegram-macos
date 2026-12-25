@@ -77,7 +77,7 @@ on appear() {
 
 on input(id, raw) {
     if id == "amount" {
-        let typed = amounts.latinDigits(raw)
+        let typed = amounts.latinAmount(raw)
         if validInput(typed, currency) {
             acceptedText = typed
         }
