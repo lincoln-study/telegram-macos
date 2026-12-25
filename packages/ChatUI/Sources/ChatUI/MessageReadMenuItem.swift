@@ -421,7 +421,7 @@ public final class ChatPeerMenuItem: LoomMenuHostLiveItem {
             return context.engine.data.subscribe(EngineDataMap(ids.map { TelegramEngine.EngineData.Item.Peer.Peer(id: $0) })) |> map { peers in
                 ids.compactMap { peers[$0]??._asPeer() }
             }
-        }
+        } |> mapToSignal(context.account.postbox.liftingLimits)
         disposable.add((peers |> deliverOnMainQueue).start(next: { [weak self] in self?.receive(linked: $0) }))
     }
 
@@ -441,19 +441,19 @@ public final class ChatPeerMenuItem: LoomMenuHostLiveItem {
 
     private func loadTopics(_ completion: @escaping ([ContextMenuItem]) -> Void) -> Disposable {
         let list = chatListViewForLocation(chatListLocation: .forum(peerId: peer.id), location: .Initial(100, nil), filter: nil, account: context.account)
-        |> filter { !$0.list.isLoading } |> map(\.list.items) |> take(1) |> deliverOnMainQueue
-        return list.start(next: { [weak self] items in
-            self?.receive(topics: items)
+        |> filter { !$0.list.isLoading } |> map(\.list.items) |> take(1)
+        return (combineLatest(list, context.account.postbox.liftingLimits(of: [peer])) |> deliverOnMainQueue).start(next: { [weak self] items, chats in
+            self?.receive(topics: items, of: chats[0])
             completion(self?.documentSubmenu?.items ?? [])
         })
     }
 
-    func receive(topics items: [EngineChatList.Item]) {
+    private func receive(topics items: [EngineChatList.Item], of chat: Peer) {
         let members = items.compactMap(threadPeer)
         avatars.update(members)
         facts.forward?.topics = items.compactMap { item in
             guard let data = item.threadData else { return nil }
-            let allowed = message.map { peer.accepts($0, isThreadMode: true, threadData: data) } ?? peer.canSendMessage(true, threadData: data)
+            let allowed = message.map { chat.accepts($0, isThreadMode: true, threadData: data) } ?? chat.canSendMessage(true, threadData: data)
             let thread: Int64? = if case let .forum(id) = item.id { id } else { nil }
             return .init(id: thread, name: data.info.title, icon: ChatTopicImages.name(data.info, general: thread == 1), allowed: allowed, general: thread == 1, hidden: data.isHidden,
                          peer: threadPeer(item).map { .init(id: $0.id.toInt64(), name: $0.displayTitle) })

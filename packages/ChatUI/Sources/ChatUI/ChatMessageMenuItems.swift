@@ -123,7 +123,7 @@ private extension TelegramEngine {
                     guard case let .MessageEntry(data) = entry, visible.isVisible(data.renderedPeer.peerId) else { return nil }
                     return data.renderedPeer.peer
                 }
-            }
+            } |> mapToSignal(account.postbox.liftingLimits)
     }
 }
 
@@ -195,7 +195,7 @@ private func chatMenuItemsData(for message: Message, textLayout: (ChatDrawnSelec
             let visibility = hiddenChats.current
             return ids.filter { visibility.isVisible($0) }.compactMap { (peers[$0] ?? nil)?._asPeer() }
         }
-    }
+    } |> mapToSignal(account.postbox.liftingLimits)
     let _favoritePeers: Signal<[Peer], NoError> = context.engine.peers.recentPeers() |> map { recent in
         switch recent {
         case .disabled:
@@ -204,7 +204,7 @@ private func chatMenuItemsData(for message: Message, textLayout: (ChatDrawnSelec
             let visibility = hiddenChats.current
             return Array(peers.filter { visibility.isVisible($0.id) }.map { $0 })
         }
-    }
+    } |> mapToSignal(account.postbox.liftingLimits)
     
     let _accountPeer = engine.loadedChatPeer(context.peerId) |> deliverOnMainQueue
     

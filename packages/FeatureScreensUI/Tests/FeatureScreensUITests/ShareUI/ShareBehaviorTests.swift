@@ -109,6 +109,7 @@ final class ShareBehaviorTests: XCTestCase {
         }
         let user = testUser(2, first: "Alice"), subject = { EngineMessageReplySubject(messageId: $0, quote: nil, innerSubject: nil) }
         let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 1), representations: [], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+        let clip = TelegramMediaFile(fileId: MediaId(namespace: 0, id: 2), partialReference: nil, resource: EmptyMediaResource(), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: nil, attributes: [.Video(duration: 1, size: PixelDimensions(width: 8, height: 8), flags: [], preloadSize: nil, coverTime: nil, videoCodec: nil)], alternativeRepresentations: [])
         let story = TelegramMediaStory(storyId: StoryId(peerId: user.id, id: 1), isMention: false), checklist = TelegramMediaTodo(flags: [], text: "List", textEntities: [], items: [])
         func message(_ media: [Media]) -> Message {
             Message(stableId: 1, stableVersion: 0, id: MessageId(peerId: user.id, namespace: Namespaces.Message.Cloud, id: 42), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 0, flags: [], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: user, text: "", attributes: [], media: media, peers: SimpleDictionary([user.id: user]), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
@@ -117,7 +118,20 @@ final class ShareBehaviorTests: XCTestCase {
             XCTAssertEqual(offered(ShareMessageObject(context, message(media))), chats)
             XCTAssertEqual(offered(ReplyForwardMessageObject(context, message: message(media), subject: subject(message(media).id))), ["photos", "videos", "polls", "text"])
         }
+        for picked in [photo, clip] as [Media] {
+            XCTAssertEqual(offered(ShareMessageObject(context, message([picked]), [message([photo]), message([clip])])), ["polls", "text"])
+        }
         XCTAssertEqual(offered(ShareStoryObject(context, media: story, hasLink: true, storyId: StoryId(peerId: user.id, id: 1), additionTopItems: nil, repostAction: {})), ["polls", "text"])
         XCTAssertEqual(offered(ShareContactObject(context, user: user)), ["photos", "videos", "polls"])
+        let share = ShareMessageObject(context, message([photo])), group = testChannel(6, broadcast: false).withUpdatedDefaultBannedRights(TelegramChatBannedRights(flags: .banSendPhotos, untilDate: .max)), boosts = CachedChannelData().withUpdatedBoostsToUnrestrict(2)
+        XCTAssertFalse(canDisplaySharePeer(group, share: share) || canDisplaySharePeer(group, cachedData: boosts.withUpdatedAppliedBoosts(1), share: share))
+        XCTAssertTrue(canDisplaySharePeer(group, cachedData: boosts.withUpdatedAppliedBoosts(2), share: share))
+    }
+
+    func testACommentIsRefusedWhereOneOfTheChatsTakesNoText() {
+        let open = testChannel(5, broadcast: false), mute = testChannel(6, broadcast: false, banned: .banSendText), comment = ChatTextInputState(inputText: "Look")
+        XCTAssertNil(shareCommentRefusal(comment, in: [open, testUser(2, first: "Alice")]))
+        XCTAssertNil(shareCommentRefusal(nil, in: [mute]) ?? shareCommentRefusal(ChatTextInputState(), in: [mute]))
+        XCTAssertNotNil(shareCommentRefusal(comment, in: [open, mute]))
     }
 }

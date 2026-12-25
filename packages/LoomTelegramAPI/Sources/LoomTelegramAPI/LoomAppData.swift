@@ -79,8 +79,8 @@ public protocol LoomShareHost: AnyObject {
     var shareAIFolderTitle: String { get }
     func shareObserveAITargets(_ update: @escaping ([(id: Int32, title: String, status: String, peer: Any, date: Int32, badge: Bool)]) -> Void) -> () -> Void
     func shareFilterId(_ filter: Any) -> Int32
-    func shareCanDisplayPeer(_ peer: Any) -> Bool
-    func shareCanPerformToCommunityChild(_ peer: Any) -> Bool
+    func shareCanDisplayPeer(_ peer: Any, cachedData: Any?) -> Bool
+    func shareCanPerformToCommunityChild(_ peer: Any, cachedData: Any?) -> Bool
     func shareFormatPresence(_ view: Any) -> Any?
     func sharePeerDisplay(_ peer: Any, rendered: Any?, presence: Any?, autoDeletion: Int32?) -> (title: String, tokenTitle: String, status: String, statusActive: Bool, isForum: Bool, countsTowardLimit: Bool)
     func shareFilterStrangers(_ remote: [Any], query: String) -> [Any]

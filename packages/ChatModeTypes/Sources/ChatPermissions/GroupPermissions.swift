@@ -163,6 +163,7 @@ public extension Peer {
             if case .broadcast = channel.info {
                 return channel.hasPermission(.sendSomething) && isAllowed
             }
+            if channel.flags.contains(.isGigagroup), channel.adminRights == nil, !channel.flags.contains(.isCreator) { return false }
             if let threadData, !channel.canWrite(in: threadData) { return false }
             let status = channel.participationStatus
             return (status == .member || status == .left && isThreadMode) && isAllowed && channel.canSendSomething(ignoreDefault: canBypassChatRestrictions(cachedData))

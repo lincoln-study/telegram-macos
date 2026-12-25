@@ -122,8 +122,8 @@ public enum InputPasteboardParser {
             if afterSizeCheck < previous {
                 journey?.blocked(rejectedForSize ? .sizeLimit : .fileUnavailable)
             }
-            let rights = imageData == nil ? files.flatMap { possibleSendingRights(forFile: $0.path) } : [.banSendPhotos, .banSendFiles]
-            if let permissionText = chatInteraction.presentation.restrictionText(ifAllBanned: rights) {
+            let rights = imageData == nil ? files.map { possibleSendingRights(forFile: $0.path) } : [[.banSendPhotos, .banSendFiles]]
+            if let permissionText = rights.lazy.compactMap(chatInteraction.presentation.restrictionText).first {
                 if isMediaReplacement {
                     chatInteraction.rejectMediaReplacement(entry: .clipboard, mode: .media, context: analyticsContext, reason: .permission)
                 }

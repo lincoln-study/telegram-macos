@@ -65,7 +65,7 @@ extension ChatController {
                     Platform.current.application.activate(ignoringOtherApps: true)
                     let journey = self.chatInteraction.makeMediaAnalyticsJourney(context: analyticsContext, entry: .dropTarget, mode: .media, via: .dragDrop, source: self.analyticsScreen)
                     if let selectionBlocker { journey?.blocked(selectionBlocker) }
-                    guard self.acceptsDrop(ofAny: list.flatMap(possibleSendingRights), journey: journey) else { return }
+                    guard list.allSatisfy({ self.acceptsDrop(ofAny: possibleSendingRights(forFile: $0), journey: journey) }) else { return }
                     self.chatInteraction.showPreviewSender(list.map { URL(fileURLWithPath: $0) }, true, nil, analyticsContext: analyticsContext, journey: journey)
                 }
             }

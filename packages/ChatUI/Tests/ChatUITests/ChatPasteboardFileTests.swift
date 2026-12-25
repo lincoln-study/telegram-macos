@@ -54,24 +54,27 @@ extension ChatHistoryMediaModeTests {
         setMimeTypesFileURL((0 ..< 5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }.appendingPathComponent("Resources/data/mime-types.txt"))
         var refusals = 0
         LoomAsk.presentProvider = { _, _, _, _, _, _, _, _ in refusals += 1 }
-        let picture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
-        try Data([1]).write(to: picture)
+        let picture = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png"), document = picture.deletingPathExtension().appendingPathExtension("pdf")
         defer {
             LoomAsk.presentProvider = provider
             setMimeTypesFileURL(nil)
-            try? FileManager.default.removeItem(at: picture)
+            [picture, document].forEach { try? FileManager.default.removeItem(at: $0) }
         }
+        try [picture, document].forEach { try Data([1]).write(to: $0) }
         let id = PeerId(namespace: Namespaces.Peer.CloudGroup, id: ._internalFromInt64Value(4))
-        for (banned, isRefused) in [([], false), (.banSendPhotos, false), (.banSendFiles, false), ([.banSendPhotos, .banSendFiles], true)] as [(TelegramChatBannedRightsFlags, Bool)] {
+        for (files, banned, isRefused) in [
+            ([picture], [], false), ([picture], .banSendPhotos, false), ([picture], .banSendFiles, false), ([picture], [.banSendPhotos, .banSendFiles], true),
+            ([picture, document], .banSendPhotos, false), ([picture, document], .banSendFiles, true), ([document, picture], .banSendFiles, true),
+        ] as [([URL], TelegramChatBannedRightsFlags, Bool)] {
             let group = TelegramGroup(id: id, title: "Group", photo: [], participantCount: 10, role: .member, membership: .Member, flags: [], defaultBannedRights: TelegramChatBannedRights(flags: banned, untilDate: Int32.max), migrationReference: nil, creationDate: 0, version: 0)
             let interaction = ChatInteraction(chatLocation: .peer(id), context: context), pasteboard: PlatformPasteboard = MemoryPasteboard()
             var opened: [[URL]] = []
             interaction.presentPreviewSender = { urls, _, _, _ in opened.append(urls) }
             interaction.update { $0.updatingHeader { $0.peer = group } }
-            XCTAssertTrue(pasteboard.writeFileURLs([picture]))
+            XCTAssertTrue(pasteboard.writeFileURLs(files))
             refusals = 0
             XCTAssertFalse(InputPasteboardParser.proccess(pasteboard: pasteboard, chatInteraction: interaction, window: window))
-            XCTAssertEqual(opened, isRefused ? [] : [[picture]])
+            XCTAssertEqual(opened, isRefused ? [] : [files])
             XCTAssertEqual(refusals, isRefused ? 1 : 0)
         }
     }

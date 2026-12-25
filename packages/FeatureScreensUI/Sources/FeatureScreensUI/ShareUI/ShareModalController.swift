@@ -143,8 +143,8 @@ final class ShareHost: LoomShareHost, LoomBoundLibrary {
         return signal.start(next: { update($0.map { ($0.id, $0.title, $0.status, $0.peer, $0.date, $0.badge) }) }).dispose
     }
     func shareFilterId(_ filter: Any) -> Int32 { (filter as? ChatListFilter)?.sidebarId ?? 0 }
-    func shareCanDisplayPeer(_ peer: Any) -> Bool { (peer as? Peer).map { canDisplaySharePeer($0, share: share) } ?? false }
-    func shareCanPerformToCommunityChild(_ peer: Any) -> Bool { (peer as? Peer).map(share.possibilityPerformTo) ?? false }
+    func shareCanDisplayPeer(_ peer: Any, cachedData: Any?) -> Bool { (peer as? Peer).map { canDisplaySharePeer($0, cachedData: cachedData as? CachedPeerData, share: share) } ?? false }
+    func shareCanPerformToCommunityChild(_ peer: Any, cachedData: Any?) -> Bool { (peer as? Peer).map { share.possibilityPerformTo($0.liftingLimits(by: cachedData as? CachedPeerData)) } ?? false }
     func shareFormatPresence(_ view: Any) -> Any? { (view as? PeerView).map { stringStatus(for: $0, context: context, theme: .init(activeTheme.colors)) } }
     func sharePeerDisplay(_ peer: Any, rendered: Any?, presence: Any?, autoDeletion: Int32?) -> (title: String, tokenTitle: String, status: String, statusActive: Bool, isForum: Bool, countsTowardLimit: Bool) {
         guard let peer = peer as? Peer else { return ("", "", "", false, false, true) }

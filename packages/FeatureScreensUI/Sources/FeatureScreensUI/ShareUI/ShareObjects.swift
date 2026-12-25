@@ -277,14 +277,15 @@ public class ShareCallbackPeerTypesObject: ShareObject {
 
 public class ShareMessageObject: ShareObject, ShareDeliveryProviding {
     let messageIds: [MessageId]
-    private let message: Message
+    private let message: Message, items: [Message]
     public let link: String?
     public var onCopyLink: (() -> Void)?
     private let exportLinkDisposable = MetaDisposable()
     public override var messagesCount: Int { messageIds.count }
     public override var hasLink: Bool { link != nil }
     public init(_ context: any AccountContextProtocol, _ message: Message, _ groupMessages: [Message] = []) {
-        self.messageIds = groupMessages.isEmpty ? [message.id] : groupMessages.map(\.id)
+        self.items = groupMessages.isEmpty ? [message] : groupMessages
+        self.messageIds = items.map(\.id)
         self.message = message
         let forwardChannel = message.forwardInfo?.author as? TelegramChannel
         let peer = forwardChannel ?? (coreMessageMainPeer(message) as? TelegramChannel)
@@ -332,7 +333,7 @@ public class ShareMessageObject: ShareObject, ShareDeliveryProviding {
     }
 
     public override func possibilityPerformTo(_ peer: Peer) -> Bool {
-        (!peer.isSecretChat || !message.attributes.contains(where: { $0 is RichTextMessageAttribute })) && peer.accepts(message)
+        items.allSatisfy { (!peer.isSecretChat || !$0.attributes.contains { $0 is RichTextMessageAttribute }) && peer.accepts($0) }
     }
 }
 
@@ -370,7 +371,10 @@ public class ShareStoryObject: ShareObject {
                 return caption.map { $0 |> then(forward) } ?? forward
             }
         }
-        return combineLatest(signals) |> castError(String.self) |> ignoreValues
+        let send = combineLatest(signals) |> castError(String.self) |> ignoreValues
+        return combineLatest(targetPeerIds.map(context.engine.sharePeerWithSendAs)) |> take(1) |> castError(String.self) |> mapToSignal { targets in
+            shareCommentRefusal(comment, in: targets.map(\.0)).map { .fail($0) } ?? send
+        }
     }
 
     public override func possibilityPerformTo(_ peer: Peer) -> Bool {
@@ -537,6 +541,11 @@ func shareAIContent(_ share: ShareObject) -> ShareAIContent? {
     return nil
 }
 
-func canDisplaySharePeer(_ peer: Peer, share: ShareObject) -> Bool {
-    peer.isCommunity ? (share.selectTopics || share.canSelectCommunity) : share.possibilityPerformTo(peer)
+func canDisplaySharePeer(_ peer: Peer, cachedData: CachedPeerData? = nil, share: ShareObject) -> Bool {
+    peer.isCommunity ? (share.selectTopics || share.canSelectCommunity) : share.possibilityPerformTo(peer.liftingLimits(by: cachedData))
+}
+
+func shareCommentRefusal(_ comment: ChatTextInputState?, in peers: [Peer]) -> String? {
+    guard comment?.inputText.isEmpty == false else { return nil }
+    return peers.lazy.compactMap { $0.refusal(of: .banSendText) }.first
 }

@@ -96,6 +96,9 @@ final class SendingRightsTests: XCTestCase {
         XCTAssertFalse(basicGroup(everything).canSendAnyMessage())
         XCTAssertFalse(testChannel(nil).canSendAnyMessage())
         XCTAssertTrue(friend.canSendAnyMessage())
+        let ofMember = supergroup([]).withUpdatedFlags(.isGigagroup), ofAdmin = supergroup([], admin: .canDeleteMessages).withUpdatedFlags(.isGigagroup)
+        XCTAssertFalse(ofMember.canSendAnyMessage() || ofMember.accepts(message(photo)))
+        XCTAssertTrue(ofAdmin.canSendAnyMessage() && ofAdmin.accepts(message(photo)))
     }
 
     func testBoostsLiftTheLimitsOfAForwardedMessage() {
@@ -103,5 +106,12 @@ final class SendingRightsTests: XCTestCase {
         let chat = supergroup([.banSendPhotos, .banSendInline])
         XCTAssertNotNil(checkForwardPermission(message(photo, attributes: [viaBot]), for: chat, cachedData: boosted.withUpdatedAppliedBoosts(1)))
         XCTAssertNil(checkForwardPermission(message(photo, attributes: [viaBot]), for: chat, cachedData: boosted))
+        for (cachedData, isLifted) in [(nil, false), (boosted.withUpdatedAppliedBoosts(1), false), (boosted, true)] as [(CachedPeerData?, Bool)] {
+            XCTAssertEqual(chat.liftingLimits(by: cachedData).accepts(message(photo, attributes: [viaBot])), isLifted)
+            XCTAssertFalse(basicGroup(.banSendPhotos).liftingLimits(by: cachedData).accepts(message(photo)))
+        }
+        let personal = testChannel(nil, info: .group(.init(flags: [])), banned: .banSendText, personal: TelegramChatBannedRights(flags: .banSendPhotos, untilDate: Int32.max))
+        XCTAssertFalse(personal.liftingLimits(by: boosted).accepts(message(photo)))
+        XCTAssertTrue(personal.liftingLimits(by: boosted).accepts(message(nil)))
     }
 }
