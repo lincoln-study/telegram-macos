@@ -109,6 +109,8 @@ final class PortableLayerHostsTests: XCTestCase {
         XCTAssertEqual(view.convert(view.bounds, to: nil), host.root.bounds)
         host.mouseLocationOutsideOfEventStream = CGPoint(x: 250, y: 150)
         XCTAssertEqual(overlay.pointerLocation, CGPoint(x: 250, y: 150))
+        host.setFrameOrigin(CGPoint(x: 90, y: 20))
+        XCTAssertEqual(overlay.pointerLocation, CGPoint(x: 250, y: 150), "a moved window keeps its pointer")
         XCTAssertTrue(host.root.hitTest(CGPoint(x: 250, y: 150)) === host.root)
         overlay.detach()
         XCTAssertFalse(overlay.isAttached)
