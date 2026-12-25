@@ -28,8 +28,12 @@ public enum OfflineAccountSeed {
             subscriber.putCompletion()
             return EmptyDisposable
         } |> runOn(Queue.concurrentDefaultQueue())
+        let firstHoles = account.postbox.seedConfiguration.initializeChatListWithHole
         let populate = account.postbox.transaction { transaction -> Void in
             OfflineAccountSeed.populate(transaction: transaction, fixtures: fixtures, folder: folder, pixelSize: pixelSize)
+            for (groupId, hole) in [(PeerGroupId.root, firstHoles.topLevel), (Namespaces.PeerGroup.archive, firstHoles.groups)] {
+                if let hole { transaction.replaceChatListHole(groupId: groupId, index: hole.index, hole: nil) }
+            }
         }
         let switchAccount = accountManager.transaction { transaction -> Void in
             transaction.updateRecord(account.id, { _ in
@@ -155,9 +159,6 @@ public enum OfflineAccountSeed {
             let _ = transaction.addMessages(saved, location: .UpperHistoryBlock)
             transaction.closeHistoryRange(peerId: selfId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... Int32.max)
         }
-        for hole in transaction.allChatListHoles(groupId: .root) {
-            transaction.replaceChatListHole(groupId: .root, index: hole.index, hole: nil)
-        }
         populateGroup(transaction: transaction, timestamp: now)
         populateChannel(transaction: transaction, timestamp: now)
         if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_STORIES"] == "1" {
@@ -275,9 +276,6 @@ public enum OfflineAccountSeed {
             transaction.closeHistoryRange(peerId: peer.id, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... Int32.max)
         }
         _ = transaction.addMessages(messages, location: .UpperHistoryBlock)
-        for hole in transaction.allChatListHoles(groupId: Namespaces.PeerGroup.archive) {
-            transaction.replaceChatListHole(groupId: Namespaces.PeerGroup.archive, index: hole.index, hole: nil)
-        }
     }
 }
 #endif
