@@ -559,6 +559,11 @@ public final class ChatPresentationInterfaceState: Equatable {
         return takesAttachments ? picker.rights.lazy.compactMap { permissionText(from: self.peer, for: $0, cachedData: self.cachedData) }.first : nil
     }
 
+    public func restrictionText(ifAllBanned rights: [TelegramChatBannedRightsFlags]) -> String? {
+        let texts = rights.map { permissionText(from: peer, for: $0, cachedData: cachedData) }
+        return texts.contains(nil) ? nil : texts.first ?? nil
+    }
+
     public var allowedSendingKinds: [String] {
         let kinds: [(TelegramChatBannedRightsFlags, String)] = [
             (.banSendText, "text"),

@@ -135,7 +135,7 @@ final class LoomShareSession {
     private func collectEntries(from candidates: [(main: Peer, peer: Peer, rendered: RenderedPeer, mono: Peer?, autoDeletion: Int32?)], presences: [PeerId: Any], cachedData: [PeerId: CachedPeerData], seen: inout Set<PeerId>, allPeers: inout [Peer], checkPremiumIds: inout [PeerId]) -> [Entry] {
         guard let host else { return [] }
         var entries: [Entry] = []
-        for c in candidates where !seen.contains(c.main.id) && host.shareCanDisplayPeer(c.main) {
+        for c in candidates where !seen.contains(c.main.id) && host.shareCanDisplayPeer(c.main, cachedData: cachedData[c.main.id]) {
             seen.insert(c.main.id)
             allPeers.append(c.peer)
             if let mono = c.mono { allPeers.append(mono) }
@@ -241,9 +241,10 @@ final class LoomShareSession {
         let childPeers: Signal<[Peer], NoError> = linkedIds |> mapToSignal { [engine] ids in
             ids.isEmpty ? .single([]) : engine.data.subscribe(EngineDataMap(ids.map { EngineItem.Peer.Peer(id: $0) })) |> map { peers in ids.compactMap { (peers[$0] ?? nil)?._asPeer() } }
         } |> take(1)
-        return (childPeers |> deliverOnMainQueue |> afterDisposed { withExtendedLifetime(held) {} }).start(next: { [weak self] peers in
+        let known = childPeers |> mapToSignal { [weak self] peers in self.map { $0.loadPresencesAndSelf(peers.map(\.id)) |> map { (peers, $0.2) } } ?? .complete() }
+        return (known |> deliverOnMainQueue |> afterDisposed { withExtendedLifetime(held) {} }).start(next: { [weak self] peers, cachedData in
             guard let self, let host = self.host else { return }
-            let allowed = peers.filter { !($0 is TelegramCommunity) && host.shareCanPerformToCommunityChild($0) }
+            let allowed = peers.filter { !($0 is TelegramCommunity) && host.shareCanPerformToCommunityChild($0, cachedData: cachedData[$0.id]) }
             self.communityChildPeerIds[peerId] = Set(allowed.map(\.id))
             host.shareUpdateAvatars(allowed)
             update(self.itemsPayload(rows: allowed.map { self.peerRow(peer: $0) }))
@@ -263,10 +264,10 @@ final class LoomShareSession {
             let top: [Peer] = if case let .peers(peers) = rawTop { peers.filter { visibility.allowsActivity(from: $0.id) } } else { [] }
             var seen: Set<PeerId> = [user.id], entries: [(peer: Peer, rendered: RenderedPeer, section: String)] = []
             if session.host?.shareExcludedPeerIds.contains(user.id.toInt64()) != true { entries.append((user, RenderedPeer(peer: user), "")) }
-            for peer in top where session.host?.shareCanDisplayPeer(peer) == true && seen.insert(peer.id).inserted { entries.append((peer, RenderedPeer(peer: peer), "popular")) }
+            for peer in top where session.host?.shareCanDisplayPeer(peer, cachedData: cachedData[peer.id]) == true && seen.insert(peer.id).inserted { entries.append((peer, RenderedPeer(peer: peer), "popular")) }
             var recentIds: Set<PeerId> = [user.id]
             for rendered in recent {
-                if let peer = rendered.peer.chatMainPeer, session.host?.shareCanDisplayPeer(peer) == true, recentIds.insert(peer.id).inserted { entries.append((peer, rendered.peer, "recent")) }
+                if let peer = rendered.peer.chatMainPeer, session.host?.shareCanDisplayPeer(peer, cachedData: cachedData[peer.id]) == true, recentIds.insert(peer.id).inserted { entries.append((peer, rendered.peer, "recent")) }
             }
             return (entries.map(\.peer), Array(seen.union(recentIds)), user.isPremium, true, { premiumIds in
                 entries.map { session.peerRow(peer: $0.peer, renderedPeer: $0.rendered, cachedData: cachedData[$0.peer.id], section: $0.section, premiumRequired: premiumIds.contains($0.peer.id)) }

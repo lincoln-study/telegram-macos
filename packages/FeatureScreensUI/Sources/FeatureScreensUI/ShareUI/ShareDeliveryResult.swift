@@ -134,7 +134,7 @@ extension ShareDeliveryProviding { func outgoingMessageCount(comment: ChatTextIn
 extension TelegramEngine {
     func sharePeerWithSendAs(_ id: PeerId) -> Signal<(Peer, PeerId?), NoError> {
         combineLatest(account.postbox.loadedPeerWithId(id), getCachedDataView(peerId: id, postbox: account.postbox))
-        |> take(1) |> map { ($0, ($1 as? CachedChannelData)?.sendAsPeerId) }
+        |> take(1) |> map { ($0.liftingLimits(by: $1), ($1 as? CachedChannelData)?.sendAsPeerId) }
     }
     func shareMessages(_ ids: [MessageId], album: Bool) -> Signal<[Message], NoError> {
         account.postbox.transaction { transaction in
