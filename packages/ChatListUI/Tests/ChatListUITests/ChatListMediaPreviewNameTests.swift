@@ -51,15 +51,15 @@ final class ChatListMediaPreviewNameTests: XCTestCase {
         let adult = makeMessage(id: 13, stableVersion: 3, media: [photo], attributes: [RestrictedContentMessageAttribute(rules: [.init(platform: "all", reason: "sensitive", text: "18+")])])
         let paidAdult = makeMessage(id: 14, media: [TelegramMediaPaidContent(amount: 10, extendedMedia: [.full(media: photo)])], attributes: adult.attributes)
         func shown() -> [Int32] { chatListPreviewMedia([adult, visible], context: context, size: ChatListLoomRows.previewMediaSize).map(\.message.id.id) }
-        func paid() throws -> String {
+        func paidName() throws -> String {
             let item = try XCTUnwrap(chatListPreviewMedia([paidAdult], context: context, size: ChatListLoomRows.previewMediaSize).first)
             return ChatListLoomRows.previewMediaName(row: "r", index: 0, message: item.message, media: item.media, context: context)
         }
         XCTAssertEqual(shown(), [10])
-        XCTAssertTrue(try paid().hasSuffix("concealed"))
+        XCTAssertTrue(try paidName().hasSuffix("concealed"))
         context.contentConfig.sensitiveContentEnabled = true
         XCTAssertEqual(shown(), [13, 10])
-        XCTAssertTrue(try paid().hasSuffix("visible"))
+        XCTAssertTrue(try paidName().hasSuffix("visible"))
         context.contentSettings = .init(ignoreContentRestrictionReasons: ["copyright"], addContentRestrictionReasons: [])
         XCTAssertEqual(chatListPreviewMedia([blocked, visible], context: context, size: ChatListLoomRows.previewMediaSize).map(\.message.id.id), [12, 10])
 
