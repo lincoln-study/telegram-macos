@@ -711,7 +711,24 @@ open class LoomScreenController: LoomScreenHost, TrailingOverlayAdaptable {
     var sectionsBar: LoomSectionsBar?
     weak var pasteWindow, swipeHandlerWindow, keyHandlerWindow: HandlerWindow?
     var pasteNode: LoomPasteHandlerNode?
+    public var hasUnsavedInput = false
+    private var isAskingToDiscard = false, isDiscarding = false
+    func asksBeforeLeaving(then leave: @escaping () -> Void) -> Bool {
+        guard hasUnsavedInput, !isFinishing, !isDiscarding, let window else { return false }
+        guard !isAskingToDiscard else { return true }
+        isAskingToDiscard = true
+        LoomAppUI.askToDiscard(for: window) { [weak self] discards in
+            guard let self else { return }
+            isAskingToDiscard = false
+            guard discards else { return }
+            isDiscarding = true
+            leave()
+            isDiscarding = false
+        }
+        return true
+    }
     public func finish(_ result: Value) {
+        hasUnsavedInput = false
         onResult?(result)
         if !isDispatchingRemoval { leave() }
     }
@@ -738,7 +755,9 @@ open class LoomScreenController: LoomScreenHost, TrailingOverlayAdaptable {
     var handlesBack: Bool { document.handlers.contains { $0.name == "back" } }
     open override func invokeNavigationBack() -> Bool {
         if let navigationSession { return navigationSession.invokeNavigationBack() }
-        guard !isFinishing, hostModal == nil, handlesBack else { return super.invokeNavigationBack() }
+        guard !isFinishing, hostModal == nil else { return super.invokeNavigationBack() }
+        if asksBeforeLeaving(then: { [weak self] in if let self, invokeNavigationBack() { leave() } }) { return false }
+        guard handlesBack else { return super.invokeNavigationBack() }
         handle("back")
         return false
     }
@@ -751,7 +770,7 @@ open class LoomScreenController: LoomScreenHost, TrailingOverlayAdaptable {
     }
     open override var supportSwipes: Bool {
         if hostedSwipeAllowed?() == false { return false }
-        let blocksSwipeBack = handlesBack && !committedSwipeBackBypassesBackHandler
+        let blocksSwipeBack = hasUnsavedInput || (handlesBack && !committedSwipeBackBypassesBackHandler)
         return blocksSwipeBack || mouseInsideNoSwipe || mouseOverHorizontalStrip || loomView?.pagerBlocksSwipeBack == true ? false : (sections.map { $0.pager.selectedIndex == 0 } ?? true) && super.supportSwipes
     }
     private var mouseOverHorizontalStrip: Bool {

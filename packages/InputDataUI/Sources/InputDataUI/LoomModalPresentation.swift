@@ -480,12 +480,12 @@ public extension ModalPresentable {
         case "askReturn":
             return ModalChromeState.keyResult((self as? LoomNavigationHost)?.controller.returnKeyAction() ?? returnKeyAction())
         case "headerButton":
-            if arguments.first?.asString == "close" { modal.dismiss(); return nil }
+            if arguments.first?.asString == "close" { leaveStack { modal.dismiss() }; return nil }
             let header = modalHeader
             guard let button = arguments.first?.asString == "left" ? header?.left : header?.right else { return nil }
             if let handler = button.handler { handler() }
             else if let navigation = self as? LoomNavigationHost {
-                if button.isCloseButton { modal.dismiss() } else { navigation.back() }
+                if button.isCloseButton { leaveStack { modal.dismiss() } } else { navigation.back() }
             }
         case "accept": modal.interactions?.accept?()
         case "cancel", "footerCancel": modal.interactions?.cancel?() ?? close(animationType: .common)
@@ -494,10 +494,14 @@ public extension ModalPresentable {
             let point = arguments.count == 2 ? modal.rootView.view.convert(NSPoint(x: arguments[0].asDouble ?? 0, y: arguments[1].asDouble ?? 0), to: nil) : nil
             modalBackgroundClick()
             if let point, modal.isClosing, !LoomModals.has(in: modal.window) { LoomModals.backdrop.putNext((modal.window, point)) }
-        case "close": close(animationType: .common)
+        case "close": leaveStack { self.close(animationType: .common) }
         default: break
         }
         return nil
+    }
+    private func leaveStack(_ close: @escaping () -> Void) {
+        let edited = (self as? LoomNavigationHost)?.stack.last { ($0 as? LoomScreenController)?.hasUnsavedInput == true } as? LoomScreenController
+        if edited?.asksBeforeLeaving(then: close) != true { close() }
     }
 }
 

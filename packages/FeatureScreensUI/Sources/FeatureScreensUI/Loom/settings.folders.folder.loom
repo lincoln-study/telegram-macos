@@ -5,7 +5,6 @@ meta done = "Navigation.Done"
 meta doneState = "doneBar"
 meta backKeyPassThrough = true
 meta swipeBackUsesDistanceThreshold = true
-meta committedSwipeBackBypassesBackHandler = true
 meta analytics = "settings.folders.folder"
 meta ready = "data"
 
@@ -41,6 +40,7 @@ state data = [
     "creatingLink": false,
     "linkSaving": nil
 ] from folderEditor.state()
+state unsaved = false from ui.unsaved(data.changed)
 state doneBar = ["title": "Navigation.Done", "enabled": true, "loading": false]
 state saving = false
 state title = ""
@@ -98,18 +98,6 @@ on input(id, raw, list) {
 
 on submit(id) {
     emit("done")
-}
-
-on back() {
-    if data.changed {
-        ui.confirm("discard", l10n("ChatList.Filter.Discard.Header"), l10n("ChatList.Filter.Discard.Text"), l10n("ChatList.Filter.Discard.OK"))
-    } else {
-        navigate.back()
-    }
-}
-
-on discard() {
-    navigate.back()
 }
 
 on done() {

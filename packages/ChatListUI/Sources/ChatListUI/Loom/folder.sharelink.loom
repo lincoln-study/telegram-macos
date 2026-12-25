@@ -23,7 +23,9 @@ state modalTitle = ""
 state button = ["enabled": false]
 state pending = false
 state seenEligible = []
+state unsaved = false from ui.unsaved(hasDraft())
 
+func hasDraft() = !pending && link != nil && (draftTitle != (link.title ?? "") || count(selectionOverrides) > 0)
 func eligiblePeers() = filterEq(data.peers, "eligible", true)
 func eligibleIds() = map(eligiblePeers(), "id")
 func initiallySelected(id) = link == nil || contains(link.peers, id)
@@ -153,21 +155,7 @@ on primary() {
     }
 }
 
-on close() {
-    if pending {
-        ui.done()
-    } else {
-        if link != nil && (draftTitle != link.title || count(selectionOverrides) > 0) {
-            ui.confirm("discarded", nil, l10n("ShareFolder.Discard.Text"), l10n("ShareFolder.Discard.Ok"))
-        } else {
-            ui.done()
-        }
-    }
-}
-
-on discarded() {
-    if !pending { ui.done() }
-}
+on close() { ui.done() }
 
 on confirmDelete() {
     if link != nil && !pending {

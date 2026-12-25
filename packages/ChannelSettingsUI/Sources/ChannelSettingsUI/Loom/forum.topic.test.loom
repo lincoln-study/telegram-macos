@@ -82,3 +82,15 @@ test "free topic emoji are allowed without Premium while other premium emoji sta
     handle("pick", args: [["kind": "emoji", "fileId": "99", "isPremiumEmoji": true, "effectId": "99"]])
     expect(iconSpec() == "emoji:99")
 }
+
+test "the name of a new topic counts as unsaved until it is saved" {
+    set(purpose: "create", peer: "1")
+    handle("appear")
+    expect(!hasDraft())
+    set(name: "News")
+    expect(hasDraft())
+    set(name: "")
+    expect(!hasDraft())
+    set(name: "News", saving: true)
+    expect(!hasDraft())
+}

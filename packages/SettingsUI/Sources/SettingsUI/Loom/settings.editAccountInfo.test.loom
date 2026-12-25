@@ -198,3 +198,13 @@ test "leaving the overview commits the last pending bio once" {
     handle("willDisappear")
     expectCall("account.updateProfile", args: [nil, nil, "Updated bio"], count: 1)
 }
+
+test "a new name or bio counts as unsaved until it is put back" {
+    expect(!hasDraft())
+    set(lastName: lastName + "x")
+    expect(hasDraft())
+    set(lastName: data.lastName ?? "")
+    expect(!hasDraft())
+    set(about: about + "x")
+    expect(hasDraft())
+}
