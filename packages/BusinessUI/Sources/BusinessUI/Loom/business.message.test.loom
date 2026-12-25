@@ -152,3 +152,17 @@ test "the custom schedule formats its dates in the document" {
     expect(contains(dateLabel(1800086400), "tomorrow at "))
     expect(dateLabel(nil) == "")
 }
+
+test "a greeting waits for the answer" {
+    set(data: ["saved": nil, "shortcut": ["id": 5, "count": 1]])
+    handle("shortcutRemoved", args: [5])
+    expectCall("ui.ask", count: 1)
+    expectCall("business.deleteQuickReplies", count: 0)
+}
+
+test "a greeting goes after a yes" {
+    scenario("confirmed")
+    set(data: ["saved": nil, "shortcut": ["id": 5, "count": 1]])
+    handle("shortcutRemoved", args: [5])
+    expectCall("business.deleteQuickReplies", args: [[5]], count: 1)
+}

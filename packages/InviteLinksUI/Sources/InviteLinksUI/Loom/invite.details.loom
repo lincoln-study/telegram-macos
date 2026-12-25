@@ -15,6 +15,7 @@ import navigate
 import peers
 import time
 import ui
+import removals from "telegram:removals"
 
 state appLocale = nil from app.locale()
 state peerId = ""
@@ -85,11 +86,12 @@ on linkAction(id) {
             "expires": details.expiresAt, "limit": details.usageLimit, "joined": details.usedCount, "price": details.pricing]], "edited")
     }
     else if id == "revoke" && !details.revoked && !details.admin.bot && !revoking {
-        ui.confirm("revokeConfirmed", l10n("Channel.RevokeLink.Confirm.Header"), l10n("Channel.RevokeLink.Confirm.Text"), l10n("Channel.RevokeLink.Confirm.OK"), false, l10n("Modal.Cancel"))
+        let answer = await ui.ask(removals.inviteLink(false))
+        if answer.ok { emit("revoke") }
     }
 }
 
-on revokeConfirmed() {
+on revoke() {
     if !revoking {
         revoking = true
         try {

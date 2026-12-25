@@ -65,3 +65,17 @@ test "the header of the revoked links stands on the left, delete all on the righ
     expect(element("revoked_header").frame.x < 40)
     expect(element("delete_all").frame.x > 200)
 }
+
+test "a link in the list waits for the answer" {
+    set(peerId: "10", busy: "")
+    handle("linkAction", args: [["action": "revoke", "url": data.primary.url]])
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.revokeInviteLink", count: 0)
+}
+
+test "a link in the list goes after a yes" {
+    scenario("confirmed")
+    set(peerId: "10", busy: "")
+    handle("linkAction", args: [["action": "revoke", "url": data.primary.url]])
+    expectCall("peers.revokeInviteLink", args: ["10", data.primary.url], count: 1)
+}

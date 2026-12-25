@@ -659,6 +659,15 @@ test "copying sends the plain sticker text or the custom emoji text with its ani
     handle("packTabMenu", args: [["id": "42", "archive": true]])
     handle("packTabMenuAction", args: ["remove"])
     expectCall("stickers.remove", args: ["emoji", "42", true])
+    expectCall("ui.ask", count: 0)
+    handle("packTabMenu", args: [["id": "43", "archive": false]])
+    handle("packTabMenuAction", args: ["remove"])
+    expectCall("ui.ask", count: 1)
+    expectCall("stickers.remove", count: 1)
+}
+
+test "an emoji pack is removed from the panel after a yes" {
+    scenario("confirmed")
     handle("packTabMenu", args: [["id": "43", "archive": false]])
     handle("packTabMenuAction", args: ["remove"])
     expectCall("stickers.remove", args: ["emoji", "43", false])

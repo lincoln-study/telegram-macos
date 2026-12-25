@@ -10,6 +10,7 @@ meta ready = "data"
 import navigate
 import peers
 import ui
+import removals from "telegram:removals"
 
 state peerId = ""
 state isChannel = true
@@ -234,11 +235,12 @@ on linkMenu() {
 on linkAction(action) {
     if action == "copy" { emit("copyLink", data.link.url) }
     if action == "revoke" && busy == "" {
-        ui.confirm("revokeLinkConfirmed", l10n("Channel.RevokeLink.Confirm.Header"), l10n("Channel.RevokeLink.Confirm.Text"), l10n("Channel.RevokeLink.Confirm.OK"), false, l10n("Modal.Cancel"))
+        let answer = await ui.ask(removals.inviteLink(false))
+        if answer.ok { emit("revokeLink") }
     }
 }
 
-on revokeLinkConfirmed() {
+on revokeLink() {
     if busy == "" {
         busy = "revokeLink"
         try { await ui.request(["step", "revoke_link"]) } catch _ {}

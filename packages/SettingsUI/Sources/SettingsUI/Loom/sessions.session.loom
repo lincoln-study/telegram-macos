@@ -15,6 +15,7 @@ requires account
 
 import shared from "./sessions.shared.loom"
 import dates from "telegram:dates"
+import removals from "telegram:removals"
 import app
 import sessions
 import motion
@@ -110,12 +111,13 @@ on primary() {
         if current {
             emit("close")
         } else {
-            ui.confirm("terminateConfirmed", nil, l10n("RecentSessions.Confirm.Revoke"), l10n("Alert.OK"), false, l10n("Alert.Cancel"))
+            let answer = await ui.ask(removals.session())
+            if answer.ok { emit("terminate") }
         }
     }
 }
 
-on terminateConfirmed() {
+on terminate() {
     if !closed && !current && !terminating {
         terminating = true
         primaryButton = primaryState()

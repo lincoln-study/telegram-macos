@@ -13,6 +13,7 @@ import calls
 import app
 import dates from "telegram:dates"
 import entities from "telegram:entities"
+import removals from "telegram:removals"
 import ui
 import text
 import effects
@@ -774,8 +775,7 @@ on peerMenuPicked(id, peerId) {
         calls.discardInvite(session, peerId)
     } else if id == "remove" {
         let title = member.title
-        let answer = await ui.ask(["title": nil, "text": l10n(data.peer.isChannel ? "VoiceChat.RemovePeer.Confirm.Channel" : "VoiceChat.RemovePeer.Confirm", title),
-            "ok": l10n("VoiceChat.RemovePeer.Confirm.OK"), "cancel": l10n("VoiceChat.RemovePeer.Confirm.Cancel"), "palette": "call"])
+        let answer = await ui.ask(mergeRecord(removals.member(title, data.peer.isChannel), ["palette": "call"]))
         if answer.ok { emit("removeParticipant", peerId) }
     }
 }
