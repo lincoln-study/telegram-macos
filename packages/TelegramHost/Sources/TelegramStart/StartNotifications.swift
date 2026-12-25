@@ -10,7 +10,7 @@ import TelegramCore
 
 final class StartNotifications {
     private let listener: NotificationListener, notifications: AppNotifications
-    private let subscriptions = DisposableSet(), read = MetaDisposable()
+    private let subscriptions = DisposableSet()
     let isLocked = ValuePromise(false, ignoreRepeated: true)
     private var locks: Set<PlatformWorkspaceEvent> = [] { didSet { isLocked.set(!locks.isEmpty) } }
     private var observations: [PlatformObservation] = []
@@ -42,12 +42,10 @@ final class StartNotifications {
 
     deinit {
         subscriptions.dispose()
-        read.dispose()
         observations.forEach { $0.cancel() }
     }
 
     private func follow(_ state: OpenAccounts.State) {
-        if state.primary !== listener.activeAccounts.primary { read.set(state.primary.map(DeliveredNotifications.clearRead)) }
         listener.updateAccounts((state.primary, state.accounts.map { ($0.0, $0.1) }))
     }
 }

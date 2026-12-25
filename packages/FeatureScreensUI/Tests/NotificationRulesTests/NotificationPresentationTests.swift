@@ -32,8 +32,9 @@ final class NotificationPresentationTests: XCTestCase {
                     guard let entry = CodableEntry(data) else { continue }
                     transaction.setMessageHistoryThreadInfo(peerId: bot, threadId: threadId, info: StoredMessageHistoryThreadInfo(data: entry, summary: .init(totalUnreadCount: 0, isMarkedUnread: false, mutedUntil: nil, maxOutgoingReadId: 0)))
                 }
+                let deleted: (String, PeerId, Int32, Int64?, StoreMessageFlags) = ("deleted", chat, 12, nil, [.Incoming])
                 let delivered: [PlatformDeliveredNotification] = [Int64(1), 2].flatMap { accountId in
-                    messages.map { name, peerId, id, _, _ in
+                    (messages + [deleted]).map { name, peerId, id, _, _ in
                         PlatformDeliveredNotification(identifier: "\(accountId) \(name)", userInfo: ["accountId": accountId, "reply.message.id": id, "reply.message.namespace": Namespaces.Message.Cloud, "reply.peer.namespace": peerId.namespace._internalGetInt32Value(), "reply.peer.id": peerId.id._internalGetInt64Value()])
                     }
                 }
@@ -45,7 +46,7 @@ final class NotificationPresentationTests: XCTestCase {
         let request = (result |> take(1) |> deliverOnMainQueue).start(next: { identifiers = $0; done.fulfill() })
         defer { request.dispose() }
         wait(for: [done], timeout: 5)
-        XCTAssertEqual(identifiers, ["1 chat read", "1 topic read"])
+        XCTAssertEqual(identifiers, ["1 chat read", "1 topic read", "1 deleted"])
     }
 
     func testReadingChatSelectsOnlyNotificationsOfTheReadingAccount() {

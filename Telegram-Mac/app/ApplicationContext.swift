@@ -425,7 +425,6 @@ final class AuthorizedApplicationContext: NSObject {
                 LoomScreens.present(controller, for: window)
             }
         }))
-        subscriptions.add(DeliveredNotifications.clearRead(of: context.account))
         subscriptions.add(applyUpdateTextIfNeeded(context.account.postbox).start())
     }
 
