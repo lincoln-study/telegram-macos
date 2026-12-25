@@ -31,7 +31,7 @@ func peerNameColorFields(_ colors: PeerNameColors.Colors) -> [String: Value] {
     func hex(_ color: PlatformColor?) -> Value {
         color.map { .string(LoomColorHex.clampedSRGB($0, omittingOpaqueAlpha: true)) } ?? .null
     }
-    return ["main": hex(colors.main), "secondary": hex(colors.secondary), "tertiary": hex(colors.tertiary), "ink": hex(colors.main.readableInk)]
+    return ["main": hex(colors.main), "secondary": hex(colors.secondary), "tertiary": hex(colors.tertiary), "ink": hex((colors.secondary ?? colors.main).readableInk)]
 }
 
 func settingsPeerColorFacts(peer: Peer?, context: any AccountContextProtocol, isDark: Bool) -> Value {
