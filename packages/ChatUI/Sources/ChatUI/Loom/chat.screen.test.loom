@@ -3227,6 +3227,11 @@ test "Send cluster dimensions use the native icon and text measurements" {
     expect(sendClusterFrames(60, 40, 18, 18, 60).send == [10, 4, 40, 32])
 }
 
+test "Only a click with Option on the send button asks for the time" {
+    expect(!sendClusterSchedules([]) && !sendClusterSchedules(["shift"]) && !sendClusterSchedules(["cmd", "ctrl"]))
+    expect(sendClusterSchedules(["option"]) && sendClusterSchedules(["shift", "option"]))
+}
+
 test "Accessibility labels and hover prompts follow send, dictation and record modes" {
     expect(sendClusterSendLabel(false, false) == "Send")
     expect(sendClusterSendLabel(false, true) == "Done")
