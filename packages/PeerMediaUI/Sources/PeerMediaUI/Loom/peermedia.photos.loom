@@ -338,11 +338,11 @@ ZStack {
     ScrollView(offset: $scrollY) {
         if photoPhase() == "empty" || photoPhase() == "noResults" {
             if searching() {
-                MediaEmpty(available: width, search: true)
+                SearchEmpty(query: data.query).id("searchEmpty")
             } else if data.section == nil {
-                Surface(role: .page) { MediaEmpty(available: width, search: false) }.fillWidth().fillHeight()
+                Surface(role: .page) { MediaEmpty(available: width) }.fillWidth().fillHeight()
             } else {
-                MediaEmpty(available: width, search: false, ink: data.section)
+                MediaEmpty(available: width, ink: data.section)
             }
         } else if photoPhase() == "loading" {
             SkeletonGrid()

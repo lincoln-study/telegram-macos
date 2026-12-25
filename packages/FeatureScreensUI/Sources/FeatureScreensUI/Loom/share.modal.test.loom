@@ -54,6 +54,15 @@ test "peer badges, status marks and trust labels come from raw peer flags" {
     expect(trustLabel(["isSelf": true, "isScam": false, "isFake": false, "hasEmojiStatus": false, "isVerified": true, "isPremium": false, "hasVerificationIcon": false, "peerId": "7"]) == "")
 }
 
+test "a search for someone to share with names what was not found and cuts a long text" {
+    set(destinations: [], query: "harbour", items: ["ready": false, "scope": "", "communityChildren": [:], "rows": []])
+    expect(!element("empty").exists)
+    set(items: ["ready": true, "scope": "", "communityChildren": [:], "rows": []])
+    expect(contains(element("empty").text, "No Results Found") && contains(element("empty").text, "\"harbour\""))
+    set(query: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    expect(contains(element("empty").text, "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…\""))
+}
+
 test "topics and community chats are filtered by the query in the document" {
     set(destinations: [["kind": "forum", "peerId": "200", "monoforum": false, "title": "Lab Forum"]], query: "", items: ["ready": true, "scope": "forum:200", "communityChildren": [:], "rows": [
         ["id": "topic:1", "kind": "topic", "peerId": "200", "threadId": "1", "title": "General", "selectable": false, "separator": true],

@@ -131,7 +131,7 @@ component SearchPeer(peer, mark) {
 
 if search.query != "" && matches.query != "" {
     if count(matches.items) == 0 {
-        ScrollPage(role: .card) { EmptyState().id("empty-search").accessibility(l10n("RequestJoin.List.SearchEmpty.Header")); Spacer().frame(height: 0) }
+        ScrollPage(role: .card) { SearchEmpty(query: matches.query).id("empty-search"); Spacer().frame(height: 0) }
     } else {
         let hasMarks = count(marks) != 0
         let marksById = hasMarks ? groupBy(marks, item => item.id) : nil

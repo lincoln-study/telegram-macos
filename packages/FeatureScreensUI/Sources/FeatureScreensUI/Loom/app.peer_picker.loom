@@ -186,7 +186,7 @@ PickerSurface(fill: "card") { ScrollView {
                 .fillWidth()
         }
         if list.ready && (count(initialPeerIds) == 0 || initialized) {
-            PickerEntryList(items: list.items, labels: trustText, selectedMap: selectedMap, single: isSingle())
+            PickerEntryList(items: list.items, labels: trustText, selectedMap: selectedMap, single: isSingle(), query: list.facts.request ?? list.query)
         }
     }.justify(.start).frame(minHeight: 400).fillWidth()
 }.fillHeight() }.fillHeight()

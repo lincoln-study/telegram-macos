@@ -521,6 +521,13 @@ test "Escape activates an unfocused Settings search" {
     expectCall("settingsRoot.open", args: ["searchFocus"])
 }
 
+test "a settings search names what was not found" {
+    set(data: ["ready": true, "modal": true], searching: true, query: "harbour", results: nil)
+    expect(!element("search_empty").exists)
+    set(results: ["items": [], "faq": []])
+    expect(element("search_empty").exists == element("directory-scroll").exists)
+}
+
 test "Escape dismisses a focused search with a query" {
     handle("searchEscape", args: [true, true, false])
     expect(state("searchEscapeHandled"))

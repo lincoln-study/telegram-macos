@@ -144,7 +144,7 @@ FillScreen(bottom: 20) {
                 Recipients(items: map(matches, p => transferPeer(p, false, false)), prefix: "search.")
             } else if search.complete {
                 SectionGap().frame(height: 12)
-                EmptyState().id("empty").accessibility(l10n("RequestJoin.List.SearchEmpty.Header"), role: "staticText")
+                SearchEmpty(query: search.query).id("empty")
             }
         }
     }

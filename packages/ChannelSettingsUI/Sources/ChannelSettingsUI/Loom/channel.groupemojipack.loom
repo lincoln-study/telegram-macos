@@ -160,7 +160,7 @@ FillScreen(bottom: 0) {
     if searchingPacks() && searchLoading() {
         LoadingState().id("searchLoading")
     } else if searchingPacks() && count(results.items) == 0 {
-        EmptyState().id("searchEmpty")
+        SearchEmpty(query: results.query).id("searchEmpty")
     } else {
         let packs = visiblePacks()
         if count(packs) > 0 {

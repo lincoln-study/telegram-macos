@@ -474,7 +474,7 @@ component InfoPillButton(p: InfoPill) {
         ModalWideButton(title: p.title, color: p.color ?? "accentText", loading: p.loading == true).glass(radius: 999, tint: p.tint).onTap { emit("button", p.id) }.id(p.id)
     }
 }
-component ListPage(items, query, match = [], key = "id", placeholder = "", empty = "", emptyId = "empty", loading = false, limit = 200, separators = false, header = "", footer = "", top = sectionGap, ready = true) {
+component ListPage(items, query, match = [], key = "id", placeholder = "", empty = "", emptyId = "empty", loading = false, limit = 200, separators = false, header = "", footer = "", top = sectionGap, ready = true, answered = true) {
     let needle = lower(trim(str(query)))
     let shown = count(match) == 0 || needle == "" ? items : filter(items, it => any(match, f => contains(lower(str(it[f] ?? "")), needle)))
     Screen {
@@ -482,7 +482,11 @@ component ListPage(items, query, match = [], key = "id", placeholder = "", empty
             Spacer().frame(height: top)
             Card { SearchRow(text: query, id: "search", placeholder: placeholder) }
             SectionGap()
-            ListSection(items: shown, key: key, empty: empty, emptyId: emptyId, loading: loading, limit: limit, separators: separators, header: header, footer: footer) { slot row(x) { slot row(x) { ListRow(item: x) } } slot footer(x) { slot footer(x) { } } }
+            if needle != "" && count(shown) == 0 && !loading && answered {
+                SearchEmpty(query: query).id("searchEmpty")
+            } else {
+                ListSection(items: shown, key: key, empty: empty, emptyId: emptyId, loading: loading, limit: limit, separators: separators, header: header, footer: footer) { slot row(x) { slot row(x) { ListRow(item: x) } } slot footer(x) { slot footer(x) { } } }
+            }
             content
         }
     }
@@ -3758,6 +3762,21 @@ component EmptyState(text = "", header = "", icon = "icon.emptySearch", loading 
             }
         }.fillWidth().fillHeight()
     }
+}
+component SearchEmptyWords(query = "") {
+    let typed = trim(query ?? "")
+    VStack(spacing: 8, alignment: .center) {
+        Label(text: l10n("RequestJoin.List.SearchEmpty.Header"), role: .heading).textAlign(.center).lineLimit(2)
+        if typed != "" {
+            Label(text: l10n("RequestJoin.List.SearchEmpty", count(typed) > 80 ? substring(typed, 0, 80) + "…" : typed), role: .secondary).textAlign(.center).lineLimit(4)
+        }
+    }.padding(h: 24, top: 8).fillWidth()
+}
+component SearchEmpty(query = "") {
+    VStack(spacing: 8, alignment: .center) {
+        Image("icon.emptySearch").accessibility(role: "none")
+        SearchEmptyWords(query: query)
+    }.padding(v: 12).fillWidth().fillHeight()
 }
 component BusyIndicator(tone = "", ink = "text", size = 28, variant = "standard") {
     if variant == "tinted" {

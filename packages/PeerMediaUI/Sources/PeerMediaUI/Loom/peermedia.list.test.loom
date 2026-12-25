@@ -171,6 +171,11 @@ test "search and history have distinct empty states" {
     expect(!element("historyEmpty").exists)
 }
 
+test "a media search names what was not found" {
+    set(data: ["ready": true, "loading": false, "mode": "search", "search": ["harbour", true, true], "rows": []])
+    expect(contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
+}
+
 test "a link opens its URL or selects its message" {
     set(data: ["selecting": false, "rows": [
         ["id": "site", "kind": "link", "thumb": "", "spans": [], "links": [["id": 1, "url": "https://example.org"]]]

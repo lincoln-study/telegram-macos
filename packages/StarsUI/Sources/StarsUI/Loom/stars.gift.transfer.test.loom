@@ -14,6 +14,15 @@ test "birthdays include frequent contacts and nonletters follow the alphabetical
     expectCall("ui.publish", args: ["3"])
 }
 
+test "a recipient search waits for the server before it says nothing was found" {
+    set(recipients: ["ready": true, "frequent": [], "contacts": []], query: "harbour", search: ["query": "harbour", "peers": [], "complete": false])
+    expect(!element("empty").exists)
+    set(search: ["query": "harbour", "peers": [], "complete": true])
+    expect(contains(element("empty").text, "No Results Found") && contains(element("empty").text, "\"harbour\""))
+    set(query: "harbours")
+    expect(!element("empty").exists)
+}
+
 test "only active users and broadcast channels can receive a gift" {
     expect(eligible(["kind": "user"]))
     expect(eligible(["kind": "channel"]))

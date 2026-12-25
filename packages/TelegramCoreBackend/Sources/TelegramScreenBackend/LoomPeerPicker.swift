@@ -218,7 +218,7 @@ final class PeerPickerSession: LoomBoundLibrary {
                     guard case let .peer(peer, _, _, _, _, _) = item else { return true }
                     return vis.allows(peer, query: q)
                 }
-                return (self?.encodeItems(filtered, updated: updated) ?? .null, updated)
+                return (self?.encodeItems(filtered, query: req, updated: updated) ?? .null, updated)
             }
         }
         entriesDisposable.set(signal.start(next: { [weak screen] value, updated in
@@ -307,7 +307,7 @@ final class PeerPickerSession: LoomBoundLibrary {
         return (text, color == t.colors.accent)
     }
 
-    private func encodeItems(_ items: [PickerItem], updated: Bool) -> Value {
+    private func encodeItems(_ items: [PickerItem], query: String, updated: Bool) -> Value {
         if updated { revision += 1 }
         var out: [Value] = [], peers: [Peer] = [], nextActions: [String: (Int, (Int) -> Void)] = [:], nextImages: [String: LoomPixelImage] = [:]
         var seen: Set<PeerId> = []
@@ -348,7 +348,7 @@ final class PeerPickerSession: LoomBoundLibrary {
         remember(peers)
         actionButtons = nextActions
         imageSource.set(nextImages)
-        return .record(["ready": .bool(true), "revision": .int(revision), "items": .list(out)])
+        return .record(["ready": .bool(true), "revision": .int(revision), "query": .string(query), "items": .list(out)])
     }
 
     private func encodeFacts(_ payload: PeerPickerFactsPayload, visibility: PeerPickerVisibility, linkInvation: ((Int) -> Void)?, updated: Bool) -> Value {
@@ -459,7 +459,7 @@ final class PeerPickerSession: LoomBoundLibrary {
                         matches.local.reduce(into: [:]) { if let p = tx.getPeerPresence(peerId: $1.id) { $0[$1.id] = p } }
                     } |> map { presences in
                         var items = Self.items(PeerPickerRules.contactMatchRows(matches, excluded: exclude, presences: presences), isLookSaved: isLookSaved, savedStatus: savedStatus)
-                        if items.isEmpty && !(remotePair.1 && q.count >= 5) { items.append(.searchEmpty(theme.icons[.emptySearch])) }
+                        if items.isEmpty && !remotePair.1 { items.append(.searchEmpty(theme.icons[.emptySearch])) }
                         return (items, prev.swap(q) != q, q)
                     }
                 }
@@ -500,7 +500,7 @@ final class PeerPickerSession: LoomBoundLibrary {
                 return account.postbox.combinedView(keys: [key]) |> map { combined in
                     guard let pv = combined.views[key] as? PeerView, let cached = pv.cachedData as? CachedGroupData, let list = cached.participants,
                           let rendered = PeerPickerRules.groupMembers(list.participants, peers: pv.peers, query: q, accountPeerId: account.peerId, title: { $0.displayTitle }) else {
-                        return ([.searchEmpty(theme.icons[.emptySearch])], prev.swap(q) != q, q)
+                        return (q.isEmpty ? [.searchEmpty(theme.icons[.emptySearch])] : [], prev.swap(q) != q, q)
                     }
                     _ = participants?.swap(rendered.reduce(into: [:]) { $0[$1.peer.id] = $1 })
                     var items = Self.items(rendered.filter { $0.peer.id != account.peerId }.map(PeerPickerRules.row))

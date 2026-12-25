@@ -379,7 +379,9 @@ VStack(spacing: 0) {
     }
     ZStack(alignment: .bottom) {
         if searching && !hasSearchResults() {
-            FillScreen(bottom: 0) { EmptyState(loading: matches.loading) }.fillHeight()
+            FillScreen(bottom: 0) {
+                if matches.loading { LoadingState() } else { SearchEmpty(query: query).id("search-empty") }
+            }.fillHeight()
         } else {
             ScrollView {
                 List(spacing: 0) {

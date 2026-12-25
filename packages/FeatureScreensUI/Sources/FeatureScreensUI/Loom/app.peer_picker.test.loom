@@ -192,6 +192,22 @@ test "call picker drops an already invited peer but keeps selections outside a s
     expect(query == "Ann")
 }
 
+test "people pickers name what was not found, and say nothing before the answer" {
+    set(query: "harbour", list: ["ready": true, "query": "harbour", "items": []])
+    expect(!element("searchEmpty").exists)
+    set(list: ["ready": true, "query": "harbour", "items": [["id": "searchEmpty", "kind": "searchEmpty", "icon": "icon.emptySearch", "iconWidth": 60, "iconHeight": 60]]])
+    expect(contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
+    set(list: ["ready": true, "query": "", "items": [["id": "searchEmpty", "kind": "searchEmpty", "icon": "icon.emptySearch", "iconWidth": 60, "iconHeight": 60]]])
+    expect(element("searchEmpty").exists && element("searchEmpty").text == "")
+}
+
+test "the call picker names the search that was answered, not the one being typed" {
+    scenario("callInvite")
+    set(query: "harbours", list: mergeRecord(state("list"), ["facts": mergeRecord(state("list").facts, ["request": "harbour", "people": [], "global": []])]))
+    handle("change", args: ["list"])
+    expect(contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
+}
+
 test "multi-select toggles, resets search, enforces limit and removes tokens" {
     set(
         query: "al",

@@ -679,10 +679,7 @@ Surface(role: .card) { VStack(spacing: 0) {
                     VStack(spacing: 8) {
                         Spacer()
                         Media("lottie:duck_empty:once").frame(width: 120, height: 120)
-                        Label(text: l10n("RequestJoin.List.SearchEmpty.Header"), role: .heading).textAlign(.center).padding(h: 24, top: 8)
-                        if query != "" {
-                            Label(l10n("RequestJoin.List.SearchEmpty", substring(query, 0, 80)), role: "secondary").textAlign(.center).padding(h: 24)
-                        }
+                        SearchEmptyWords(query: query)
                         Spacer()
                     }.fillWidth().frame(height: max(240, 400 - headerHeight() - (showCaption() ? 50 : 0))).id("empty")
                 } else {

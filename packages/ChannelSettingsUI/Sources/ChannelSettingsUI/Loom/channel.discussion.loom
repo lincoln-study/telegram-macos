@@ -43,6 +43,7 @@ func status(peer) = peer.username != "" ? "@\(peer.username)" : (peer.group ? l1
 func header(peer) = isChannel ? l10n(compactDiscussion ? "DiscussionController.Channel.Selected" : "DiscussionController.Channel.Set.Header1", peer.title) : l10n("DiscussionController.Group.Set.Header", peer.title)
 func description() = isChannel ? l10n("DiscussionController.Channel.Set.Description") : l10n("DiscussionController.Group.Set.Description")
 func showCreate() = searchQuery() == ""
+func foundNoGroup() = trim(searchQuery()) != "" && count(groups) > 0 && count(candidates()) == 0
 func findGroup(id) {
     let matched = filter(groups, g => g.id == id)
     return count(matched) > 0 ? matched[0] : nil
@@ -268,6 +269,7 @@ InfoColumn(bottom: 20, ready: linked != nil, blocks: [
                         }.clip().fillWidth()
                     }.padding(h: pageInset)
                 }
+                if foundNoGroup() { SearchEmpty(query: query).id("searchEmpty") }
                 if !compactDiscussion { Footer(text: l10n("DiscussionController.Channel.Empty.Description")).fillWidth() }
             }.frame(maxWidth: 640).alignSelf(.center)
         } else {
