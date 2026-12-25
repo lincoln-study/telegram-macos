@@ -114,11 +114,13 @@ final class SearchPeerContextMenuTests: XCTestCase {
             ("by its type", folder(categories: [.nonContacts]), folderState(), [peer.id]),
             ("read since the folder was opened", folder(categories: [.nonContacts], excludeRead: true), folderState(), [peer.id]),
             ("muted, added by hand", folder(categories: [.nonContacts], included: [peer.id], excludeMuted: true), folderState(muted: true), [peer.id]),
+            ("no longer in the chat list", folder(categories: [.nonContacts], included: [peer.id]), folderState(groupId: nil), [peer.id]),
             ("archived, added by hand", folder(categories: [.nonContacts], included: [peer.id], excludeArchived: true), folderState(groupId: Namespaces.PeerGroup.archive), [peer.id]),
         ] {
             guard case let .updated(data) = removing(folder, state) else { XCTFail(name); continue }
             XCTAssertFalse(data.includePeers.peers.contains(peer.id) || data.includePeers.pinnedPeers.contains(peer.id), name)
             XCTAssertEqual(data.excludePeers, excluded, name)
+            XCTAssertEqual(data.includePeers.peers, folder.data?.includePeers.peers.filter { $0 != peer.id }, name)
         }
         XCTAssertEqual(removing(folder(categories: [.nonContacts], excluded: others), folderState()), .excludeLimitReached)
         XCTAssertEqual(removing(folder(included: [peer.id]), folderState()), .folderWouldBeEmpty)
