@@ -19,10 +19,6 @@ import UniqueGiftBackground
 
 public extension AppHooks {
     static func installAvatars() {
-        TelegramPeerAvatars.resolver = { account, peerIds in
-            combineLatest(TelegramEngine(account: account).data.subscribe(EngineDataMap(peerIds.map { TelegramEngine.EngineData.Item.Peer.Peer(id: $0) })), HiddenChatsContext.context(for: account).visibility)
-                |> map { peers, visibility in peerIds.compactMap { $0 == account.peerId || visibility.allowsActivity(from: $0) ? peers[$0]??._asPeer() : nil } }
-        }
         TelegramPeerAvatars.install()
     }
 }

@@ -14,7 +14,7 @@ if portableOnly && engine.isEmpty {
     exit(1)
 }
 
-let screenModules = ["InputDataUI", "LoomTelegram", "LoomTelegramAPI", "PlatformServices", "SharedCore", "TelegramContext", "TelegramTheme", "TelegramUtils"]
+let screenModules = ["HiddenChats", "InputDataUI", "LoomTelegram", "LoomTelegramAPI", "PlatformServices", "SharedCore", "TelegramContext", "TelegramTheme", "TelegramUtils"]
 let screenDependencies: [Target.Dependency] = ["LoomCore", "LoomUI"].map { .product(name: $0, package: "Loom") }
     + screenModules.map { .product(name: $0, package: $0) }
 
@@ -30,6 +30,7 @@ let package = Package(
     dependencies: [
         .package(name: "DocumentXPC", path: "../DocumentXPC"),
         .package(name: "EmojiCatalog", path: "../EmojiCatalog"),
+        .package(name: "HiddenChats", path: "../HiddenChats"),
         .package(name: "InputDataUI", path: "../InputDataUI"),
         .package(name: "LocalAgent", path: "../../tools/agent-harness/Packages/LocalAgent"),
         .package(name: "Loom", path: "../Loom"),

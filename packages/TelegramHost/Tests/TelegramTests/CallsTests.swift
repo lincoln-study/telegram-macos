@@ -99,6 +99,24 @@ extension AccountMediaTests {
         call.hangUpCurrentCall()
     }
 
+    func testAPageFindsThePictureOfAPersonItOnlyNames() {
+        _ = openStage()
+        let avatars = LoomPeerAvatars.make(account: Self.account), hidden = [Self.otherFriend]
+        func update(_ change: @escaping (HiddenChatsSettings) -> HiddenChatsSettings) {
+            _ = Self.outcome(HiddenChatsStorage.update(postbox: Self.account.postbox, userId: Self.account.peerId, change))
+        }
+        update { $0.adding(hidden) }
+        var shown: Set<PeerId> = []
+        let requests = [Self.otherFriend, Self.friend].map { id in
+            avatars.loadImage(LoomPeerAvatars.name(id), size: CGSize(width: 40, height: 40), scale: 1) { image, _ in if image != nil { shown.insert(id) } }
+        }
+        defer { requests.forEach { $0?.cancel() } }
+        XCTAssertTrue(Self.wait { !shown.isEmpty })
+        XCTAssertEqual(shown, [Self.friend])
+        update { $0.removing(hidden) }
+        XCTAssertTrue(Self.wait { shown.count == 2 })
+    }
+
     func testAnIncomingCallRingsInOneWindowIsAnsweredAndLeavesNothingAfterItsEnd() throws {
         let stage = openStage(), host = Self.shared!
         stage.loading.set(true)

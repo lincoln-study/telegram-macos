@@ -1,3 +1,4 @@
+import HiddenChats
 import InputDataUI
 import LoomCore; import PlatformServices; import Colors; import FoundationUtils
 import LoomUI
@@ -55,8 +56,6 @@ public final class TelegramPeerAvatars: LoomPeerAvatarSource, LoomPeerLookup {
         let c = PlatformCache<AnyObject, LoomPixelImage>(); c.countLimit = 64; c.totalCostLimit = 2 * 1024 * 1024; return c
     }()
 
-    public static var resolver: ((Account, [PeerId]) -> Signal<[Peer], NoError>)?
-
     private let account: Account
     private var avatarAccounts: [PeerId: Account] = [:]
     private let fallback: LoomImageSource?
@@ -67,14 +66,12 @@ public final class TelegramPeerAvatars: LoomPeerAvatarSource, LoomPeerLookup {
     private let themed = ThemedImages()
     private var peers: [PeerId: Peer] = [:]
     private var loads: [PeerId: [ObjectIdentifier: Load]] = [:]
-    private let resolve: (([PeerId]) -> Signal<[Peer], NoError>)?
     private var resolving: [PeerId: Batch] = [:]
     private var collecting: Batch?
 
     public init(account: Account, fallback: LoomImageSource? = nil, roundsForumAvatars: Bool = false, placeholderFont: @escaping (CGSize) -> LoomFont = { _ in .avatar(.text) }) {
         self.account = account; self.fallback = fallback; self.roundsForumAvatars = roundsForumAvatars; self.placeholderFont = placeholderFont
         rules = PeerAvatarRules(roundsForumAvatars: roundsForumAvatars, isSynthetic: { $0.emptyAvatar != nil }, letters: TelegramUtils.peerDisplayLetters)
-        self.resolve = Self.resolver.map { r in { r(account, $0) } }
     }
 
     public static func install() {
@@ -231,7 +228,7 @@ public final class TelegramPeerAvatars: LoomPeerAvatarSource, LoomPeerLookup {
     }
 
     private func resolvePeer(_ peerId: PeerId) {
-        guard resolve != nil, resolving[peerId] == nil else { return }
+        guard resolving[peerId] == nil else { return }
         let batch = collecting ?? Batch()
         if collecting == nil {
             collecting = batch
@@ -241,9 +238,15 @@ public final class TelegramPeerAvatars: LoomPeerAvatarSource, LoomPeerLookup {
         resolving[peerId] = batch
     }
 
+    private func resolve(_ ids: [PeerId]) -> Signal<[Peer], NoError> {
+        let peers = TelegramEngine(account: account).data.subscribe(EngineDataMap(ids.map { TelegramEngine.EngineData.Item.Peer.Peer(id: $0) }))
+        return combineLatest(peers, HiddenChatsContext.context(for: account).visibility) |> map { [own = account.peerId] peers, visibility in
+            ids.compactMap { $0 == own || visibility.allowsActivity(from: $0) ? peers[$0]??._asPeer() : nil }
+        }
+    }
+
     private func startResolving(_ batch: Batch) {
         if collecting === batch { collecting = nil }
-        guard let resolve else { return }
         var seen: Set<PeerId> = []
         let ids = batch.ids.filter { resolving[$0] === batch && seen.insert($0).inserted }
         guard !ids.isEmpty else { return }
