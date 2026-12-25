@@ -1193,7 +1193,7 @@ public class ChatListRowItem: ChatListRow {
                     if !isIncluded { select(.addToFolder) }
                     applySearchPeerFolderClickUpdate(context: context, filterId: Int32(clamping: filterId), isIncluded: isIncluded, stateSignal: folderStateSignal)
                 case "removeFromFolder":
-                    if let peerId, let removeFilterId { ChatListRowItem.removePeerFromFilter(context: context, peerId: peerId, filterId: removeFilterId) }
+                    if let removeFilterId { applySearchPeerFolderClickUpdate(context: context, filterId: removeFilterId, isIncluded: true, stateSignal: folderStateSignal |> map { $0.map { ($0.0, $0.1.listed) } }) }
                 case "clearHistory":
                     select(.clearHistory)
                     if let mainPeer = peer, let resolvedPeer { clearHistory(context: context, peer: resolvedPeer, mainPeer: mainPeer, canDeleteForAll: canDeleteForAll, useLoomCaption: true) }
@@ -1207,28 +1207,6 @@ public class ChatListRowItem: ChatListRow {
         }
     }
 
-    private static func removePeerFromFilter(context: any AccountContextProtocol, peerId: PeerId, filterId: Int32) {
-        let limit = context.isPremium ? context.premiumLimits.dialog_filters_chats_limit_premium : context.premiumLimits.dialog_filters_chats_limit_default
-        _ = context.engine.peers.updateChatListFiltersInteractively({ list in
-            var list = list
-            if let index = list.firstIndex(where: { $0.id == filterId }), var data = list[index].data {
-                if data.isShared || data.categories.isEmpty {
-                    _ = data.includePeers.removePeer(peerId)
-                } else {
-                    if !data.excludePeers.contains(peerId), data.excludePeers.count >= limit {
-                        Queue.mainQueue().async {
-                            LoomAppUI.info(L.chatList.filterExcludeLimitReachedNew(Int(limit)), for: context.window)
-                        }
-                        return list
-                    }
-                    _ = data.addExcludePeer(peerId: peerId)
-                }
-                list[index] = list[index].withUpdatedData(data)
-            }
-            return list
-        }).start()
-    }
-    
     public private(set) var isAutohidden: Bool = false
 
     public override var height: CGFloat {

@@ -20,6 +20,9 @@ struct SearchPeerFolderState {
     let communityCategories: [PeerId: ChatListFilterPeerCategories]
 
     var pinGroupId: PeerGroupId { groupId ?? .root }
+    var listed: SearchPeerFolderState {
+        .init(groupId: .root, isMuted: false, isUnread: true, isContact: isContact, hasUnreadMention: hasUnreadMention, communityCategories: communityCategories)
+    }
 }
 
 enum SearchPeerFolderUpdate: Equatable {
