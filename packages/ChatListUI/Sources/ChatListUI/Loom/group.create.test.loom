@@ -4,6 +4,12 @@ test "missing owner" {
     expect(state("name") == "")
 }
 
+test "a group's name loses the spaces around it" {
+    set(name: " Friends ", requiresUsername: false)
+    handle("done")
+    expectCall("peers.createGroup", args: ["Friends", peerIds, autoremove, "", requiresForum, supergroup || requiresForum], count: 1)
+}
+
 test "no members" {
     set(suggestedMembers: [["user": ["firstName": "Me"]]])
     handle("change", args: ["suggestedMembers"])

@@ -21,16 +21,17 @@ component PublicUsernameStatus(validation) {
     UsernameStatusText(text: text, error: error).padding(leading: 36, top: 9, bottom: 2, trailing: 20)
 }
 
-component CreatePhotoNameRow(photo, name, placeholder, showCounter = false) {
+component CreatePhotoNameRow(photo, name, placeholder, limit = 0) {
+    let left = limit - utf16(name)
     ZStack(alignment: .topLeading) {
         HStack(spacing: 0) {
             Spacer().frame(width: 62)
-            TextFieldFrame(focused: focusedField == "name", error: showCounter && utf16(name) > 140, placeholder: placeholder, filled: name != "") {
+            TextFieldFrame(focused: focusedField == "name", error: limit > 0 && left < 0, placeholder: placeholder, filled: name != "") {
                 slot input(fill, hint) { slot field(fill, hint) {} }
             }
         }.pixelCenter().padding(top: 11, bottom: 13, trailing: 20).frame(minHeight: 74).fillWidth()
-        if showCounter && utf16(name) >= 92 && utf16(name) != 140 {
-            ZStack(alignment: .bottomTrailing) { Label(text: str(140 - utf16(name)), role: .small, tone: utf16(name) > 140 ? "destructive" : "secondary") }.padding(bottom: 12).fillWidth().fillHeight()
+        if limit > 0 && left <= 44 && left != 0 {
+            ZStack(alignment: .bottomTrailing) { Label(text: str(left), role: .small, tone: left < 0 ? "destructive" : "secondary") }.padding(bottom: 12).fillWidth().fillHeight()
         }
         ZStack(alignment: .topLeading) {
             if photo == "" { ChannelPhotoPlaceholder() } else { Avatar(image: photo, size: 52, shape: .circle).transition("fade") }
