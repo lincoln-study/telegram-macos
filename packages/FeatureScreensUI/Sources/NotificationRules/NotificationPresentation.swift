@@ -59,6 +59,14 @@ public func messageNotificationPresentation(peer: Peer?, globalSettings: GlobalN
     return NotificationPresentation(muted: peerSettings?.isMuted ?? false, sound: sound, showPreview: showPreview, hideSender: false)
 }
 
+public func messageNotificationSettings(_ message: Message, topic: TelegramPeerNotificationSettings?, settings: (PeerId) -> TelegramPeerNotificationSettings?) -> TelegramPeerNotificationSettings {
+    let chat = settings(message.peers[message.id.peerId]?.notificationSettingsPeerId ?? message.id.peerId) ?? TelegramPeerNotificationSettings(muteState: .default, messageSound: .default, displayPreviews: .default, storySettings: .default)
+    let person = message.personal ? message.author : nil
+    let closestFirst = [topic, person.map { settings($0.id) } ?? chat].compactMap { $0 }
+    return chat.withUpdatedMessageSound(closestFirst.map(\.messageSound).first { $0 != .default } ?? .default)
+        .withUpdatedDisplayPreviews(closestFirst.map(\.displayPreviews).first { $0 != .default } ?? .default)
+}
+
 public struct StoryNotificationPresentation { public let hideSender: Bool, sound: PeerMessageSound }
 
 public func storyNotificationPresentation(peerSettings: PeerStoryNotificationSettings, globalSettings: PeerStoryNotificationSettings, isTopPeer: Bool) -> StoryNotificationPresentation? {
