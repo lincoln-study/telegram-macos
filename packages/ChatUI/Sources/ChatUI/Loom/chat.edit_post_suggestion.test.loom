@@ -49,7 +49,7 @@ test "Edit retains the fractional price and the existing shortfall and date argu
     expectCall("navigate.buyStars", args: [10], count: 1)
     expectCall("ui.shake", args: ["price"], count: 1)
     handle("open", args: ["date"])
-    expectCall("ui.pickDate", args: ["datePicked", nil, "Select Date", "OK", 0, "Reset to Anytime"], count: 1)
+    expectCall("ui.pickDate", args: ["datePicked", 1800000000, "Select Date", "OK", 0, "Reset to Anytime"], count: 1)
     handle("datePicked", args: [nil])
     handle("open", args: ["date"])
     expectCall("ui.pickDate", args: ["datePicked", nil, "Select Date", "OK", 0, ""], count: 1)

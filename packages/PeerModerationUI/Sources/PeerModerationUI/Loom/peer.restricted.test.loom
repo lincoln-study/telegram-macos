@@ -216,8 +216,39 @@ test "media banned for the whole group stays locked and does not hold the switch
     expect(state("editedFlags") == nil)
 }
 
-test "shared interval boundaries, bot presence exclusion and grouped sub-rights work" {
-    expect(intervalText(45) == "45 seconds" && intervalText(120) == "2 minutes" && intervalText(2419200) == "4 weeks" && contains(intervalText(2592000), "1 month") && contains(intervalText(31104000), "1 year") && intervalText(63072000) == "2 years")
+test "a restriction opened again shows the length that was chosen" {
+    scenario("exception")
+    set(durationChoices: false, banUntil: 1800086390)
+    expect(contains(element("timeout").text, "1 day"))
+    set(banUntil: 1800604790)
+    expect(contains(element("timeout").text, "1 week"))
+    set(banUntil: 1802591990)
+    expect(contains(element("timeout").text, "1 month"))
+    set(banUntil: 1800864000)
+    expect(contains(element("timeout").text, "10 days"))
+}
+
+test "the choice of a running restriction is on, an own date is on its own row" {
+    scenario("exception")
+    set(durationChoices: true, banUntil: 1800604790)
+    expect(selectedInterval() == 604800)
+    set(banUntil: 1800086390)
+    expect(selectedInterval() == 86400)
+    set(banUntil: 1800864000)
+    expect(selectedInterval() == 864000)
+    set(banUntil: 2147483647)
+    expect(selectedInterval() == forever)
+}
+
+test "choosing forever for a restriction that has run out is sent" {
+    scenario("exception")
+    set(banFlags: 120, banUntil: 1799999700)
+    handle("durationPicked", args: [2147483647])
+    handle("primary")
+    expectCall("ui.done", args: [["flags": unionFlags(completeRights(flags()), 131072), "until": 2147483647]], count: 1)
+}
+
+test "bot presence exclusion and grouped sub-rights work" {
     expect(memberStatus(["kind": "bot", "presence": ["status": "online", "at": 4102444800]]) == "bot" && !memberOnline(["kind": "bot", "presence": ["status": "online", "at": 4102444800]]))
     set(durationChoices: true)
     tap("right_4")
@@ -225,4 +256,64 @@ test "shared interval boundaries, bot presence exclusion and grouped sub-rights 
     expectCall("ui.toast", count: 1)
     tap("right_128")
     expect(element("right_4").text == "Send Media 8/10")
+}
+
+test "an end that comes while the page is open is asked again, never sent as forever" {
+    set(chat: ["defaults": 0, "isForum": false, "isGroup": true, "isChannel": true])
+    handle("toggleRight", args: [32768, false])
+    handle("customUntil", args: [1800000120])
+    set(now: 1800000061)
+    expect(until() == 1800000120)
+    handle("primary")
+    expectCall("ui.done", count: 0)
+    expectCall("ui.pickDate", args: ["customUntil", 1800086461, "Duration", "Apply"], count: 1)
+    handle("customUntil", args: [1800007200])
+    handle("primary")
+    expectCall("ui.done", args: [["flags": completeRights(flags()), "until": 1800007200]], count: 1)
+}
+
+test "a right changed after the saved end asks for a new one" {
+    scenario("exception")
+    set(durationChoices: false, now: 1800003590)
+    handle("toggleRight", args: [32768, false])
+    expect(contains(element("timeout").text, "10 seconds"))
+    handle("primary")
+    expectCall("ui.done", count: 0)
+    expectCall("ui.pickDate", count: 1)
+    handle("durationPicked", args: [2147483647])
+    handle("primary")
+    expectCall("ui.done", args: [["flags": unionFlags(completeRights(flags()), 131072), "until": 2147483647]], count: 1)
+}
+
+test "a restriction that has run out says so and is not applied again by itself" {
+    scenario("exception")
+    set(durationChoices: false, participant: "", banUntil: 1799999700)
+    expect(duration(until()) == "0 seconds" && contains(element("timeout").text, "0 seconds"))
+    handle("primary")
+    expectCall("ui.pickDate", count: 0)
+    expectCall("ui.done", args: [], count: 1)
+}
+
+test "an end less than a minute away counts as run out" {
+    expect(ended(1800000059) && !ended(1800000060))
+    handle("customUntil", args: [1800000059])
+    expect(until() == forever)
+    set(timeDifference: -600)
+    expect(clock() == 1799999400 && !ended(1799999460))
+}
+
+test "an own date near a day or a week keeps its row and its date" {
+    set(durationChoices: true)
+    handle("customUntil", args: [1800126000])
+    expect(selectedInterval() == 126000)
+    tap("duration_custom")
+    expectCall("ui.pickDate", args: ["customUntil", 1800126000, "Duration", "Apply"], count: 1)
+    handle("customUntil", args: [1800626400])
+    expect(selectedInterval() == 626400)
+    tap("duration_custom")
+    expectCall("ui.pickDate", args: ["customUntil", 1800626400, "Duration", "Apply"], count: 1)
+    handle("customUntil", args: [1800087600])
+    expect(selectedInterval() == 86400)
+    tap("duration_custom")
+    expectCall("ui.pickDate", args: ["customUntil", 1800087600, "Duration", "Apply"], count: 1)
 }
