@@ -141,6 +141,29 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(page.contains("Show Chats"), "\(page)")
     }
 
+    private func search(_ steps: String..., shows words: String...) throws -> Set<String> {
+        var page: Set<String> = []
+        for seconds in ["3", "10", "30"] where !page.isSuperset(of: words) {
+            page = try texts(run(["--day", "--wait", seconds, "--sample", folder.path] + steps + ["--wait", "3"]).elements)
+        }
+        XCTAssertTrue(page.isSuperset(of: words), "\(page)")
+        return page
+    }
+
+    func testLettersThatComeBeforeTheSearchIsReadyStillOpenIt() throws {
+        XCTAssertTrue(try search("--type", "lab", shows: "Channels").contains("Files"))
+        XCTAssertTrue(try search("--click", "150,65", "--type", "lab", shows: "Channels", "Lab Group").contains("Files"))
+    }
+
+    func testATabOfTheSearchShowsWhatTheTypedWordFindsThere() throws {
+        let page = try search("--click", "150,65", "--wait", "3", "--type", "lab", "--wait", "3", "--tap", "search-tab.-2", shows: "search-tab.-2", "lab", "CONTACTS AND CHATS")
+        XCTAssertTrue(page.contains("Lab Channel") && page.isDisjoint(with: ["Lab Group", "Saved Messages"]), "\(page)")
+    }
+
+    func testATypedWordTakesTheStartPageOfTheSearchAway() throws {
+        XCTAssertFalse(try search("--click", "150,65", "--wait", "3", "--type", "zzz", shows: "Channels").contains("Start typing to search"))
+    }
+
     func testASecondCopyStopsWithoutTouchingTheFolder() throws {
         let root = folder.appendingPathComponent("root")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
