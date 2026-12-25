@@ -15,7 +15,8 @@ public enum OfflineAccountSeed {
     static let secondFriendId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(7_770_003))
     static let groupId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(7_770_100))
 
-    public static func run(_ fixtures: String, account: UnauthorizedAccount, accounts: OpenAccounts, accountManager: AccountManager<TelegramAccountManagerTypes>, folder: String?, pixelSize: @escaping (String) -> PixelDimensions? = { _ in nil }) {
+    public static func run(_ fixtures: String, account: UnauthorizedAccount, accounts: OpenAccounts, accountManager: AccountManager<TelegramAccountManagerTypes>, folder: String?,
+                           messages: Bool = ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_MESSAGES"] == "1", pixelSize: @escaping (String) -> PixelDimensions? = { _ in nil }) {
         guard started != fixtures else { return }
         started = fixtures
         let deadProxy = ProxyServerSettings(host: "127.0.0.1", port: 9, connection: .socks5(username: nil, password: nil))
@@ -35,6 +36,9 @@ public enum OfflineAccountSeed {
                 if let hole { transaction.replaceChatListHole(groupId: groupId, index: hole.index, hole: nil) }
             }
         }
+        let messageGroup = account.postbox.transaction { transaction -> Void in
+            if messages { OfflineAccountSeed.populateMessageGroup(transaction: transaction, timestamp: Int32(Date().timeIntervalSince1970)) }
+        }
         let switchAccount = accountManager.transaction { transaction -> Void in
             transaction.updateRecord(account.id, { _ in
                 return AccountRecord(id: account.id, attributes: [.environment(AccountEnvironmentAttribute(environment: account.testingEnvironment ? .test : .production)), .sortOrder(AccountSortOrderAttribute(order: 1))], temporarySessionId: nil)
@@ -42,7 +46,7 @@ public enum OfflineAccountSeed {
             transaction.setCurrentId(account.id)
             transaction.removeAuth()
         }
-        disposable.set((proxy |> map { _ in } |> then(.complete() |> delay(1.5, queue: .mainQueue())) |> then(seed) |> then(populate) |> then(switchAccount)).start(completed: {
+        disposable.set((proxy |> map { _ in } |> then(.complete() |> delay(1.5, queue: .mainQueue())) |> then(seed) |> then(populate) |> then(messageGroup) |> then(switchAccount)).start(completed: {
             NSLog("OfflineAccountSeed: switched to the offline account")
             if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_ONLINE"] == "1" { disposable.set(stayOnline(accounts).start()) }
         }))
@@ -161,9 +165,6 @@ public enum OfflineAccountSeed {
         }
         populateGroup(transaction: transaction, timestamp: now)
         populateChannel(transaction: transaction, timestamp: now)
-        if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_MESSAGES"] == "1" {
-            populateMessageGroup(transaction: transaction, timestamp: now)
-        }
         if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_STORIES"] == "1" {
             populateStoryChats(transaction: transaction, timestamp: now)
         }
