@@ -113,7 +113,7 @@ extension ChatAccessoryModel {
         let entities = quote.entities.filter { entity in
             switch entity.type {
             case .CustomEmoji: return !spoilers.contains { $0.overlaps(entity.range) }
-            case .BlockQuote, .Pre: return false
+            case .BlockQuote, .Pre, .FormattedDate: return false
             default: return true
             }
         }

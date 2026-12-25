@@ -32,7 +32,8 @@ func listPreview(_ media: Media?, innerSubject: EngineMessageReplyInnerSubject?)
 }
 
 func pullTextComponents(from message: Message, mediaViewType: MessageTextMediaViewType = .emoji, messagesCount: Int = 1, notifications: Bool = false, innerSubject: EngineMessageReplyInnerSubject? = nil, showsSpoilers: Bool = false) -> (text: String, justSpoiled: String) {
-    var messageText = message.text
+    let shown = message.shownText
+    var messageText = shown.text
     if messageText.isEmpty {
         if message.textEntities?.entities.isEmpty == false {
             return (text: "", justSpoiled: "")
@@ -42,17 +43,8 @@ func pullTextComponents(from message: Message, mediaViewType: MessageTextMediaVi
         }
     }
 
-    for attr in message.attributes where !showsSpoilers {
-        if let attr = attr as? TextEntitiesMessageAttribute {
-            for entity in attr.entities {
-                switch entity.type {
-                case .Spoiler:
-                    messageText = messageText.spoiler(NSMakeRange(entity.range.lowerBound, entity.range.upperBound - entity.range.lowerBound))
-                default:
-                    break
-                }
-            }
-        }
+    for entity in shown.entities where !showsSpoilers && entity.type == .Spoiler {
+        messageText = messageText.spoiler(NSRange(entity.range))
     }
     
     

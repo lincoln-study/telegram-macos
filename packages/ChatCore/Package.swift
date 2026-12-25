@@ -10,7 +10,7 @@ let albumTargets: [Target] = [
 ]
 
 let messageRules: [Target.Dependency] = [
-    "SharedCore", "TelegramContext", "TelegramLinks",
+    "SharedCore", "TelegramContext", "TelegramLinks", .product(name: "MessageTypes", package: "ChatModeTypes"),
     .product(name: "LoomCore", package: "Loom"), .product(name: "TextDetection", package: "LoomTelegramAPI"),
 ]
 
@@ -45,7 +45,7 @@ package = Package(
     ],
     targets: albumTargets + [
         .target(name: "HistoryPointer", dependencies: ["PlatformServices"]), .testTarget(name: "HistoryPointerTests", dependencies: ["HistoryPointer", "PlatformServices"]),
-        .target(name: "ChatMessageRules", dependencies: messageRules), .testTarget(name: "ChatMessageRulesTests", dependencies: ["ChatMessageRules", "SharedCore", .product(name: "LoomCore", package: "Loom")]),
+        .target(name: "ChatMessageRules", dependencies: messageRules), .testTarget(name: "ChatMessageRulesTests", dependencies: ["ChatMessageRules", "SharedCore", .product(name: "MessageTypes", package: "ChatModeTypes"), .product(name: "LoomCore", package: "Loom")]),
         .target(name: "ChatCore", dependencies: [
             "AlbumGeometry", "ChatMessageRules",
             "HistoryPointer", "SharedCore", "AppAnalytics", "TelegramMedia", "OnDeviceSpeech", "ChatHistoryModel", "ChatHistoryPosition", "ChatModeTypes",

@@ -1,3 +1,4 @@
+import ChatModeTypes
 import Foundation
 import Postbox
 import SwiftSignalKit
@@ -31,10 +32,10 @@ final class NewsReaderPreparerTests: XCTestCase {
 
     private static let channel = TelegramChannel(id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(7)), accessHash: nil, title: "Channel", username: nil, photo: [], creationDate: 0, version: 0, participationStatus: .member, info: .broadcast(.init(flags: [])), flags: [], restrictionInfo: nil, adminRights: nil, bannedRights: nil, defaultBannedRights: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, emojiStatus: nil, approximateBoostLevel: nil, subscriptionUntilDate: nil, verificationIconFileId: nil, sendPaidMessageStars: nil, linkedMonoforumId: nil)
 
-    private static func post(_ id: Int32) -> NewsPost {
+    private static func post(_ id: Int32, text: String? = nil, _ entities: [MessageTextEntity] = []) -> NewsPost {
         let peer = channel
         let messageId = MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: id)
-        let message = Message(stableId: UInt32(id), stableVersion: 0, id: messageId, globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1_700_000_000 - id, flags: [.Incoming], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: peer, text: "Post \(id)", attributes: [], media: [], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+        let message = Message(stableId: UInt32(id), stableVersion: 0, id: messageId, globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1_700_000_000 - id, flags: [.Incoming], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: peer, text: text ?? "Post \(id)", attributes: entities.isEmpty ? [] : [TextEntitiesMessageAttribute(entities: entities)], media: [], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
         var post = NewsPost(identity: "post\(id)", position: EngineFeedPosition(date: 1_700_000_000 - id, peerId: peer.id, id: id), messageId: messageId, message: message, mediaMessage: nil, media: nil, peer: peer)
         post.displayMode = .expanded
         post.locksDisplayMode = true
@@ -53,6 +54,15 @@ final class NewsReaderPreparerTests: XCTestCase {
     }
 
     private static let size = CGSize(width: 500, height: 0)
+
+    func testACompactPostShowsADateInTheTimeOfTheReader() {
+        let format = MessageTextEntityType.DateTimeFormat.full(timeFormat: .short, dateFormat: nil, dayOfWeek: false)
+        let time = formatDateTimeEntity(format: format, date: 1_700_000_000)
+        let entities: [MessageTextEntity] = [.init(range: 8 ..< 12, type: .FormattedDate(format: format, date: 1_700_000_000)), .init(range: 14 ..< 17, type: .Strikethrough)]
+        let compact = newsPostText(Self.post(1, text: "Live at noon, Ada", entities))
+        XCTAssertEqual(compact.text, "Live at \(time), Ada")
+        XCTAssertEqual(compact.entities.last?.range, 10 + time.utf16.count ..< 13 + time.utf16.count)
+    }
 
     func testAPostLeavesOutThePicturesThatTheChatCovers() throws {
         let peer = Self.channel

@@ -130,6 +130,33 @@ final class ChatHistoryMediaModeTests: XCTestCase {
         }
     }
 
+    private func shortTexts(of message: Message, pinned: Message, context: any AccountContextProtocol) -> [String] {
+        let reply = ReplyModel(message: nil, replyMessageId: message.id, context: context, replyMessage: message)
+        let found = InputContextLoomRecordCache().rows([.message(message)], kind: "inline", context: context, appearance: Appearance(language: appCurrentLanguage, presentation: theme), width: 400)
+        var detail = ""
+        if case let .record(row)? = found.value.asList?.first { detail = row["detail"]?.asString ?? "" }
+        return [chatListPreviewText(context: context, for: message).text, reply.messageSpans?.string ?? "", detail, chatListPreviewText(context: context, for: pinned).text]
+    }
+
+    func testADateShowsTheTimeOfTheReaderWhereverTheMessageIsQuoted() throws {
+        applyMacEnglishStrings()
+        try cardContext { context, peer, _ in
+            let format = MessageTextEntityType.DateTimeFormat.full(timeFormat: .short, dateFormat: nil, dayOfWeek: false)
+            let time = formatDateTimeEntity(format: format, date: 1_700_000_000)
+            let entities: [MessageTextEntity] = [.init(range: 0 ..< 4, type: .FormattedDate(format: format, date: 1_700_000_000)), .init(range: 5 ..< 10, type: .Bold)]
+            let call = cardMessage(chat: peer, media: []).withUpdatedText("Noon works").withUpdatedAttributes([TextEntitiesMessageAttribute(entities: entities)]).withUpdatedAuthor(peer)
+            let pinned = cardMessage(id: 2, chat: peer, media: [TelegramMediaAction(action: .pinnedMessageUpdated)], replyTo: call)
+            let texts = shortTexts(of: call, pinned: pinned, context: context)
+            XCTAssertEqual(Array(texts.dropLast()), Array(repeating: "\(time) works", count: 3))
+            XCTAssertTrue(texts[3].contains("pinned \"\(time)"), texts[3])
+            XCTAssertEqual(ChatSelectionCopyLoom.transcript([call], timeDifference: 0, threadId: nil)?.hasSuffix("\n\(time) works"), true)
+            let quote = EngineMessageReplyQuote(text: call.text, offset: 0, entities: entities, media: nil)
+            let quoted = ReplyModel(message: nil, replyMessageId: call.id, context: context, replyMessage: call, quote: quote).messageSpans
+            XCTAssertEqual(quoted?.string, "\(time) works")
+            XCTAssertEqual(quoted?.marks.map(\.range), [NSRange(location: time.utf16.count + 1, length: 5)])
+        }
+    }
+
     func testABlockedMessageShowsItsReasonWhereverItIsQuoted() throws {
         applyMacEnglishStrings()
         try cardContext { context, peer, _ in
@@ -141,10 +168,7 @@ final class ChatHistoryMediaModeTests: XCTestCase {
             func quoted() -> [String] {
                 let reply = ReplyModel(message: nil, replyMessageId: blocked.id, context: context, replyMessage: blocked)
                 XCTAssertEqual(reply.updatedMedia == nil, context.contentSettings == .default)
-                let found = InputContextLoomRecordCache().rows([.message(blocked)], kind: "inline", context: context, appearance: Appearance(language: appCurrentLanguage, presentation: theme), width: 400)
-                var detail = ""
-                if case let .record(row)? = found.value.asList?.first { detail = row["detail"]?.asString ?? "" }
-                return [chatListPreviewText(context: context, for: blocked).text, reply.messageSpans?.string ?? "", detail, chatListPreviewText(context: context, for: pinned).text]
+                return shortTexts(of: blocked, pinned: pinned, context: context)
             }
             let texts = quoted()
             XCTAssertEqual(Array(texts.dropLast()), [reason, reason, reason])
