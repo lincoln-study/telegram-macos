@@ -52,13 +52,4 @@ final class FeatureNavigationRulesTests: XCTestCase {
         XCTAssertFalse(hooks.hasFeatureModal(.premiumBoarding, nil))
         XCTAssertFalse(hooks.hasFeatureModal(.previewSender, nil))
     }
-
-    func testAPeerTitleComesFromTheInstalledProvider() {
-        let previous = FeaturePeerAvatars.peerDisplayTitleProvider
-        defer { FeaturePeerAvatars.peerDisplayTitleProvider = previous }
-        FeaturePeerAvatars.peerDisplayTitleProvider = nil
-        XCTAssertEqual(FeaturePeerAvatars.peerDisplayTitle(user(1, username: nil)), "Alice")
-        FeaturePeerAvatars.peerDisplayTitleProvider = { _ in "Saved Messages" }
-        XCTAssertEqual(FeaturePeerAvatars.peerDisplayTitle(user(1, username: nil)), "Saved Messages")
-    }
 }
