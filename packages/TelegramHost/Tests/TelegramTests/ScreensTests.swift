@@ -69,6 +69,11 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(page.contains { $0.filter(\.isNumber) == "9990000000" }, "\(page)")
     }
 
+    func testTabSelectsTheCountryCodeSoThatATypedOneReplacesIt() throws {
+        let page = try page("--tap", "cancel", "--wait", "1", "--commit", "+4915112345", "--wait", "1", "--key", "tab", "--wait", "1", "--commit", "+380", "--wait", "1", shows: "🇺🇦 Ukraine")
+        XCTAssertTrue(page.contains("+380"), "\(page)")
+    }
+
     func testGeneralSettingsShowTheEnglishStringsAndEscapeKeepsThePage() throws {
         let page = try texts(shown("--open", "settings.general")), kept = try texts(shown("--open", "settings.general", "--key", "escape", "--wait", "2"))
         XCTAssertTrue(page.isSuperset(of: ["Power Saving Mode", "Check Spelling While Typing"]) && kept.isSuperset(of: page), "\(page) \(kept)")
