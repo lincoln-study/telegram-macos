@@ -12,11 +12,12 @@ extension ChatHistoryMediaModeTests {
             func file(_ id: Int64) -> TelegramMediaFile { localTestFile(id, mime: "image/webp", attributes: []) }
             var sent: [String] = [], created: [Int64] = []
             chat.sendAppFile = { file, silent, _, scheduled, _, _, _ in sent.append("\(file.fileId.id) \(silent) \(scheduled)") }
-            picker.sendFile(file(1), silent: true, scheduled: true, analyticsContext: origin)
+            picker.sendFile(file(1), silent: true, scheduled: false, analyticsContext: origin)
+            picker.sendFile(file(4), silent: false, scheduled: true, analyticsContext: origin)
             picker.sendCreatedSticker(file(2), analyticsContext: origin, request: nil)
             chat.sendCreatedStickerWithAnalytics = { file, _, _ in created.append(file.fileId.id) }
             picker.sendCreatedSticker(file(3), analyticsContext: origin, request: nil)
-            XCTAssertEqual(sent, ["1 true true", "2 false false"])
+            XCTAssertEqual(sent, ["1 true false", "4 false true", "2 false false"])
             XCTAssertEqual(created, [3])
             picker.appendTextObserved(Updated_ChatTextInputState(string: "hello", attributes: []), selectedRange: nil, analyticsContext: origin)
             XCTAssertEqual(chat.presentation.effectiveInput.inputText, "hello")
