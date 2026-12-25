@@ -152,7 +152,7 @@ on deleteGroup(group) {
     }
 }
 on newCall() { if data.ready { calls.newConference() } }
-on boxMenu() { ui.menu("boxMenuAction", [["title": l10n("CallSettings.Title"), "id": "settings", "icon": "menu_settings"]]) }
+on boxMenu() { ui.menu("boxMenuAction", [["title": l10n("CallSettings.Title"), "id": "settings", "icon": "menu_gear"]]) }
 on boxMenuAction(id) { if id == "settings" { ui.open("calls.settings") } }
 on willDisappear() { pending = ""; time.cancelAwaits() }
 on callFailed(code) {
