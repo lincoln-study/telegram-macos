@@ -24,7 +24,7 @@ struct PortableDocumentPicture: DocumentPicture {
     }
 
     private init?(_ data: Data, density: CGFloat? = nil) {
-        guard DocumentSVGPreflight.isAcceptable(data, allowsDoctype: true), let picture = SvgColorPicture(data, fonts: PortableFonts.fonts, reader: Self.embedded) else { return nil }
+        guard SvgPreflight.isAcceptable(data, allowsDoctype: true), let picture = SvgColorPicture(data, fonts: PortableFonts.fonts, reader: Self.embedded) else { return nil }
         self.init(content: .drawing(picture), size: picture.size, density: density ?? 1, usualScale: density == nil ? 2 : 1)
     }
 
@@ -71,7 +71,7 @@ struct PortableDocumentPicture: DocumentPicture {
     }
 
     private static func prepared(_ input: DocumentFaviconInput) -> Self? {
-        guard DocumentSVGPreflight.isAcceptable(input.data), let prepared = prepareSvgImage(input.data) else { return nil }
+        guard SvgPreflight.isAcceptable(input.data), let prepared = prepareSvgImage(input.data) else { return nil }
         return createPreparedSvgImage(prepared, input.size, nil, input.scale).map { Self(content: .image($0), size: input.size, density: input.scale, usualScale: 1) }
     }
 

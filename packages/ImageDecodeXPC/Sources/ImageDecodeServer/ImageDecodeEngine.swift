@@ -339,7 +339,7 @@ public enum ImageDecodeEngine {
     }
 
     static func validSVGText(_ data: Data) -> Bool {
-        ImageDecodeSVGText.isValid(data)
+        SvgPreflight.isAcceptable(data)
     }
 
     static func validPreparedSVG(_ data: Data) -> Bool {
