@@ -1,4 +1,5 @@
 meta titleState = "heading"
+meta navigationTitleState = "heading"
 meta done = "Navigation.Edit"
 meta doneState = "bar"
 meta ready = "data"
