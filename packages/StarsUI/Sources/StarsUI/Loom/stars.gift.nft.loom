@@ -194,7 +194,7 @@ func gramsText(value) = l10n(formatUnits(value, 9, 9, 0) == "1" ? "TonAmountForm
 
 func buyPriceText(price) = price == nil ? nil
     : price.currency == "grams" ? gramsText(price.value)
-    : price.currency == "ton" ? amounts.ton(price.value, 2) + " TON"
+    : price.currency == "ton" ? amounts.ton(price.value, 9) + " TON"
     : amounts.starsLabel(price.value)
 
 let saleMarker = "🤡"

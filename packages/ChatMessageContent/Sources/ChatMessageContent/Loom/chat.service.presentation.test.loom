@@ -297,6 +297,8 @@ test "currency gift cards preserve TON and fiat amounts and the service account 
 test "giveaway notices preserve amount position and separate winners from undistributed codes" {
     handle("giveawayStarted", args: [["author": "Echo", "stars": 15]])
     expect(state("output") == "Echo just started a giveaway of 15 Telegram Stars for its followers.")
+    handle("giveawayStarted", args: [["author": "Echo", "stars": 12500]])
+    expect(contains(state("output"), formatNumber(12500)))
     handle("giveawayStarted", args: [["author": "Echo"]])
     expect(contains(state("output"), "giveaway of Telegram Premium subscriptions"))
     handle("giveawayResults", args: [["stars": true, "winners": 3, "unclaimed": 2]])

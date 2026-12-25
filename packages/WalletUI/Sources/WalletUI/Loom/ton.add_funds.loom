@@ -22,5 +22,5 @@ on primary() {
 
 InfoSheet(blocks: [
     ["kind": "sticker", "source": "lottie:diamond", "size": 120, "gap": 10],
-    ["kind": "heading", "id": "funding-header", "title": l10n("Fragment.Ton.AddFunds.Header.Amount", amounts.ton(tonAmount, 2)), "text": l10n("Fragment.Ton.AddFunds.Header.Info"), "split": "\n\n", "size": 18, "color": "text", "top": 10, "bottom": 10]
+    ["kind": "heading", "id": "funding-header", "title": l10n("Fragment.Ton.AddFunds.Header.Amount", amounts.ton(tonAmount, 9)), "text": l10n("Fragment.Ton.AddFunds.Header.Info"), "split": "\n\n", "size": 18, "color": "text", "top": 10, "bottom": 10]
 ])

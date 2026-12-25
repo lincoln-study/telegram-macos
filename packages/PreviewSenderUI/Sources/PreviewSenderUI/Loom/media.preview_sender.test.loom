@@ -430,11 +430,11 @@ test "the caption limit follows the Premium status" {
 }
 
 test "a paid send asks for confirmation with text the document writes" {
-    set(session: ["ready": true, "mode": "media", "totalCount": 2, "rows": [], "peerTitle": "Group"])
+    set(session: ["ready": true, "mode": "media", "totalCount": 2, "rows": [], "peerTitle": "Group", "paidMessageStarsPerItem": 25])
     handle("sendResult", args: ["confirmPayment", ["messages": 2, "stars": 50]])
     expectCall("app.confirmSendPayment", args: [
         "Confirm Payment",
-        "**Group** charges **50 Stars** per incoming message. Would you like to pay **50 Stars** to send **2 medias**?",
+        "**Group** charges **25 Stars** per incoming message. Would you like to pay **50 Stars** to send **2 medias**?",
         "Pay for 2 Medias",
         "Don't ask again"
     ])

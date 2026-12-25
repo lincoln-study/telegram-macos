@@ -169,6 +169,13 @@ test "An offer fills the field with plain digits and writes the button as the re
     expect(state("button").title == "Offer " + formatNumber(12345.67) + " TON")
 }
 
+test "Half a Star stands in the balance and on the button" {
+    set(opening: ["currency": "XTR", "amount": 10, "nanos": 500000000], channel: ["title": "Channel"], starFunds: ["ready": true, "balance": 10, "nanos": 500000000], tonFunds: ["ready": true, "balance": 0])
+    handle("appear")
+    expect(state("amountText") == "10.50" && state("button").title == "Offer " + formatUnits(1050, 2, 2, 2) + " Stars")
+    expect(contains(element("balance").text, formatUnits(1050, 2, 2, 2)))
+}
+
 test "the publication date uses the precise month pattern without a year" {
     expect(dateLabel(1768478400) == "Jan 15 at " + shortTime(dateParts(1768478400).hour, dateParts(1768478400).minute))
     expect(dateLabel(1797249600) == "Dec 14 at " + shortTime(dateParts(1797249600).hour, dateParts(1797249600).minute))

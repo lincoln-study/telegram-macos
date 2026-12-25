@@ -1,7 +1,7 @@
 import amounts from "telegram:amounts"
 import format
 
-func amountText(price) = price.currency == "ton" ? amounts.ton(price.value, 2) + " TON"
+func amountText(price) = price.currency == "ton" ? amounts.ton(price.value, 9) + " TON"
     : amounts.starsLabel(price.value)
 
 func notice(paid) = paid == nil ? nil

@@ -67,11 +67,11 @@ func mediaTitle(photos, videos) =
     photos > 0 && videos > 0 ? l10n("Stars.Transfer.MediaAnd", "**" + l10n("Stars.Transfer.Photos_other", photos) + "**", "**" + l10n("Stars.Transfer.Videos_other", videos) + "**") :
     photos > 0 ? "**" + (photos == 1 ? l10n("Stars.Transfer.SinglePhoto") : l10n("Stars.Transfer.Photos_other", photos)) + "**" :
     videos > 0 ? "**" + (videos == 1 ? l10n("Stars.Transfer.SingleVideo") : l10n("Stars.Transfer.Videos_other", videos)) + "**" : ""
-func price(p) = l10n("Star.Purchase.Text.In_other", p.count)
+func price(p) = l10n("Star.Purchase.Text.In_other", amounts.stars(p.count, 0))
 func titleFor(p) = p.kind == "subscription" ? l10n("Stars.Purchase.Subscribe") : p.kind == "botSubscription" ? p.item : l10n("Star.Purchase.Confirm")
 func descriptionFor(p, merchant) =
-    p.kind == "subscription" ? l10n("Stars.Purchase.Subscribe.Info_other", merchant, p.count) :
-    p.kind == "botSubscription" ? l10n("Stars.Purchase.BotSubscribe.Info_other", p.item, merchant, p.count) :
+    p.kind == "subscription" ? l10n("Stars.Purchase.Subscribe.Info_other", merchant, amounts.stars(p.count, 0)) :
+    p.kind == "botSubscription" ? l10n("Stars.Purchase.BotSubscribe.Info_other", p.item, merchant, amounts.stars(p.count, 0)) :
     p.kind == "paidMedia" ? l10n("Star.Purchase.PaidMedia.Text", mediaTitle(p.photos, p.videos), merchant, price(p)) :
     l10n("Star.Purchase.Text", p.item, merchant, price(p))
 func mediaSuccess(countText) = l10n("Star.Purchase.PaidMedia.Success", countText, countText, countText)
@@ -83,7 +83,7 @@ func successFor(p) =
 func payTitle(p, icon) =
     p.kind == "subscription" ? l10n("Stars.Purchase.Subscribe.Action") :
     p.kind == "botSubscription" ? l10n("Stars.Purchase.BotSubscribe.Accept.Month", icon + "  " + format.number(p.count)) :
-    l10n("Star.Purchase.Pay", icon + "  " + str(p.count))
+    l10n("Star.Purchase.Pay", icon + "  " + amounts.stars(p.count, 0))
 
 on change(name) {
     if name == "checkout" {

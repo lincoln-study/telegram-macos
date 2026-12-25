@@ -52,7 +52,8 @@ func checksBalance() = mode != "suggest"
 func insufficient() = checksBalance() && (amount() > balance() || (!isTon() && amount() == balance() && starsNanos > (starFunds.nanos ?? 0)))
 func starsLabel(whole, nanos, withUnit) = whole == nil || nanos == nil || nanos < -2147483648 || nanos > 2147483647
     ? nil
-    : (withUnit ? amounts.starsLabel(whole) : amounts.plain(amounts.stars(whole, nanos)))
+    : !withUnit ? amounts.plain(amounts.stars(whole, nanos))
+    : nanos == 0 ? amounts.starsLabel(whole) : l10n("Star.List.Item.Count_other", amounts.stars(whole, nanos))
 func usdEstimate(value) {
     let decimal = value == 0 ? fixed(value, 0) : format.double(value)
     let point = indexOf(decimal, ".")
@@ -173,7 +174,7 @@ FillScreen(bottom: 0) {
                     VStack(spacing: 0, alignment: .leading) {
                         Label(text: trim(l10n("Star.Purchase.Balance", "")), role: .text).offset(x: 0, y: 2)
                         ZStack(alignment: .leading) {
-                            EmojiAmountText(amount: isTon() ? amounts.ton(balance(), 2) : amounts.stars(balance(), 0))
+                            EmojiAmountText(amount: isTon() ? amounts.ton(balance(), 2) : amounts.stars(balance(), starFunds.nanos ?? 0)).id("balance")
                             CurrencyLogo(ton: isTon(), shift: 1)
                         }.pixelCenter()
                     }

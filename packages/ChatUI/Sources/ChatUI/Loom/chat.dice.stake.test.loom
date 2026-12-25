@@ -147,6 +147,21 @@ test "The last stake fills the field with plain digits in every region" {
     expect(tonLabel(12345670000000) == formatNumber(12345.67))
 }
 
+test "The last stake and the limits fill the field to the last nanoton" {
+    set(game: ["parameters": [], "previousStake": 1005000000], funds: ["available": true, "balance": 0])
+    handle("change", args: ["game"])
+    expect(state("stake") == "1.005" && amount() == 1005000000)
+    set(configuredMin: 1005000000, configuredMax: 5000000001)
+    handle("input", args: ["stake", "1"])
+    expect(state("stake") == "1.005" && amount() == minStake())
+    expectCall("ui.toast", args: ["Minimum stake is " + formatUnits(1005, 3) + " TON"], count: 1)
+    handle("input", args: ["stake", "6"])
+    expect(state("stake") == "5.000000001" && amount() == maxStake())
+    set(presets: [1005000000])
+    handle("preset", args: [presetLabels()[0]])
+    expect(amount() == 1005000000)
+}
+
 test "TON labels match the trimmed two digit currency format" {
     expect(tonLabel(nil) == "")
     expect(tonLabel(0) == "0")

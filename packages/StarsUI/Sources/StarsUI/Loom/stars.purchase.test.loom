@@ -8,6 +8,13 @@ test "shows a fractional balance" {
     expect(endsWith(element("balance").text, "500.12"))
 }
 
+test "the price of a purchase is written as the region writes numbers" {
+    expect(contains(payTitle(["kind": "bot", "count": 12500], ""), formatNumber(12500)))
+    expect(contains(price(["count": 12500]), formatNumber(12500)))
+    expect(contains(descriptionFor(["kind": "subscription", "count": 12500], "Ada"), formatNumber(12500)))
+    expect(contains(descriptionFor(["kind": "botSubscription", "count": 12500, "item": "News"], "Ada"), formatNumber(12500)))
+}
+
 test "a paid invoice keeps the spinner while the sheet closes" {
     scenario("done")
     expectCall("payments.payStars", count: 1)

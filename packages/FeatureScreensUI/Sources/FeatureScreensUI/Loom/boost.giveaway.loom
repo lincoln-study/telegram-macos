@@ -48,7 +48,7 @@ func defaultWinner(option) = find(option.winners, w => w.default) ?? first(optio
 func starWinner() = find(starOption().winners, w => w.users == selectedWinners)
 func givesStars() = mode == "stars" || (mode == "prepaid" && setup.prepaid.kind == "stars")
 func starsPrizeText() = l10n("BoostGift.AdditionalPrizesInfoStarsOn",
-    l10n("Chat.Giveaway.Message.Stars_other", mode == "prepaid" ? setup.prepaid.stars : (starOption().stars ?? 0)),
+    l10n("Chat.Giveaway.Message.Stars_other", amounts.stars(mode == "prepaid" ? setup.prepaid.stars : (starOption().stars ?? 0), 0)),
     trim(prize) == "" ? "" : l10n("BoostGift.AdditionalPrizesInfoStarsAndOther", prizeCount() ?? 0, prize))
 func premiumSizes() = [1, 3, 5, 7, 10, 25, 50]
 func prizeCount() = mode == "specific" ? count(recipients) : (mode == "stars" ? starWinner().users : quantity)
@@ -225,11 +225,8 @@ component HeaderWithCount(title, detail) {
 component StarPackage(option, separator) {
     let chosen = option.id == selectedStars
     let perUser = chosen ? starWinner().perUser : (defaultWinner(option).perUser ?? option.stars)
-    let detail = l10n("Giveaway.Star.AmountPer_other", perUser)
-    let title = amounts.starsLabel(option.stars)
-    let raw = str(option.stars)
-    let offset = findIndex(range(count(title)), i => substring(title, i, i + count(raw)) == raw)
-    let label = offset < 0 ? title : substring(title, 0, offset) + format.number(option.stars) + substring(title, offset + count(raw))
+    let detail = l10n("Giveaway.Star.AmountPer_other", amounts.stars(perUser, 0))
+    let label = amounts.starsLabel(option.stars)
     let price = format.currency(option.amount, option.currency)
     let starCount = min(5, option.stars + 1)
     ZStack {
@@ -305,7 +302,7 @@ Screen {
                     } else {
                         BoostGiveawayPrepaidIcon(prepaid: prepaid)
                     }
-                    RowTitleDesc(title: isStars ? l10n("Giveaway.Stars.Prepaid.Title", prepaid.stars) : l10n("Giveaway.Type.Prepaid.Title", prepaid.quantity),
+                    RowTitleDesc(title: isStars ? l10n("Giveaway.Stars.Prepaid.Title", amounts.stars(prepaid.stars, 0)) : l10n("Giveaway.Type.Prepaid.Title", prepaid.quantity),
                         desc: isStars ? l10n("Giveaway.Stars.Prepaid.Desc_other", prepaid.quantity) : l10n("Giveaway.Type.Prepaid.Desc", prepaid.months), descColor: "secondary")
                     Spacer()
                     PrepaidGiveawayBadge(count: isStars ? prepaid.boosts : prepaid.quantity)

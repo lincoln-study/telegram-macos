@@ -31,9 +31,10 @@ func loaded() = game != nil && funds != nil
 func balance() = loaded() && funds.available ? funds.balance : nil
 func minStake() = loaded() && configuredMin != nil ? truncated(configuredMin) : nil
 func maxStake() = loaded() && configuredMax != nil ? truncated(configuredMax) : nil
-func minLabel() = tonLabel(minStake())
-func maxLabel() = tonLabel(maxStake())
-func presetLabels() = loaded() ? map(presets ?? [100000000, 1000000000, 2000000000, 5000000000, 10000000000, 20000000000], x => tonLabel(truncated(x))) : []
+func stakeLabel(nanotons) = nanotons == nil ? "" : amounts.ton(nanotons, 9)
+func minLabel() = stakeLabel(minStake())
+func maxLabel() = stakeLabel(maxStake())
+func presetLabels() = loaded() ? map(presets ?? [100000000, 1000000000, 2000000000, 5000000000, 10000000000, 20000000000], x => stakeLabel(truncated(x))) : []
 
 func truncated(value) = value < 0 ? ceil(value) : floor(value)
 func parseStake(input) {
@@ -84,7 +85,7 @@ on facesLoaded() { if faces > 1 { sticker = nextSticker(floor(clock / 6), sticke
 
 on change(name) {
     if name == "game" && game.previousStake != nil {
-        stake = amounts.plain(tonLabel(game.previousStake))
+        stake = amounts.plain(stakeLabel(game.previousStake))
     }
     if name == "clock" && faces > 1 {
         sticker = nextSticker(floor(clock / 6), sticker)

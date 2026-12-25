@@ -314,7 +314,7 @@ SettingsPage(ready: data.ready, sections: [
                 }
             }
         } else if s.id == "price" {
-            Card { PreciseSliderRow(value: (price - 1) / (data.maxStars - 1), id: "price", markers: ["1", str(data.maxStars)], showValue: amounts.starsLabel(price)).id("price") }
+            Card { PreciseSliderRow(value: (price - 1) / (data.maxStars - 1), id: "price", markers: ["1", amounts.stars(data.maxStars, 0)], showValue: amounts.starsLabel(price)).id("price") }
             Footer(text: l10n("ChannelPermission.PaidMessages.Setup.Info", commissionText(), paidMessageUsd(price))).id("priceInfo")
         } else {
             Card {

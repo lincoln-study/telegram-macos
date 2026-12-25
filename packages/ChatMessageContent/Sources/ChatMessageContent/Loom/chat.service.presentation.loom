@@ -367,7 +367,7 @@ on currencyGift(f) {
 
 on giveawayStarted(f) {
     output = f.stars == nil ? l10n("Chat.Service.GiveawayStarted", f.author)
-        : l10n("Chat.Service.GiveawayStarted.Stars_other", f.author, f.stars)
+        : l10n("Chat.Service.GiveawayStarted.Stars_other", f.author, amounts.stars(f.stars, 0))
 }
 
 func mixedGiveawayResults(f) {

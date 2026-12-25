@@ -206,7 +206,7 @@ component MessageOptions() {
                     LineSlider(id: "price", value: chargePosition(price, extra), min: 0, max: max(1, chargePosition(maximum, extra)), step: 1)
                         .frame(height: 15).fillWidth().margin(leading: 24, top: 6, trailing: 24, bottom: 12).id("price").accessibility(l10n("MessagesPrivacy.ChargeforMessages.Select.Header"), value: amounts.starsLabel(price))
                 } else {
-                    PreciseSliderRow(value: sliderPosition(price, anchors(maximum), maximum), id: "price", markers: ["1", str(maximum)], showValue: amounts.starsLabel(price), valueDetail: "~$" + approximateUsd(price * 0.013), editable: true, label: l10n("MessagesPrivacy.ChargeforMessages.Select.Header"))
+                    PreciseSliderRow(value: sliderPosition(price, anchors(maximum), maximum), id: "price", markers: ["1", amounts.stars(maximum, 0)], showValue: amounts.starsLabel(price), valueDetail: "~$" + approximateUsd(price * 0.013), editable: true, label: l10n("MessagesPrivacy.ChargeforMessages.Select.Header"))
                 }
             } else {
                 if groupedCharges {

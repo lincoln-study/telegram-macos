@@ -87,6 +87,12 @@ test "a waiting bought gifts link ignores taps and sweeps once the 0.1 s tick pa
     expectCall("gifts.acquired", count: 0)
 }
 
+test "the smallest bid and the balance are written as the region writes numbers" {
+    set(data: ["round": 1, "rounds": 4, "dropSize": 3, "minimum": 12500, "balance": 67890, "myBid": 0, "accountPeer": "7", "top": [], "mine": nil])
+    expect(contains(element("").text, formatNumber(12500)))
+    expect(contains(element("").text, formatNumber(67890)))
+}
+
 test "the bid badge centres the star and label in at least 100 points" {
     expect(badgeLayout("50").width == 100)
     expect(badgeLayout("50").inset == 18)
