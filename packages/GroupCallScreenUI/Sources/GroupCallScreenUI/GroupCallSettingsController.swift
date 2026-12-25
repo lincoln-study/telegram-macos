@@ -76,7 +76,7 @@ public final class GroupCallSettingsInput: LoomScreenLibrary {
         guard let args = value.asList else { return }
         switch args.first?.asString {
         case "checkPermission": permission.set(KeyboardGlobalHandler.hasPermission())
-        case "openPermissions": openSystemSettings(.inputMonitoring)
+        case "openPermissions": Platform.current.workspace.openSettings(.inputMonitoring)
         case "stopShortcut": recorder = nil
         case "recordShortcut":
             let handler = KeyboardGlobalHandler(mode: .global)

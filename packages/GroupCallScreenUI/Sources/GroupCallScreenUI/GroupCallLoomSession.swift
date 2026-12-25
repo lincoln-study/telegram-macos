@@ -202,7 +202,7 @@ public final class GroupCallLoomSession: GroupCallRoom, LoomScreenLibrary {
         case "shareLink":
             if args.count == 2, let link = args[0].asString { self.shareLink(link, peerIds: Set((args[1].asList ?? []).compactMap { self.peer([$0]) })) }
         case "openMicrophoneSettings":
-            openSystemSettings(.microphone)
+            Platform.current.workspace.openSettings(.microphone)
         case "composerOpened": composerOpened()
         case "composerClosed": composerClosed()
         case "openReactionPicker": openReactionPicker()

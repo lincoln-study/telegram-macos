@@ -156,8 +156,7 @@ public enum LoomInterfaceActions {
             screen.leave()
         }
         libraries.implementAction("app.openSystemSettings") { args, _ in
-            let panes: [String: SystemSettingsCategory] = ["notifications": .notifications, "microphone": .microphone, "camera": .camera, "speechRecognition": .speechRecognition, "sharing": .sharing, "accessibility": .accessibility, "storage": .storage]
-            if let pane = args.first.flatMap({ panes[$0.text] }) { openSystemSettings(pane) }
+            if let page = args.first.flatMap({ PlatformSettingsPage(rawValue: $0.text) }) { Platform.current.workspace.openSettings(page) }
         }
         libraries.implementAction("ui.dragPoint") { args, call in
             guard args.count == 2, let view = call.origin as? LoomView, let target = view.element(id: args[0].text), let event = Platform.current.input.currentEvent, event.kind == .mouseDragged, event.hostWindow === view.window else { return }

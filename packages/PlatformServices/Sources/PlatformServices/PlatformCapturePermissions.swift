@@ -13,6 +13,12 @@ public protocol PlatformCapturePermissions: AnyObject {
     func request(_ device: PlatformCaptureDevice, completion: @escaping (_ granted: Bool) -> Void)
 }
 
+public extension PlatformCapturePermissions {
+    func settingsPage(refused devices: [PlatformCaptureDevice]) -> PlatformSettingsPage {
+        devices.first { status(of: $0) != .granted } == .video ? .camera : .microphone
+    }
+}
+
 public final class HeadlessCapturePermissions: PlatformCapturePermissions {
     public var statuses: [PlatformCaptureDevice: PlatformPermissionStatus]
 

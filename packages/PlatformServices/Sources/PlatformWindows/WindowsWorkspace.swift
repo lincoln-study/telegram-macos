@@ -39,9 +39,14 @@ public final class WindowsWorkspace: DesktopWorkspace {
     public override func openLocalFile(_ url: URL) -> Bool { WindowsFilePath.windowsPath(from: url).map(shell.openFile) ?? false }
     public override func openURI(_ uri: String) -> Bool { shell.openURI(uri) }
 
+    private static let settings: [PlatformSettingsPage: String] = [
+        .notifications: "notifications", .microphone: "privacy-microphone", .camera: "privacy-webcam",
+        .speechRecognition: "privacy-speech", .storage: "storagesense",
+    ]
+
     @discardableResult
-    public override func openCapturePrivacySettings(for device: PlatformCaptureDevice) -> Bool {
-        shell.openURI(device == .audio ? "ms-settings:privacy-microphone" : "ms-settings:privacy-webcam")
+    public override func openSettings(_ page: PlatformSettingsPage) -> Bool {
+        Self.settings[page].map { shell.openURI("ms-settings:" + $0) } ?? false
     }
 
     public override func openWithBrowser(_ urls: [URL], application: URL) {

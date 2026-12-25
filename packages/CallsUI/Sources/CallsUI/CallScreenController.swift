@@ -40,7 +40,7 @@ private func presentCallScreen(_ session: PCallSession, source: WindowSource?) {
         setCamera: { [weak session] on in
             if on { session?.requestVideo() } else { session?.disableVideo() }
         },
-        openCameraSettings: { openSystemSettings(.camera) },
+        openCameraSettings: { Platform.current.workspace.openSettings(.camera) },
         toggleScreencast: { [weak session] in _ = session?.toggleScreenCapture() },
         endcall: { [weak session] state in
             if case .ringing = state.state { Analytics.shared.send(AnalyticsEvents.callDecline()) }
