@@ -43,6 +43,8 @@ final class DocumentReplayTests: DrawnEditorTestCase {
         return PlatformColor(red: level, green: level, blue: level, alpha: alpha)
     }
 
+    private func systemBlue(_ dark: Bool) -> PlatformColor { Platform.current.application.systemColor(.blue, appearance: dark ? .dark : .light) }
+
     private func bothThemes(_ body: (Bool) throws -> Void) rethrows { for dark in [false, true] { try body(dark) } }
 
     private func assertCaretAgrees(_ canvas: DocumentCanvasSession, line: UInt = #line) {
@@ -125,7 +127,7 @@ final class DocumentReplayTests: DrawnEditorTestCase {
             let bounds = canvas.accessibilityRect(for: canvas.accessibilityTextMap.flatRange(forGlobal: canvas.selFrom, canvas.selTo))
             XCTAssertEqual(bounds, rects.dropFirst().reduce(rects[0]) { $0.union($1) })
             let quoteFrame = canvas.boxes[1].frame
-            XCTAssertTrue(picture.shows(canvas.editorAppearance.linkColor, in: CGRect(x: quoteFrame.minX, y: quoteFrame.midY, width: 3, height: 2), tolerance: 0.2))
+            XCTAssertTrue(picture.shows(systemBlue(dark), in: CGRect(x: quoteFrame.minX, y: quoteFrame.midY, width: 3, height: 2), tolerance: 0.2))
         }
     }
 
@@ -144,7 +146,7 @@ final class DocumentReplayTests: DrawnEditorTestCase {
                 XCTAssertGreaterThan(box.frame.height, before[index].height)
                 XCTAssertTrue(frame.minY >= box.frame.minY - 5 && frame.maxY <= box.frame.minY + 32)
                 XCTAssertEqual(frame.minX, box.frame.minX + CGFloat(index % 3) * StyleSheet.listIndentStep - (index == 3 ? 4 : 0), accuracy: 0.5)
-                XCTAssertTrue((0 ... 10).contains { picture.shows(textColor(dark, alpha: 1 - CGFloat($0) * 0.08), in: frame, tolerance: 0.2) })
+                XCTAssertTrue((0 ... 9).contains { picture.shows(textColor(dark, alpha: 1 - CGFloat($0) * 0.08), in: frame, tolerance: 0.2) })
             }
             let marker = try XCTUnwrap(canvas.decorationFrame("marker", of: canvas.boxes[2]))
             canvas.setCaret(global: canvas.boxes[1].textStart + canvas.boxes[1].textLength)
@@ -219,9 +221,9 @@ final class DocumentReplayTests: DrawnEditorTestCase {
             XCTAssertGreaterThan(last, 10)
             XCTAssertEqual(canvas.tableSelection?.kind, .rows(1 ... last))
             let end = try XCTUnwrap(box.cellRect(row: last, column: 1)), picture = snapshot(canvas)
-            XCTAssertTrue(picture.shows(canvas.editorAppearance.linkColor, in: CGRect(x: box.contentMinX + 10, y: end.maxY - 1, width: 30, height: 2), tolerance: 0.2))
+            XCTAssertTrue(picture.shows(systemBlue(dark), in: CGRect(x: box.contentMinX + 10, y: end.maxY - 1, width: 30, height: 2), tolerance: 0.2))
             XCTAssertEqual(canvas.tableHandle(at: CGPoint(x: 9, y: end.midY)), .rows(1 ... last))
-            XCTAssertTrue(picture.shows(canvas.editorAppearance.linkColor, in: CGRect(x: 14, y: end.midY, width: 3, height: 3), tolerance: 0.2))
+            XCTAssertTrue(picture.shows(systemBlue(dark), in: CGRect(x: 14, y: end.midY, width: 3, height: 3), tolerance: 0.2))
             XCTAssertNil(canvas.tableHandle(at: CGPoint(x: 9, y: end.maxY + 4)))
             assertCaretAgrees(canvas)
             canvas.setCaret(global: try XCTUnwrap(box.cellTextStart(row: last, column: 1)))

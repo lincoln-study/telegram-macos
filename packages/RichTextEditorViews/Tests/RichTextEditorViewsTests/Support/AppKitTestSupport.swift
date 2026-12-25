@@ -29,7 +29,9 @@ private let preparedPlatform: Void = {
 func prepareTestPlatform() { _ = preparedPlatform }
 
 func makeTestWindow() -> NSWindow {
-    NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 800), styleMask: [.borderless], backing: .buffered, defer: false)
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 800), styleMask: [.borderless], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    return window
 }
 
 func makeEditorWindow(_ view: NSView, dark: Bool) -> NSWindow {
