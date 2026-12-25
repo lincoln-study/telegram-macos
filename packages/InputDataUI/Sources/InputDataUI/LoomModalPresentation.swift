@@ -356,7 +356,7 @@ enum ModalChromeState {
         let badge = controller.modalHeader?.center?.badge
         let overrides: [String: PlatformColor] = [
             "text": pres.text, "secondary": pres.grayText, "accent": accent,
-            "accentText": interactions?.footerState.accentText ?? PlatformColor(UInt32(contrast(accent)["text"]!.asInt!)),
+            "accentText": interactions?.footerState.accentText ?? (accent == presentation.colors.accent ? presentation.colors.underSelectedColor : accent.readableInk),
             "background": pres.background, "listBackground": pres.listBackground, "border": pres.border,
             "modalDim": controller.background, "modalContainer": controller.containerBackground,
             "modalBorder": pres.grayText.withAlphaComponent(ContainerLayout.metric("border")),

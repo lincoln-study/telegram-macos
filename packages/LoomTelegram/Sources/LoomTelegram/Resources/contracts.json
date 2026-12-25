@@ -6821,7 +6821,7 @@
       "summary": "The title of the update button when it is docked as a full-width bar (dockedBars): title is Update Telegram, ink the text colour chosen for the button fill, icon the update glyph theme key in the same colour. The caller centres it",
       "parameters": ["title", "ink", "icon"],
       "events": {}, "ids": [], "roles": [], "sizes": {},
-      "sample": "title: \"Update Telegram\", ink: \"#ffffff\", icon: \"icon.appUpdate.white\""
+      "sample": "title: \"Update Telegram\", ink: \"accentText\", icon: \"theme:Icon_AppUpdate:accentText\""
     },
     "UpdateCapsule": {
       "family": "chatList", "version": 1, "protected": true,

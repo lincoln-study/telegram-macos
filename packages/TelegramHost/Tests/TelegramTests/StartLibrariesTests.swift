@@ -1,11 +1,14 @@
 import AppWiring
+import ColorPalette
+import Colors
 import FoundationUtils
-import InputDataUI
+@testable import InputDataUI
 import LoomCompiler
 import LoomCore
 import LoomUI
 import PlatformServices
 import SwiftSignalKit
+import TelegramTheme
 import TelegramUtils
 import XCTest
 @testable import TelegramStart
@@ -54,6 +57,26 @@ final class StartLibrariesTests: XCTestCase {
         XCTAssertFalse(DateSelectorUtil.formatDay(date).isEmpty)
         XCTAssertEqual(moment["title"], .string(DateSelectorUtil.formatDay(date)))
         XCTAssertEqual(moment["time"], .string(DateSelectorUtil.shortFormatTime(date)))
+    }
+
+    func testAWindowWritesOnTheAccentAsAPageDoes() throws {
+        StartTheme.install { .standart }
+        defer { setDefaultTheme() }
+        let yellow = PaletteAccentColor(PlatformColor(rgb: 0xffcc00))
+        for palette in [dayClassicPalette, dayClassicPalette.withAccentColor(yellow), monochromePalette, monochromeDarkPalette] {
+            telegramUpdateTheme(theme.withUpdatedColors(palette), animated: false)
+            let page = LoomTheme.telegram(theme.colors, nextIcon: nil)
+            let environment = LoomUIEnvironment { [libraries] in
+                var context = LoomUIContext(theme: page, localize: { $0 })
+                context.libraries = libraries
+                return context
+            }
+            let form = try XCTUnwrap(LoomScreens.controller("sessions.renamedevice", environment: environment, account: self) as? LoomScreenModal)
+            let window = ModalChromeState.context(controller: form, interactions: nil).theme
+            for name in ["accent", "accentText"] {
+                XCTAssertEqual(try PlatformColor(XCTUnwrap(window.colors[name])).rgb, try PlatformColor(XCTUnwrap(page.colors[name])).rgb, "\(palette.name) \(name)")
+            }
+        }
     }
 
     func testDistancesAndLinksAreKnown() {

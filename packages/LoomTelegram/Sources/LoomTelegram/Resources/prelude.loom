@@ -1686,7 +1686,7 @@ component ModalButtons(accept, cancel = "", layout = "single", cancelStyle = "gl
             ModalEventCatcher(height: height, eventless: eventless)
             HStack(spacing: 8) {
                 if !hidden {
-                    if glass { ModalWideButton(title: accept, color: "accentText", height: 40, enabled: enabled, action: "done", loading: loading, image: image, imageInset: imageInset).glass(radius: 999, tint: destructive ? .red : .accent, interactive: true).shadow(color: "black", radius: shadow ? 8 : 0, x: 0, y: -3, opacity: shadow ? 0.28 : 0, path: false) } else { ModalWideButton(title: accept, color: "accentText", height: 40, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, image: image, imageInset: imageInset, shadow: shadow) }
+                    if glass { ModalWideButton(title: accept, color: acceptInk(destructive), height: 40, enabled: enabled, action: "done", loading: loading, image: image, imageInset: imageInset).glass(radius: 999, tint: destructive ? .red : .accent, interactive: true).shadow(color: "black", radius: shadow ? 8 : 0, x: 0, y: -3, opacity: shadow ? 0.28 : 0, path: false) } else { ModalWideButton(title: accept, color: acceptInk(destructive), height: 40, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, image: image, imageInset: imageInset, shadow: shadow) }
                 } else {
                     Spacer()
                 }
@@ -1701,7 +1701,7 @@ component ModalButtons(accept, cancel = "", layout = "single", cancelStyle = "gl
             ModalEventCatcher(height: height, eventless: eventless)
             HStack(spacing: 10) {
                 if cancelStyle == "filled" { ModalWideButton(title: cancel, color: "text", height: 40, background: "text@0.1", highlight: "text@0.16", action: "cancel") } else if glass { ModalWideButton(title: cancel, color: "text", height: 40, action: "cancel").glass(radius: 999, appearance: "chrome", interactive: true) } else { ModalWideButton(title: cancel, color: "text", height: 40, action: "cancel") }
-                if glass { ModalWideButton(title: accept, color: "accentText", height: 40, enabled: enabled, action: "done", loading: loading).glass(radius: 999, tint: destructive ? .red : .accent, interactive: true).shadow(color: "black", radius: shadow ? 8 : 0, x: 0, y: -3, opacity: shadow ? 0.28 : 0, path: false).opacity(hidden ? 0 : 1) } else { ModalWideButton(title: accept, color: "accentText", height: 40, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, shadow: shadow).opacity(hidden ? 0 : 1) }
+                if glass { ModalWideButton(title: accept, color: acceptInk(destructive), height: 40, enabled: enabled, action: "done", loading: loading).glass(radius: 999, tint: destructive ? .red : .accent, interactive: true).shadow(color: "black", radius: shadow ? 8 : 0, x: 0, y: -3, opacity: shadow ? 0.28 : 0, path: false).opacity(hidden ? 0 : 1) } else { ModalWideButton(title: accept, color: acceptInk(destructive), height: 40, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, shadow: shadow).opacity(hidden ? 0 : 1) }
             }.padding(h: pageInset).frame(height: height).fillWidth()
         }.frame(height: height).fillWidth()
     } else if cancel != "" {
@@ -1711,13 +1711,13 @@ component ModalButtons(accept, cancel = "", layout = "single", cancelStyle = "gl
                 if cancelLeft { TextButton(title: cancel, size: 13, weight: "medium", color: "accent", height: height - 10, scale: 1.03).onTap { emit("cancel") } }
                 Spacer()
                 if !cancelLeft { TextButton(title: cancel, size: 13, weight: "medium", color: "accent", height: height - 10, scale: 1.03).onTap { emit("cancel") } }
-                if !hidden { TextButton(title: accept, size: 13, weight: "medium", color: "accent", background: destructive ? "red" : "", height: height - 10, scale: 1.03, enabled: enabled && !loading).onTap { emit("done") } }
+                if !hidden { TextButton(title: accept, size: 13, weight: "medium", color: plainInk(destructive), background: destructive ? "red" : "", height: height - 10, scale: 1.03, enabled: enabled && !loading).onTap { emit("done") } }
             }.padding(leading: cancelLeft ? 20 : 0, trailing: 30).frame(height: height).fillWidth()
         }.frame(height: height).fillWidth()
     } else {
         ZStack(alignment: .topLeading) {
             ModalEventCatcher(height: height, eventless: eventless)
-            if !hidden { ModalWideButton(title: accept, color: "accent", height: height, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, capsule: false) }
+            if !hidden { ModalWideButton(title: accept, color: plainInk(destructive), height: height, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, capsule: false) }
         }.frame(height: height).fillWidth()
     }
 }
@@ -2611,12 +2611,12 @@ component Counter(text, kind = "accent", muted = false) {
     if kind == "unread" || kind == "pending" {
         let side = kind == "pending" ? 22 : 20
         HStack(spacing: 0) {
-            Text(text).font(size: kind == "pending" ? 12 : 11, weight: .medium).color(kind == "pending" ? "badgeOnAccent" : "card").lineLimit(1).padding(h: 4).offsetY(-0.5)
+            Text(text).font(size: kind == "pending" ? 12 : 11, weight: .medium).color(kind == "pending" ? "accentText" : "card").lineLimit(1).padding(h: 4).offsetY(-0.5)
         }.justify(.center).pixelCenter("round").frame(minWidth: side, height: side).cornerRadius(side / 2)
             .glass(radius: side / 2, tint: kind == "pending" ? "accent" : (muted ? "chatBadgeMuted" : "chatBadge"), tintAlpha: 0.96, appearance: "dark", border: true, shadow: false, interactive: false, look: "baked").accessibility(role: "none")
     } else if kind == "prominent" {
         HStack(spacing: 0) {
-            Text(text).font(size: 12, weight: .medium).color(.badgeOnAccent).lineLimit(1).padding(h: 4)
+            Text(text).font(size: 12, weight: .medium).color(.accentText).lineLimit(1).padding(h: 4)
         }.justify(.center).pixelCenter().frame(minWidth: 22, height: 22).background(.accent).cornerRadius(11, curve: "drawn")
     } else {
         HStack(spacing: 0) {
@@ -2891,6 +2891,9 @@ component ModalChromeHeader(header, height, titleOpacity) {
         }.pixelCenter("round").frame(height: height).fillWidth()
     }.frame(height: height).fillWidth().id("modal.header")
 }
+func acceptInk(destructive) = destructive == true ? "redText" : "accentText"
+func plainInk(destructive) = destructive == true ? "redText" : "accent"
+
 component ModalChromeFooter(f, width, cancel = "") {
     ZStack(alignment: .topLeading) {
         Rect().frame(height: f.height).fillWidth().background(f.flowsBehind ? "clear" : (f.layout == "single" ? "listBackground" : "background")).onTap {}.accessibility(role: "none")
@@ -2898,9 +2901,9 @@ component ModalChromeFooter(f, width, cancel = "") {
             HStack(spacing: 8) {
                 if !f.hidden {
                     if f.destructive {
-                        ModalChromeWideButton(f: f, color: "accentText", height: 40, background: "", capsule: true).glass(radius: 999, tint: .red, interactive: true).shadow(color: "black", radius: f.shadow ? 8 : 0, x: 0, y: -3, opacity: f.shadow ? 0.28 : 0, path: false)
+                        ModalChromeWideButton(f: f, color: acceptInk(f.destructive), height: 40, background: "", capsule: true).glass(radius: 999, tint: .red, interactive: true).shadow(color: "black", radius: f.shadow ? 8 : 0, x: 0, y: -3, opacity: f.shadow ? 0.28 : 0, path: false)
                     } else {
-                        ModalChromeWideButton(f: f, color: "accentText", height: 40, background: "", capsule: true).glass(radius: 999, tint: .accent, interactive: true).shadow(color: "black", radius: f.shadow ? 8 : 0, x: 0, y: -3, opacity: f.shadow ? 0.28 : 0, path: false)
+                        ModalChromeWideButton(f: f, color: acceptInk(f.destructive), height: 40, background: "", capsule: true).glass(radius: 999, tint: .accent, interactive: true).shadow(color: "black", radius: f.shadow ? 8 : 0, x: 0, y: -3, opacity: f.shadow ? 0.28 : 0, path: false)
                     }
                 } else {
                     Spacer()
@@ -2923,9 +2926,9 @@ component ModalChromeFooter(f, width, cancel = "") {
                     ModalChromeCancelWide(f: f, background: "", highlight: "").glass(radius: 999, appearance: f.glass, interactive: true)
                 }
                 if f.destructive {
-                    ModalChromeWideButton(f: f, color: "accentText", height: 40, background: "", capsule: true).glass(radius: 999, tint: .red, interactive: true).opacity(f.hidden ? 0 : 1)
+                    ModalChromeWideButton(f: f, color: acceptInk(f.destructive), height: 40, background: "", capsule: true).glass(radius: 999, tint: .red, interactive: true).opacity(f.hidden ? 0 : 1)
                 } else {
-                    ModalChromeWideButton(f: f, color: "accentText", height: 40, background: "", capsule: true).glass(radius: 999, tint: .accent, interactive: true).opacity(f.hidden ? 0 : 1)
+                    ModalChromeWideButton(f: f, color: acceptInk(f.destructive), height: 40, background: "", capsule: true).glass(radius: 999, tint: .accent, interactive: true).opacity(f.hidden ? 0 : 1)
                 }
             }.pixelCenter("round").padding(h: 20).frame(height: f.height).fillWidth()
         } else if f.cancel != "" {
@@ -2936,7 +2939,7 @@ component ModalChromeFooter(f, width, cancel = "") {
                 if !f.hidden { ModalChromePlainAccept(f: f) }
             }.pixelCenter("round").padding(leading: f.cancelLeft ? 20 : 0, trailing: 30).frame(height: f.height).fillWidth()
         } else if !f.hidden {
-            ModalChromeWideButton(f: f, color: "accent", height: f.height, background: f.destructive ? "red" : "", capsule: false)
+            ModalChromeWideButton(f: f, color: plainInk(f.destructive), height: f.height, background: f.destructive ? "red" : "", capsule: false)
         }
         if f.border && !f.flowsBehind { Rect().background("border").frame(height: 1).fillWidth().accessibility(role: "none") }
     }.frame(height: f.height).fillWidth().id("modal.footer")
@@ -3483,12 +3486,12 @@ component ActionButton(title = "", width = 0, height = 0, inset = 0, labelWidth 
         TextButton(title: title, weight: "medium", color: ink, height: 36, padH: 20, scale: 1.03)
             .glass(radius: 999, tint: variant == "glassFilled" ? "accent" : nil, interactive: true)
     } else if variant == "video" || variant == "videoPrimary" {
-        TextButton(title: title, size: 13, color: "#ffffff", background: variant == "videoPrimary" ? "accent" : "secondary", highlight: variant == "videoPrimary" ? "accentHighlight" : "secondary@0.8", radius: 5, width: 80, height: 20, scale: 1)
+        TextButton(title: title, size: 13, color: variant == "videoPrimary" ? "accentText" : "#ffffff", background: variant == "videoPrimary" ? "accent" : "secondary", highlight: variant == "videoPrimary" ? "accentHighlight" : "secondary@0.8", radius: 5, width: 80, height: 20, scale: 1)
             .shadow(color: "#000000", radius: 5, x: 0, y: 2, opacity: 0.2)
     } else if variant == "sheet" || variant == "sheetPrimary" {
         Button {
             HStack {
-                Text(title).font(size: 13, weight: "medium").color(enabled ? "white" : "#ffffff80").lineLimit(1).textAlign(.center)
+                Text(title).font(size: 13, weight: "medium").color(variant == "sheetPrimary" ? "accentText" : "white").opacity(enabled ? 1 : 0.5).lineLimit(1).textAlign(.center)
             }.fillWidth().pixelCenter("round")
         }.frame(width: 100, height: 30).glass(radius: 15, tint: variant == "sheetPrimary" ? "accent" : nil, interactive: true)
     } else if variant == "dialog" {

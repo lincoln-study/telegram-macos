@@ -32,7 +32,6 @@ state updateVisible = false
 state updateCritical = false
 state updateRun = 0
 state updateAge = 0 from time.tick(86400000, 2, updateRun, updateVisible && !updateCritical && update.store != true)
-state updateInks = nil from theme.components([.accent, .green, .red])
 
 func stageStep(stage) = ["loading": "loading", "displayToken": "token", "changeAccountAndRetry": "token", "requestToken": "token", "passwordRequested": "password", "phoneEntry": "phone", "confirmationCodeEntry": "code", "emailSetupRequired": "emailSetup", "wordOrPhrase": "word", "passwordEntry": "password", "awaitingAccountReset": "awaitingReset", "passwordRecovery": "email", "signUp": "signup"][stage] ?? ""
 func activeStep() = data.locked ? lastStep : stageStep(data.stage)
@@ -46,10 +45,6 @@ func resolvedProxyIcon() = (data.proxyConnection == "connecting" || data.proxyCo
 func proxyIcon() = resolvedProxyIcon() != "" ? resolvedProxyIcon() : lastProxyIcon
 func stepKeys() = activeStep() == "" ? [] : [activeStep()]
 func updateTint() = updateCritical || updateAge >= 2 ? "red" : updateAge == 1 ? "green" : "accent"
-func updateForeground() {
-    let ink = updateInks == nil ? nil : updateInks[updateCritical || updateAge >= 2 ? 2 : updateAge == 1 ? 1 : 0]
-    return ink == nil ? "#ffffff" : 0.2126 * ink[0] + 0.7152 * ink[1] + 0.0722 * ink[2] > 0.8 ? "#000000" : "#ffffff"
-}
 func passkeyErrorText(kind) = kind == "limitExceeded" ? l10n("Login.FloodWait") : kind == "invalidCode" ? l10n("PHONE_CODE_INVALID") : kind == "codeExpired" ? l10n("PHONE_CODE_EXPIRED") : l10n("UnknownError")
 
 on appear() {
@@ -211,9 +206,9 @@ ZStack {
             AuthUpdateBar(tint: updateTint()) {
                 VStack(spacing: 0) {
                     if update.status == "installing" {
-                        BusyIndicator(variant: .tinted, ink: updateForeground()).frame(width: 24, height: 24).id("progress").transition(.none)
+                        BusyIndicator(variant: .tinted, ink: updateTint() + "Text").frame(width: 24, height: 24).id("progress").transition(.none)
                     } else {
-                        TintedLabel(text: l10n("Update.UpdateTelegram"), font: 14, ink: updateForeground(), weight: "medium")
+                        TintedLabel(text: l10n("Update.UpdateTelegram"), font: 14, ink: updateTint() + "Text", weight: "medium")
                             .lineLimit(1).textAlign(.center)
                             .accessibilityRole("none").transition(.none)
                     }
