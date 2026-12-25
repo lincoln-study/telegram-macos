@@ -36,8 +36,9 @@ final class LoomAppDataNight {
     var schedule: AppDataSignal { autoNightSettings(accountManager: manager) |> map { LoomAppDataUpdate(Self.record($0)) } }
 
     func setMode(_ mode: String) {
+        lookup.set(nil)
         update { [modeChanged] current in
-            if mode == "sunrise" { return current.withUpdatedSchedule(.sunrise(latitude: 0, longitude: 0, localizedGeo: nil)) }
+            if mode == "sunrise" { return current.withUpdatedSchedule(.sunrise(latitude: 0, longitude: 0, localizedGeo: nil)).withUpdatedSystemBased(false) }
             let system = mode == "system"
             if current.systemBased != system { modeChanged(system) }
             return current.withUpdatedSchedule(nil).withUpdatedSystemBased(system)
@@ -45,6 +46,7 @@ final class LoomAppDataNight {
     }
 
     func setHours(_ start: Int?, _ end: Int?) {
+        if start != nil && end != nil { lookup.set(nil) }
         update { current in
             if let start, let end {
                 return current.withUpdatedSchedule(.timeSensitive(from: Int32(start), to: Int32(end))).withUpdatedSystemBased(false)
@@ -56,9 +58,10 @@ final class LoomAppDataNight {
 
     func locate(_ call: LoomCall) {
         call.waiveTimeout()
-        let request = (Self.place() |> deliverOnMainQueue).startStandalone(next: { [manager] place in
+        let before = autoNightSettings(accountManager: manager) |> take(1) |> castError(PlatformLocationError.self)
+        let request = (combineLatest(before, Self.place()) |> deliverOnMainQueue).startStandalone(next: { [manager] before, place in
             _ = updateAutoNightSettingsInteractively(accountManager: manager) { current in
-                guard case .sunrise = current.schedule else { return current }
+                guard case .sunrise = current.schedule, current.schedule == before.schedule else { return current }
                 return current.withUpdatedSchedule(place)
             }.startStandalone()
             call.reply()
@@ -70,7 +73,6 @@ final class LoomAppDataNight {
     }
 
     private func update(_ change: @escaping (AutoNightThemePreferences) -> AutoNightThemePreferences) {
-        lookup.set(nil)
         _ = updateAutoNightSettingsInteractively(accountManager: manager, change).startStandalone()
     }
 
