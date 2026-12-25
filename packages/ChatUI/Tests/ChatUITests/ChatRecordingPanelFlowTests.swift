@@ -191,7 +191,7 @@ extension ChatHistoryMediaModeTests {
             return aura[key]
         }
         glow.setListening(true, animated: true)
-        XCTAssertEqual(drawn("w")?.asDouble, field.frame.width + 60)
+        XCTAssertEqual(drawn("w")?.asDouble, Double(field.frame.width) + 60.0)
         XCTAssertEqual(drawn("o")?.asDouble, 1)
         XCTAssertFalse(drawn("fpaths")?.asList?.first?.asString?.isEmpty ?? true)
         glow.setListening(false, animated: true)
