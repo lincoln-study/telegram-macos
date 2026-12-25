@@ -10,7 +10,6 @@ import TelegramContext
 import TelegramCore
 import TelegramEngineBackend
 import TelegramHelpers
-import TelegramMediaImages
 import TelegramScreenBackend
 import TelegramUtils
 
@@ -42,7 +41,7 @@ final class StartShared: SharedAccountCore, SharedAccountContextProtocol {
 
 final class StartContext: AppContext<StartShared>, AppAccountContext, LoomBackendContext {
     let loomUI: LoomUIEnvironment
-    private(set) lazy var loomImages: LoomImageSource? = LoomMessageImages.pipeline(account: account, emoji: { [weak self] in self?.inlinePacksContext.load(fileId: $0) ?? .single(nil) })
+    var loomImages: LoomImageSource? { accountImages() }
     var loomMedia: LoomNativeControlFactory? { { [weak self] element, _ in self?.premiumScene(element) } }
     let debug = false
     private(set) lazy var loomAppData: LoomAppDataAccountBackend = {

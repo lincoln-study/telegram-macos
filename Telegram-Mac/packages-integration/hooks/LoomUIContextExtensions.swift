@@ -33,7 +33,6 @@ import LoomTelegram
 import LoomTelegramAPI
 import TelegramCallsCore
 import TelegramCoreBackend
-import UniqueGiftBackground
 import ImageCanvasUI
 import LoomUI
 import Foundation
@@ -102,26 +101,14 @@ extension AccountContext: LoomUIContextProviding, LoomWalletAccount {
     }
 
     var loomImages: LoomImageSource? {
-        let pipeline = LoomMessageImages.pipeline(account: account, emoji: { [weak self] fileId in
-            self?.inlinePacksContext.load(fileId: fileId) ?? .single(nil)
-        })
-        pipeline.inlineMediaFactory = { [weak self] id, size, tint in
-            guard let self else { return nil }
-            return LoomInlineImage.make(id, tint: tint) ?? LoomInlineLottie.make(id, size: size, tint: tint, context: self) ?? LoomInlineLottie.screenSticker(id, size: size, context: self)
+        accountImages { pipeline in
+            pipeline.inlineMediaFactory = { [weak self] id, size, tint in
+                guard let self else { return nil }
+                return LoomInlineImage.make(id, tint: tint) ?? LoomInlineLottie.make(id, size: size, tint: tint, context: self) ?? LoomInlineLottie.screenSticker(id, size: size, context: self)
+            }
+            pipeline.register("map:", loader: loomMapSnapshot)
         }
-        pipeline.register("map:", loader: loomMapSnapshot)
-        pipeline.register("qr:", loader: loomQrCode)
-        return UniqueGiftLoomImages(context: self, fallback: LoomPeerAvatars.make(account: account, fallback: pipeline))
     }
-}
-
-private func loomQrCode(_ name: String, size: CGSize, scale: CGFloat, deliver: @escaping LoomImagePipeline.Deliver) -> (() -> Void)? {
-    let rest = name.dropFirst("qr:".count)
-    guard let colon = rest.firstIndex(of: ":"), size.width > 0, size.height > 0 else { return nil }
-    let text = String(rest[rest.index(after: colon)...])
-    let cap = rest[..<colon] == "logo" ? theme.icons[.login_qr_cap] : theme.icons[.login_qr_empty_cap]
-    deliver(QRCode.image(text, ink: dayClassicPalette.text, paper: dayClassicPalette.background, emblem: cap, side: size.width, scale: scale), true)
-    return {}
 }
 
 private func loomMapSnapshot(_ name: String, size: CGSize, scale _: CGFloat, deliver: @escaping LoomImagePipeline.Deliver) -> (() -> Void)? {

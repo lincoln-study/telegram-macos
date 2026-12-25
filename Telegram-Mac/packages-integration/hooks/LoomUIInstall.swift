@@ -23,7 +23,6 @@ import InputView
 import AIAssistantUI
 import AppWiring
 import ChatListUI
-import HiddenChats
 import PasscodeCore
 import WalletUI
 import NewsUI
@@ -108,11 +107,7 @@ func installLoomEngines() {
     LoomImageNames.named = TelegramVectorIcons.bundledNamed
     LoomSkinHost.bundledIcons = bundledIconsContext
     PremiumStatusControl.prefetch()
-    TelegramPeerAvatars.resolver = { account, peerIds in
-        combineLatest(TelegramEngine(account: account).data.subscribe(EngineDataMap(peerIds.map { TelegramEngine.EngineData.Item.Peer.Peer(id: $0) })), HiddenChatsContext.context(for: account).visibility)
-        |> map { peers, visibility in peerIds.compactMap { id in id == account.peerId || visibility.allowsActivity(from: id) ? peers[id]??._asPeer() : nil } }
-    }
-    TelegramPeerAvatars.install()
+    installPeerAvatars()
     LoomPeerAvatars.inlineAvatarProvider = { TelegramInlinePeerAvatar(account: $0, peer: $1, side: $2) }
     LoomScreenController.defaultLayers = .init(claims: { $0.style.image.hasPrefix(LoomEmojiStatusLayer.prefix) }, make: { element, screen in
         guard let context = screen.account as? AccountContext else { return nil }

@@ -1,6 +1,7 @@
 import ApiCredentials
 import AppWiring
 import Foundation
+import HiddenChats
 import ImageDecodeXPC
 import InputDataUI
 import IsolatedProcess
@@ -16,6 +17,7 @@ import TelegramMedia
 import TelegramMediaResources
 @testable import TelegramStart
 import TelegramUtils
+import ThemeTestSupport
 import XCTest
 
 final class AccountMediaTests: XCTestCase {
@@ -415,6 +417,44 @@ final class AccountMediaTests: XCTestCase {
     func testTheShownAccountAsksForItsContacts() {
         let account = showAccount().account
         XCTAssertEqual(Self.outcome(account.importableContacts.get(), 5).value?.count, 0)
+    }
+
+    private func picture(_ name: String, side: CGFloat, seconds: Double = 60) throws -> CGSize? {
+        let drawing = LoomPictureBackends.current
+        LoomPictureBackends.current = BlankInkBackend()
+        defer { LoomPictureBackends.current = drawing }
+        let context = showAccount(), images = try XCTUnwrap(context.loomImages)
+        var size: CGSize?
+        let request = images.loadImage(name, size: CGSize(width: side, height: side), scale: 2) { image, _ in size = image?.pixelSize ?? size }
+        defer { request?.cancel() }
+        _ = withExtendedLifetime((context, images)) { Self.wait(seconds) { size != nil } }
+        return size
+    }
+
+    func testThePicturesOfAnAccountHaveTheCodeOfAnInviteLink() throws {
+        for cap in ["empty", "logo"] {
+            XCTAssertEqual(try picture("qr:\(cap):https://t.me/+pictures-in-pages", side: 212), CGSize(width: 424, height: 424), cap)
+        }
+        XCTAssertNil(try picture("qr:empty:", side: 212, seconds: 1))
+    }
+
+    func testThePicturesOfAnAccountHaveTheBackgroundOfAGift() throws {
+        XCTAssertEqual(try picture("uniqueGiftBackdrop:20a040,20a040,20a040,0,,i,60,0,0", side: 120), CGSize(width: 240, height: 240))
+    }
+
+    func testThePicturesOfAnAccountHaveAPersonWhomThePageDidNotName() throws {
+        installPeerAvatars()
+        XCTAssertEqual(try picture("peer:\(Self.friend.toInt64())", side: 40), CGSize(width: 80, height: 80))
+    }
+
+    func testThePicturesOfAnAccountLeaveOutAHiddenPerson() throws {
+        installPeerAvatars()
+        func change(_ change: @escaping (HiddenChatsSettings) -> HiddenChatsSettings) {
+            _ = Self.outcome(HiddenChatsStorage.update(postbox: Self.account.postbox, userId: Self.account.peerId, change))
+        }
+        change { $0.adding([Self.friend]) }
+        defer { change { $0.removing([Self.friend]) } }
+        XCTAssertNil(try picture("peer:\(Self.friend.toInt64())", side: 40, seconds: 3))
     }
 
     func testTheRecorderOfARoundVideoOpensAndEndsTheRecording() throws {
