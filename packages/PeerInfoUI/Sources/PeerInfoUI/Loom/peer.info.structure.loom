@@ -1,4 +1,5 @@
 import text
+import rights from "telegram:rights"
 import "./peer.info.identity.loom"
 import "./peer.info.action-order.loom"
 import "./peer.info.header-palette.loom"
@@ -292,12 +293,6 @@ func groupTopicsLimit(d, minimum) = !d.cached ? nil
     : d.memberCount == nil ? nil
     : d.memberCount < minimum ? "participants" : "available"
 
-func groupPermissionText(d) {
-    let permissions = d.permissions ?? []
-    let allowed = count(filter(permissions, allowed => allowed)) - 2
-    return d.permissions == nil ? "" : str(d.basic ? allowed : max(0, allowed)) + "/" + str(count(permissions) - 2)
-}
-
 func basicGroupEditActions(d, topics, manager, changeInfo) = !manager ? []
     : (d.creator ? ["groupType"] : [])
     + profileInviteRows(true, d.requests)
@@ -344,7 +339,7 @@ func groupProfilePlan(d) {
         "aboutFooter": d.editing && changeInfo,
         "forumFooter": d.editing && d.creator && (d.basic || topics != nil),
         "leave": d.editing && !d.basic && d.creator && d.member,
-        "topics": topics, "minimumTopics": minimum, "permissions": groupPermissionText(d), "media": profileMedia(d)
+        "topics": topics, "minimumTopics": minimum, "permissions": d.bannedRights == nil ? "" : rights.rightCount(d.bannedRights, rights.singleRights(d.forum == true), 0), "media": profileMedia(d)
     ]
 }
 

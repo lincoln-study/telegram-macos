@@ -48,8 +48,7 @@ func hasException() = banFlags != nil
 func submitsUnedited(participant, isChannel, banFlags) = participant == "member" ? banFlags == nil : participant == "" && isChannel == true
 func flags() = editedFlags ?? initialFlags()
 func until() = editedUntil ?? initialUntil()
-func rightEnabled(bit) = bit == banSendMedia ? any(mediaSubBits(), sub => !hasBit(chat.defaults, sub)) : !hasBit(chat.defaults, bit)
-func allowed(bit) = rightEnabled(bit) && (bit == banSendMedia ? all(mediaSubBits(), sub => hasBit(chat.defaults, sub) || !hasBit(flags(), sub)) : !hasBit(flags(), bit))
+func allowed(bit) = isRightOn(flags(), bit, chat.defaults)
 
 func intervalText(seconds) = seconds < 60 ? l10n("Timer.Seconds_other", seconds)
     : seconds < 3600 ? l10n("Timer.Minutes_other", floor(seconds / 60))
@@ -78,7 +77,7 @@ on customUntil(timestamp) {
 }
 
 on toggleRight(bit, on) {
-    editedFlags = toggleRestrictedRight(flags(), bit, on)
+    editedFlags = switchRight(flags(), bit, on)
 }
 
 on disabled(id) {
@@ -163,12 +162,11 @@ FormPage(ready: available(), sections: [
                 Card {
                     for right, index in slice(rights, 0, 10) key right.bit {
                         let id = "right_" + str(right.bit)
-                        let enabled = rightEnabled(right.bit)
+                        let enabled = isRightOpen(right.bit, chat.defaults)
                         let isMedia = right.bit == banSendMedia
                         Row(id: id, enabled: enabled) {
                             if isMedia {
-                                let mediaCount = count(mediaSubBits(), bit => allowed(bit))
-                                RichLabel(spans: [["text": permissionTitle(right.kind)], ["text": " \(mediaCount)/\(count(mediaSubBits()))", "role": "countSmall"]], role: .row).lineLimit(1).padding(bottom: 1)
+                                RichLabel(spans: [["text": permissionTitle(right.kind)], ["text": " " + rightCount(flags(), mediaSubRights(), chat.defaults), "role": "countSmall"]], role: .row).lineLimit(1).padding(bottom: 1)
                             } else {
                                 RowTitle(text: permissionTitle(right.kind)).lineLimit(1)
                             }
@@ -188,7 +186,7 @@ FormPage(ready: available(), sections: [
                         if isMedia && mediaExpanded {
                             for media in slice(displayMedia(mediaSubRights(), durationChoices), 0, 12) key media.bit {
                                 let mediaId = "right_" + str(media.bit)
-                                let mediaEnabled = rightEnabled(media.bit)
+                                let mediaEnabled = isRightOpen(media.bit, chat.defaults)
                                 Row(id: mediaId, enabled: mediaEnabled) {
                                     ZStack(alignment: .leading) {
                                         Checkbox(selected: allowed(media.bit)).opacity(mediaEnabled ? 1 : 0.7)

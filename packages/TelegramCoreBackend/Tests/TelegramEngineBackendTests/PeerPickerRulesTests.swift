@@ -80,9 +80,19 @@ final class PeerPickerRulesTests: XCTestCase {
         let request = ReplyMarkupButtonRequestPeerType.channel(.init(isCreator: true, hasUsername: true, userAdminRights: .init(rights: [.canPostMessages]), botAdminRights: .init(rights: [.canPinMessages, .canPostMessages, .canPostStories])))
         XCTAssertEqual([own, other].map { PeerPickerRules.matchesBotRequest($0, request) }, [true, false])
         XCTAssertFalse(PeerPickerRules.matchesBotRequest(anna, request))
-        let needs = PeerPickerRules.botRequirements(request) { "\($0.rawValue)" }
-        XCTAssertTrue(needs.hasHeader)
-        guard case let .record(record) = needs.record else { return XCTFail("Expected a record") }
-        XCTAssertEqual(record["adminRights"], .list([TelegramChatAdminRightsFlags.canPostMessages, .canPinMessages].map { .string("\($0.rawValue)") }))
+        XCTAssertTrue(PeerPickerRules.botRequirements(request) { _, _ in "" }.hasHeader)
+    }
+
+    func testBotRequestNamesTheRightsThePersonNeeds() {
+        let person = TelegramChatAdminRights(rights: [.canDeleteStories, .canPostMessages, .canChangeInfo, .canManageTopics]), bot = TelegramChatAdminRights(rights: [.canPinMessages])
+        let requests: [(ReplyMarkupButtonRequestPeerType, String)] = [
+            (.channel(.init(isCreator: false, hasUsername: nil, userAdminRights: person, botAdminRights: bot)), "channel"),
+            (.group(.init(isCreator: false, hasUsername: nil, isForum: nil, botParticipant: false, userAdminRights: person, botAdminRights: bot)), "group")
+        ]
+        for (request, kind) in requests {
+            guard case let .record(record) = PeerPickerRules.botRequirements(request, rightTitle: { "\($1 ? "group" : "channel") \($0.rawValue)" }).record else { return XCTFail("Expected a record") }
+            XCTAssertEqual(record["kind"], .string(kind))
+            XCTAssertEqual(record["adminRights"], .list([TelegramChatAdminRightsFlags.canChangeInfo, .canPostMessages, .canDeleteStories, .canManageTopics].map { .string("\(kind) \($0.rawValue)") }))
+        }
     }
 }

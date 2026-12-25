@@ -241,22 +241,23 @@ package enum PeerPickerRules {
         }
     }
 
-    package static func botRequirements(_ request: ReplyMarkupButtonRequestPeerType, rightTitle: (TelegramChatAdminRightsFlags) -> String) -> (record: Value, hasHeader: Bool) {
-        let messages: [TelegramChatAdminRightsFlags] = [.canChangeInfo, .canPostMessages, .canManageDirect, .canEditMessages, .canDeleteMessages]
-        let stories: [TelegramChatAdminRightsFlags] = [.canPostStories, .canEditStories, .canDeleteStories]
-        let members: [TelegramChatAdminRightsFlags] = [.canBanUsers, .canInviteUsers, .canPinMessages, .canAddAdmins, .canBeAnonymous, .canManageCalls, .canManageTopics]
-        func titles(_ rights: TelegramChatAdminRights?, _ order: [TelegramChatAdminRightsFlags]) -> Value {
-            .list(order.filter { rights?.rights.contains($0) == true }.map { .string(rightTitle($0)) })
+    package static func botRequirements(_ request: ReplyMarkupButtonRequestPeerType, rightTitle: (TelegramChatAdminRightsFlags, _ isGroup: Bool) -> String) -> (record: Value, hasHeader: Bool) {
+        let order: [TelegramChatAdminRightsFlags] = [
+            .canChangeInfo, .canPostMessages, .canManageDirect, .canEditMessages, .canDeleteMessages, .canPostStories, .canEditStories, .canDeleteStories,
+            .canBanUsers, .canInviteUsers, .canPinMessages, .canAddAdmins, .canBeAnonymous, .canManageCalls, .canManageTopics
+        ]
+        func titles(_ rights: TelegramChatAdminRights?, isGroup: Bool) -> Value {
+            .list(order.filter { rights?.rights.contains($0) == true }.map { .string(rightTitle($0, isGroup)) })
         }
         switch request {
         case .createBot: return (["kind": "createBot", "adminRights": .list([])], false)
         case let .user(user): return (["kind": "user", "isPremium": user.isPremium.map(Value.bool) ?? .null, "adminRights": .list([])], user.isPremium != nil)
         case let .group(group):
             let hasHeader = group.userAdminRights != nil || group.isForum != nil || group.isCreator || group.hasUsername != nil
-            return (["kind": "group", "hasUsername": group.hasUsername.map(Value.bool) ?? .null, "isCreator": .bool(group.isCreator), "isForum": group.isForum.map(Value.bool) ?? .null, "adminRights": titles(group.userAdminRights, messages + stories + members)], hasHeader)
+            return (["kind": "group", "hasUsername": group.hasUsername.map(Value.bool) ?? .null, "isCreator": .bool(group.isCreator), "isForum": group.isForum.map(Value.bool) ?? .null, "adminRights": titles(group.userAdminRights, isGroup: true)], hasHeader)
         case let .channel(channel):
             let hasHeader = channel.userAdminRights != nil || channel.isCreator || channel.hasUsername != nil
-            return (["kind": "channel", "hasUsername": channel.hasUsername.map(Value.bool) ?? .null, "isCreator": .bool(channel.isCreator), "adminRights": titles(hasHeader ? channel.botAdminRights : nil, messages + members)], hasHeader)
+            return (["kind": "channel", "hasUsername": channel.hasUsername.map(Value.bool) ?? .null, "isCreator": .bool(channel.isCreator), "adminRights": titles(channel.userAdminRights, isGroup: false)], hasHeader)
         }
     }
 

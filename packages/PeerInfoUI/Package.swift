@@ -52,7 +52,6 @@ let screens: [Target] = [
         dependencies: [
             .product(name: "TelegramScreenBackend", package: "TelegramCoreBackend"), .product(name: "TelegramEngineBackend", package: "TelegramCoreBackend"),
             "PeerInfoLayout", "PeerInfoRules", "PeerInfoHeaderActions", .product(name: "LockdownDialogs", package: "LockdownMode"),
-            .product(name: "ChatPermissions", package: "ChatModeTypes"),
             .product(name: "ProfileMusicAnalysis", package: "TelegramMedia"),
             .product(name: "LoomCore", package: "Loom"),
             .product(name: "LoomTelegram", package: "LoomTelegram"),
