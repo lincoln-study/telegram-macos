@@ -27,6 +27,7 @@ let package = Package(
         .package(name: "TelegramContext", path: "../TelegramContext"),
         .package(name: "TelegramUtils", path: "../TelegramUtils"),
         .package(name: "TelegramHelpers", path: "../TelegramHelpers"),
+        .package(name: "TelegramLinks", path: "../TelegramLinks"),
         .package(name: "InputDataUI", path: "../InputDataUI"),
     ],
     targets: [
@@ -43,6 +44,7 @@ let package = Package(
                 .product(name: "TelegramContext", package: "TelegramContext", condition: nil),
                 .product(name: "TelegramUtils", package: "TelegramUtils", condition: nil),
                 .product(name: "TelegramHelpers", package: "TelegramHelpers"),
+                .product(name: "TelegramLinks", package: "TelegramLinks"),
                 .product(name: "InputDataUI", package: "InputDataUI", condition: nil),
                 .product(name: "LoomUI", package: "Loom"), .product(name: "PlatformServices", package: "PlatformServices"),
             ],

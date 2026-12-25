@@ -1195,21 +1195,11 @@ class AppDelegate: NSResponder, NSApplicationDelegate, NSWindowDelegate {
                         LoomScreens.open("chat.screen", context: context, state: ["peerId": .int(Int(peerId.toInt64()))], native: ["focus": ChatFocusTarget(messageId: postId) as Any, "action": initialAction as Any], presentation: .push)
                     }
                 }, applyProxy: { proxy in
-                    applyExternalProxy(proxy, accountManager: context.sharedContext.accountManager)
+                    applyExternalProxy(proxy)
                 })
                 execute(inapp: link, isExternal: true)
             } else if let authContext = self.authContextValue {
-                let settings = proxySettings(from: url)
-                if settings.1 {
-                    pendingURL = nil
-                    if let proxy = settings.0 {
-                        applyExternalProxy(proxy, accountManager: authContext.sharedContext.accountManager)
-                    } else {
-                        _ = updateProxySettingsInteractively(accountManager: authContext.sharedContext.accountManager, { current -> ProxySettings in
-                            return current.withUpdatedActiveServer(nil)
-                        }).start()
-                    }
-                }
+                if authContext.signIn.open(url) { pendingURL = nil }
                 if let route = passportUnavailableRoute(url) {
                     pendingURL = nil
                     showPassportUnavailable(for: mainWindow, cancellationURL: route.cancellationURL)

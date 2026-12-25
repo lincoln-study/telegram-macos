@@ -12,6 +12,7 @@ import TelegramContext
 import TelegramCore
 import TelegramEngineBackend
 import TelegramHelpers
+import TelegramLinks
 import TelegramTheme
 import TelegramUtils
 
@@ -22,6 +23,8 @@ public final class SignIn {
     public let screen: LoomScreenController
     public let modal: LoomNavigationHost
 
+    private let window: PlatformWindow
+    private let accountManager: AccountManager<TelegramAccountManagerTypes>
     private let updates: Disposable
     private let backend: LoomAppDataAuthBackend
 
@@ -39,7 +42,7 @@ public final class SignIn {
         let opened = accounts.states |> map { (primary: $0.primary, accounts: $0.accounts.map { ($0.0, $0.1) }) }
         let backend = LoomAppDataAuthBackend(account: request.account, accountManager: manager, activeAccounts: opened, otherAccountPhoneNumbers: request.phones, switchToAccount: switchToAccount, hooks: hooks)
         guard let environment = InputDataUIHooks.shared.loomEnvironment(theme), let screen = host.makeScreen(environment: environment, backend: backend) else { return nil }
-        (account, self.screen, self.backend) = (request.account, screen, backend)
+        (account, self.screen, self.backend, self.window, accountManager) = (request.account, screen, backend, window, manager)
         updates = managedAppConfigurationUpdates(accountManager: manager, network: account.network).start()
         modal = LoomNavigationHost(type(of: screen), screen, window)
         modal._frameRect = frame
@@ -59,6 +62,21 @@ public final class SignIn {
 
     public static func data(for call: LoomCall) -> LoomAppDataAuthBackend? {
         (call.origin as? LoomView).flatMap { LoomScreenController.account(of: $0) as? LoomAppDataAuthBackend ?? LoomScreenController.owner(of: $0)?.host() }
+    }
+
+    public func open(_ link: String) -> Bool {
+        let (server, isProxy) = proxySettings(from: link)
+        guard isProxy else { return false }
+        guard let server else {
+            _ = updateProxySettingsInteractively(accountManager: accountManager) {
+                ProxySettings(enabled: $0.enabled, servers: $0.servers, activeServer: nil, useForCalls: $0.useForCalls)
+            }.startStandalone()
+            return true
+        }
+        if LoomAppDataAccountBackend.acceptsProxy(server) {
+            confirmProxyBeforeSignIn(server, for: window) { [accountManager] in LoomAppDataAccountBackend.connectProxy(server, accountManager: accountManager) }
+        }
+        return true
     }
 
     public func applyExternalLoginCode(_ code: String) { backend.applyExternalLoginCode(code) }

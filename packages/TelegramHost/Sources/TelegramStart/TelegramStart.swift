@@ -31,7 +31,7 @@ public final class TelegramStart {
 
     public let window: PortableWindow
     public private(set) var unopened: String?
-    private let openLinks: ([String]) -> Void = { _ in }
+    private let waitingLinks = WaitingLinks()
     private let folder: URL
     private let warn: (String) -> Void
     private let language: AppLanguage
@@ -66,7 +66,7 @@ public final class TelegramStart {
         self.warn = warn
         DateUtils.setDateLocalizationFunc { _NSLocalizedString($0) }
         language = AppLanguage(in: folder)
-        shared = try StartAccounts.open(in: folder, usesTestServers: usesTestServers, links: links, openLinks: openLinks, warn: warn)
+        shared = try StartAccounts.open(in: folder, usesTestServers: usesTestServers, links: links, openLinks: waitingLinks.receive, warn: warn)
         System.updateScaleFactor(Platform.current.screens.main?.backingScaleFactor ?? System.backingScale)
         StartTheme.install { [shared] in shared.baseSettings.liteMode }
         LottieRemoteHooks.install(log: warn)
@@ -101,7 +101,8 @@ public final class TelegramStart {
         shared.observeSettings()
         subscriptions.add(language.follow(shared.accountManager))
         followAppearance(isDark)
-        if !links.isEmpty { openLinks(links) }
+        waitingLinks.open = { [unowned self] in openLink($0) }
+        waitingLinks.receive(links)
     }
 
     private func followAppearance(_ fixed: Bool?) {
@@ -143,6 +144,7 @@ public final class TelegramStart {
         main = context.map { MainWindow($0, window: window) }
         navigation.view.isHidden = main != nil
         if main == nil { window.rootController = navigation }
+        waitingLinks.openAll()
         guard context != nil, let screen, !open(screen, state: state) else { return }
         unopened = screen
         warn("\(screen) can't be opened")
@@ -153,6 +155,14 @@ public final class TelegramStart {
         signIn?.modal.close(animationType: .common)
         signIn = request.flatMap { SignIn($0, accounts: shared.openAccounts, window: window, frame: window.root.bounds, switchToAccount: { [shared] in shared.switchToAccount(id: $0, action: nil) }) }
         if let signIn { LoomScreens.present(signIn.modal, for: window, style: .sheet.animated(false), replacesSameClass: true, ordersFront: true) }
+        waitingLinks.openAll()
+    }
+
+    private func openLink(_ link: String) -> Bool {
+        guard context == nil else { return true }
+        guard let signIn, signIn.open(link) else { return false }
+        window.makeKeyAndOrderFront(nil)
+        return true
     }
 
     public func finish() {

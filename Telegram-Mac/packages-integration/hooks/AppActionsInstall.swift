@@ -337,7 +337,7 @@ private func installBrowserAppActions() {
             navigatedAway()
         }, hashtag: nil, command: nil, applyProxy: { proxy in
             context.window.makeKeyAndOrderFront(nil)
-            applyExternalProxy(proxy, accountManager: context.sharedContext.accountManager)
+            applyExternalProxy(proxy)
         }, confirm: confirm)
         execute(inapp: link, window: window)
     }
@@ -350,7 +350,7 @@ private func installBrowserAppActions() {
                 guard let mainWindow = appDelegate?.currentContext?.window else { return }
                 mainWindow.deminiaturize(nil)
                 mainWindow.makeKeyAndOrderFront(nil)
-                applyExternalProxy(proxy, accountManager: context.sharedContext.accountManager)
+                applyExternalProxy(proxy)
             })
             if case let .socks(_, settings, _, _) = link,
                (1...65535).contains(settings.port),
@@ -425,7 +425,7 @@ private func installGalleryAppActions() {
             context.bindings.globalSearch(hashtag, message.id.peerId, nil)
             close()
         }, applyProxy: { server in
-            applyExternalProxy(server, accountManager: context.sharedContext.accountManager)
+            applyExternalProxy(server)
             close()
         }, openBank: { _ in }, openPhoneNumber: nil, openTonAddress: nil, confirm: true)
     }

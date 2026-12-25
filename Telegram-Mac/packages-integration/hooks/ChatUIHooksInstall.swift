@@ -428,7 +428,7 @@ private func makeChatNavigationHooks() -> ChatNavigationHooks {
         let preview = LoomMediaImages.invoice(context: $0, invoice: $2)
         LoomScreens.open("payments.receipt", context: $0, state: preview.state.merging(["messageId": .int(Int($1.id))]) { $1 }, native: ["peerId": $1.peerId, "images": preview.images, "analyticsContext": $3 as Any], window: $0.window)
     }
-    hooks.applyExternalProxy = applyExternalProxy(_:accountManager:)
+    hooks.applyExternalProxy = { server, _ in applyExternalProxy(server) }
     hooks.showWallpaperPreview = { context, wallpaper, messageId, complete in
         LoomScreens.present("wallpaper.preview", context: context, native: ["wallpaper": wallpaper, "source": WallpaperSource.message(messageId, nil), "complete": { (_: TelegramWallpaper?) in complete() }], window: context.window)
     }

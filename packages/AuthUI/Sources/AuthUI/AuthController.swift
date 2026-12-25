@@ -9,7 +9,7 @@ import TelegramHelpers
 import TelegramTheme
 import TelegramUtils
 
-public func confirmProxyBeforeSignIn(_ server: ProxyServerSettings, for window: PlatformWindow, connect: @escaping () -> Void) {
+func confirmProxyBeforeSignIn(_ server: ProxyServerSettings, for window: PlatformWindow, connect: @escaping () -> Void) {
     var address = "\(server.host):\(server.port)"
     var warning = ""
     switch server.connection {

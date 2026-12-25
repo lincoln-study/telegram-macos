@@ -62,6 +62,24 @@ final class StartLinksTests: XCTestCase {
         }, isOver: { (try? $0.get())?.listener != nil })
     }
 
+    func testALinkWaitsUntilItOpensAndANewerStartReplacesIt() {
+        let links = WaitingLinks()
+        var asked: [String] = [], opening: Set<String> = []
+        links.receive(["tg://a", "tg://b"])
+        links.open = {
+            asked.append($0)
+            return opening.contains($0)
+        }
+        links.openAll()
+        opening = ["tg://a"]
+        links.openAll()
+        links.openAll()
+        XCTAssertEqual(asked, ["tg://a", "tg://b", "tg://a", "tg://b", "tg://b"])
+        links.receive(["tg://c"])
+        links.openAll()
+        XCTAssertEqual(asked.suffix(2), ["tg://c", "tg://c"])
+    }
+
     func testOnlyALinkThatTheDesktopPassesIsTaken() {
         func take(_ arguments: String...) -> [[String]] {
             var rest = arguments

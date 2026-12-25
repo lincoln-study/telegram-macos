@@ -24,10 +24,10 @@ final class ScreensTests: XCTestCase {
 
     override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
 
-    private func run(_ arguments: [String]) throws -> (status: Int32, elements: [[String: Any]], log: String) {
+    private func run(_ arguments: [String], link: String? = nil) throws -> (status: Int32, elements: [[String: Any]], log: String) {
         let tree = folder.appendingPathComponent("tree.json"), output = Pipe(), process = Process()
         process.executableURL = Bundle.main.bundleURL.appendingPathComponent(Self.program)
-        process.arguments = ["--root", folder.appendingPathComponent("root").path] + arguments + ["--shot", folder.appendingPathComponent("shot.png").path, "--tree", tree.path]
+        process.arguments = ["--root", folder.appendingPathComponent("root").path] + arguments + ["--shot", folder.appendingPathComponent("shot.png").path, "--tree", tree.path] + (link.map { ["--", $0] } ?? [])
         process.environment = ProcessInfo.processInfo.environment.merging(["HOME": folder.path, "XDG_CONFIG_HOME": folder.path, "XDG_DATA_HOME": folder.path]) { $1 }
         process.standardError = output
         try? FileManager.default.removeItem(at: tree)
@@ -236,20 +236,84 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(try page("--tap", "cancel", "--wait", "3", shows: "Log in by QR Code").contains("Log in by phone number"))
     }
 
-    func testTheStoredLanguageIsShownAtTheStart() throws {
-        let title = "Вход по QR-коду", stored = expectation(description: "The language is stored"), root = folder.appendingPathComponent("root")
-        let texts = Localization(version: 1, entries: [.string(key: "Login.QR.Title", value: title)])
-        let language = LocalizationSettings(primaryComponent: LocalizationComponent(languageCode: "ru", localizedName: "Русский", localization: texts, customPluralizationCode: nil), secondaryComponent: nil)
+    private func stored<T>(_ work: @escaping (AccountManagerModifier<TelegramAccountManagerTypes>) -> T) throws -> T {
+        let ends = expectation(description: "The stored settings are read"), root = folder.appendingPathComponent("root"), metadata = root.path + "/accounts-metadata"
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         initializeAccountManagement()
+        var result: T?
         do {
-            let accounts = AccountManager<TelegramAccountManagerTypes>(basePath: root.path + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: true,
+            let accounts = AccountManager<TelegramAccountManagerTypes>(basePath: metadata, isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: true,
                                                                        accessChallenge: AccountManagerAccessChallenge(prepare: { _ in }, resolve: { value, _ in value }, finishInitialization: {}),
                                                                        encryptionParameters: try DatabaseKey.open(in: root, secrets: Platform.current.secrets) { _ in }.encryption)
-            _ = accounts.transaction { $0.updateSharedData(SharedDataKeys.localizationSettings) { _ in PreferencesEntry(language) } }.start(completed: { stored.fulfill() })
-            wait(for: [stored], timeout: 10)
+            _ = accounts.transaction(work).start(next: { result = $0 }, completed: { ends.fulfill() })
+            wait(for: [ends], timeout: 10)
         }
+        let closes = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            FileManager.default.enumerator(atPath: metadata)?.contains { ($0 as? String)?.hasSuffix("-shm") == true } == false
+        }, object: nil)
+        wait(for: [closes], timeout: 10)
+        return try XCTUnwrap(result)
+    }
+
+    func testTheStoredLanguageIsShownAtTheStart() throws {
+        let title = "Вход по QR-коду"
+        let texts = Localization(version: 1, entries: [.string(key: "Login.QR.Title", value: title)])
+        let language = LocalizationSettings(primaryComponent: LocalizationComponent(languageCode: "ru", localizedName: "Русский", localization: texts, customPluralizationCode: nil), secondaryComponent: nil)
+        try stored { $0.updateSharedData(SharedDataKeys.localizationSettings) { _ in PreferencesEntry(language) } }
         XCTAssertTrue(try page(shows: title).contains("Log in by phone number"))
+    }
+
+    private func signInPage(opening link: String, answer: String...) throws -> (texts: Set<String>, proxy: ProxySettings) {
+        var page: Set<String> = [], proxy = ProxySettings.defaultSettings
+        for seconds in ["3", "10", "30"] where !page.contains(signIn) {
+            page = try texts(run(["--day", "--wait", seconds] + answer, link: link).elements)
+            proxy = try stored { $0.getSharedData(SharedDataKeys.proxySettings)?.get(ProxySettings.self) } ?? .defaultSettings
+        }
+        XCTAssertTrue(page.contains(signIn), "\(page)")
+        return (page, proxy)
+    }
+
+    func testAProxyLinkBeforeSigningInIsUsedOnlyAfterConnect() throws {
+        let link = "tg://socks?server=proxy.example.org&port=1080", server = ProxyServerSettings(host: "proxy.example.org", port: 1080, connection: .socks5(username: nil, password: nil))
+        func asks(_ page: Set<String>) -> Bool { page.contains { $0.hasPrefix("proxy.example.org:1080") } }
+
+        let asked = try signInPage(opening: link)
+        XCTAssertTrue(asks(asked.texts), "\(asked.texts)")
+        XCTAssertNil(asked.proxy.effectiveActiveServer)
+
+        let cancelled = try signInPage(opening: link, answer: "--key", "escape", "--wait", "2")
+        XCTAssertFalse(asks(cancelled.texts), "\(cancelled.texts)")
+        XCTAssertEqual(cancelled.proxy.servers, [])
+
+        let connected = try signInPage(opening: link, answer: "--key", "return", "--wait", "2")
+        XCTAssertFalse(asks(connected.texts), "\(connected.texts)")
+        XCTAssertEqual(connected.proxy.effectiveActiveServer, server)
+
+        let off = try signInPage(opening: "tg://socks")
+        XCTAssertNil(off.proxy.effectiveActiveServer)
+        XCTAssertEqual(off.proxy.servers, [server])
+    }
+
+    func testALinkThatCameWithAnOpenAccountAsksNothingAfterLoggingOut() throws {
+        let signedInAgain = "switched to the offline account"
+        _ = try page("--sample", folder.path, shows: "Saved Messages")
+        var page: Set<String> = [], log = ""
+        for seconds in ["3", "10", "30"] where !log.contains(signedInAgain) {
+            let steps = ["--open", "settings.logout", "--tap", "modal.accept", "--wait", seconds, "--key", "return", "--wait", seconds]
+            let result = try run(["--day", "--wait", seconds, "--sample", folder.path] + steps, link: "tg://socks?server=proxy.example.org&port=1080")
+            (page, log) = (texts(result.elements), result.log)
+        }
+        XCTAssertTrue(log.contains(signedInAgain), log)
+        XCTAssertFalse(page.contains { $0.contains("proxy.example.org") }, "\(page)")
+    }
+
+    func testALinkWithoutAProxyOrWithAWrongOneAsksNothingBeforeSigningIn() throws {
+        let plain = try signInPage(opening: "tg://settings").texts
+        for link in ["tg://resolve?domain=example", "tg://socks?server=proxy.example.org&port=99999", "tg://proxy?server=proxy.example.org&port=443&secret=zz"] {
+            let opened = try signInPage(opening: link)
+            XCTAssertEqual(opened.texts, plain, link)
+            XCTAssertEqual(opened.proxy.servers, [], link)
+        }
     }
 
     func testAnOpenedAccountShowsItsSettings() throws {

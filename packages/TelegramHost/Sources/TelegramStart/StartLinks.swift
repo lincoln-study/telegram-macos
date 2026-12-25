@@ -6,6 +6,18 @@ import PlatformLinux
 import PlatformWindows
 #endif
 
+final class WaitingLinks {
+    var open: (String) -> Bool = { _ in false }
+    private var links: [String] = []
+
+    func receive(_ links: [String]) {
+        self.links = links
+        openAll()
+    }
+
+    func openAll() { links = links.filter { !open($0) } }
+}
+
 enum StartLinks {
     static func hold(_ folder: URL, links: [String], openLinks: @escaping ([String]) -> Void, warn: (String) -> Void) throws -> (lock: PlatformFileLock, listener: AnyObject?) {
         let path = folder.appendingPathComponent("lock").path
