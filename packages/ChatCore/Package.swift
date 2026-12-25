@@ -58,7 +58,7 @@ package = Package(
             .product(name: "LoomUI", package: "Loom"), .product(name: "TextDetection", package: "LoomTelegramAPI"), .product(name: "RichTextEditorCore", package: portableOnly ? "TelegramEngine" : "RichTextEditor"),
             .product(name: "ChatInputText", package: "InputView"), .product(name: "TelegramScreenBackend", package: "TelegramCoreBackend"),
         ]),
-        .testTarget(name: "ChatCoreTests", dependencies: ["ChatCore", "SharedCore", "ChatModeTypes", "TelegramUtils", .product(name: "InputView", package: "InputView"), .product(name: "LoomCompiler", package: "Loom"), "PlatformServices"]),
+        .testTarget(name: "ChatCoreTests", dependencies: ["ChatCore", "SharedCore", "ChatHistoryModel", "ChatModeTypes", "InstantPageRendering", "PlatformServices", "TelegramTheme", "TelegramUtils", .product(name: "InputView", package: "InputView"), .product(name: "LoomCompiler", package: "Loom"), .product(name: "LoomCore", package: "Loom"), .product(name: "LoomUI", package: "Loom")]),
     ]
 )
 } else {

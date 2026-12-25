@@ -552,7 +552,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         let webpage = RichTextPreviewLayout.webpage(page)
         return layoutInstantPageV2(webpage: webpage, instantPage: page, boundingWidth: width, horizontalInset: 0, theme: theme,
                                    toggledDetails: toggled ?? entry.additionalData.detailsExpanded, fitToWidth: true, computeRevealCharacterRects: reveal,
-                                   codeSyntaxThemeKeys: ChatHistoryUIHooks.shared.generateSyntaxThemeParams(presentation, bubbled, isIncoming),
+                                   codeSyntaxThemeKeys: ChatCodeColors.palette(presentation, bubbled: bubbled, isIncoming: isIncoming),
                                    codeTextColor: presentation.chat.bubble(isIncoming, bubbled).monospacedPre,
                                    collageMosaic: collageMosaic,
                                    mediaBleed: bubbled ? ChatCompactRowGeometry.bubbleInset - 1 : 0,

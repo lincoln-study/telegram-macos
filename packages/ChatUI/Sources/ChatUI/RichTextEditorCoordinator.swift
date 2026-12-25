@@ -175,7 +175,10 @@ final class RichTextEditorCoordinator {
     static func installSyntaxHighlighter(on editor: RichTextEditorView,
                                                 theme: @escaping () -> TelegramPresentationTheme) {
         editor.registerSyntaxHighlighter { language, code, completion in
-            ChatInputUIHooks.shared.highlightRichTextSyntax(language, code, theme, completion)
+            CodeSyntax.syntax(code: code, language: language, theme: ChatCodeColors.style(theme(), fontSize: 14)) { highlight in
+                let tokens = highlight?.spans.map { RichTextSyntaxToken(range: $0.range, color: $0.color) }
+                DispatchQueue.main.async { completion(tokens) }
+            }
         }
     }
 

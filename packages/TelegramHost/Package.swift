@@ -116,6 +116,7 @@ let package = Package(
             .product(name: "FeatureScreensUI", package: "FeatureScreensUI"),
             .product(name: "HiddenChats", package: "HiddenChats"),
             .product(name: "InputDataUI", package: "InputDataUI"),
+            .product(name: "InstantPageRendering", package: "InstantPageRendering"),
             .product(name: "IsolatedProcess", package: "PlatformIsolation"),
             .product(name: "LoomCompiler", package: "Loom"),
             .product(name: "LoomCore", package: "Loom"),

@@ -54,8 +54,7 @@ public enum ChatMessageEntities {
                                hashtag: @escaping (String) -> Void = { _ in }) -> ChatTextSpans {
         let blocks = ChatTextSpans.Blocks(quote: .init(main: theme.colors.accent), code: theme.chat.bubble(false, false).activity,
                                           pre: pre, isDark: theme.colors.isDark, separatesParagraphs: false, syntax: { text, range, language in
-            guard ChatHistoryUIHooks.isInstalled else { return [] }
-            return ChatHistoryUIHooks.shared.codeSyntax(text, range, language, nil, false, false, isDark, textColor, fontSize, [:], { _, _ in })
+            ChatCodeColors.spans(in: text, range: range, language: language, style: ChatCodeColors.style(theme, isDark: isDark, textColor: textColor, fontSize: fontSize))
         })
         return entitySpans(text, entities: entities, message: nil, context: context, fontSize: fontSize, textColor: textColor,
                            linkColor: linkColor, codeColor: code, emoji: .embedded([:]), blocks: blocks, underlineLinks: underlineLinks) { type, text in

@@ -171,9 +171,6 @@ public enum ChatHistoryTranslationSource {
 }
 
 public struct ChatHistoryUIHooks {
-    public var codeSyntax: (String, NSRange, String?, Message?, Bool, Bool, Bool, PlatformColor, CGFloat, [CodeSyntaxKey : CodeSyntaxResult], @escaping (CodeSyntaxKey, SyntaxterTheme) -> Void) -> [(range: NSRange, color: PlatformColor)] = { _, _, _, _, _, _, _, _, _, _, _ in [] }
-    public var generateSyntaxThemeParams: (TelegramPresentationTheme, Bool, Bool) -> [String: PlatformColor] = { _, _, _ in [:] }
-
     public func showShareMessagesObserved(_ context: any AccountContextProtocol, _ message: Message, groupedMessages: [Message]? = nil, analyticsContext: AnalyticsContext) {
         var origin = Analytics.shared.captureContext(engine: context.engine, peerId: context.peerId, inherited: analyticsContext).restricting(peerId: message.id.peerId)
         for groupedMessage in groupedMessages ?? [] {

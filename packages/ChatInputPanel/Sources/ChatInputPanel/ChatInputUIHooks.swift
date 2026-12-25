@@ -7,7 +7,6 @@ import Postbox
 import TelegramCore
 import TelegramContext
 import TelegramTheme
-import RichTextEditorViews
 import RichTextEditorCore
 import InputDataUI
 
@@ -62,19 +61,16 @@ public struct ChatInputUIHooks {
     public static var bindAudio: (any AccountContextProtocol, @escaping (String) -> MediaResource?, @escaping (String) -> Void) -> (key: String, close: () -> Void) = { _, _, _ in ("", {}) }
     public let bindEntertainment: (ChatInteraction) -> Void
     public let wallet: Any?
-    public let highlightRichTextSyntax: (String, String, @escaping () -> TelegramPresentationTheme, @escaping ([RichTextSyntaxToken]?) -> Void) -> Void
     public let isEntertainmentSidebarAvailable: (PlatformWindow?) -> Bool
     public let isEntertainmentSidebarVisible: (PlatformWindow?) -> Bool
     public let updateEntertainmentSidebar: (Bool) -> Void
 
     public init(bindEntertainment: @escaping (ChatInteraction) -> Void,
                 wallet: Any?,
-                highlightRichTextSyntax: @escaping (String, String, @escaping () -> TelegramPresentationTheme, @escaping ([RichTextSyntaxToken]?) -> Void) -> Void,
                 isEntertainmentSidebarAvailable: @escaping (PlatformWindow?) -> Bool,
                 updateEntertainmentSidebar: @escaping (Bool) -> Void,
                 isEntertainmentSidebarVisible: @escaping (PlatformWindow?) -> Bool = { _ in false }) {
         (self.bindEntertainment, self.wallet) = (bindEntertainment, wallet)
-        self.highlightRichTextSyntax = highlightRichTextSyntax
         (self.isEntertainmentSidebarAvailable, self.isEntertainmentSidebarVisible) = (isEntertainmentSidebarAvailable, isEntertainmentSidebarVisible)
         self.updateEntertainmentSidebar = updateEntertainmentSidebar
     }
@@ -99,7 +95,6 @@ public struct ChatInputUIHooks {
 
     public static let placeholder = ChatInputUIHooks(
         bindEntertainment: { _ in }, wallet: nil,
-        highlightRichTextSyntax: { _, _, _, completion in completion(nil) },
         isEntertainmentSidebarAvailable: { _ in false }, updateEntertainmentSidebar: { _ in }
     )
 }

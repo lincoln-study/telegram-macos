@@ -19,7 +19,7 @@ import TelegramMedia
 
 enum StartChat {
     static func install() {
-        ChatInputUIHooks.install(ChatInputUIHooks(bindEntertainment: { EntertainmentPanel.binding($0.context.bindings.entertainment())?.update(with: $0) }, wallet: ChatInputWalletHooks(), highlightRichTextSyntax: { $3(nil) },
+        ChatInputUIHooks.install(ChatInputUIHooks(bindEntertainment: { EntertainmentPanel.binding($0.context.bindings.entertainment())?.update(with: $0) }, wallet: ChatInputWalletHooks(),
                                                   isEntertainmentSidebarAvailable: { _ in StartContext.current?.panes?.offersEmoji == true },
                                                   updateEntertainmentSidebar: { StartContext.current?.panes?.focusEmoji(FastSettings.sidebarShown, animated: $0) },
                                                   isEntertainmentSidebarVisible: { _ in StartContext.current?.panes?.showsEmoji == true }))
