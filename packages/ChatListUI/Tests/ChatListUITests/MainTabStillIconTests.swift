@@ -87,9 +87,22 @@ final class MainTabStillIconTests: XCTestCase {
         try host(icon)
         run(5) { icon.isStill }
         let before = try XCTUnwrap(picture(icon))
+        XCTAssertEqual(icon.drawnColor, LoomTheme.light.color(.token("text"), default: "text"))
         view?.runtime.set("selected", .bool(true))
         view?.updateNow()
         XCTAssertFalse(try XCTUnwrap(picture(icon)) === before)
+        XCTAssertEqual(icon.drawnColor, LoomTheme.light.color(.token("accent"), default: "text"))
+    }
+
+    func testATabPressedAgainAndAgainGetsItsStillIconToo() throws {
+        let icon = MainTabLottieLayer(sticker: .tab_chats)
+        try host(icon)
+        for _ in 0 ..< 8 {
+            icon.play()
+            run(MainTabLottieLayer.patience / 2)
+        }
+        XCTAssertTrue(icon.isStill)
+        XCTAssertEqual(icon.drawnColor, LoomTheme.light.color(.token("text"), default: "text"))
     }
 
     func testTheAnimationIsShownWithoutTheStillIcon() throws {

@@ -373,7 +373,7 @@ final class MainTabLottieLayer: LoomHostedArtwork {
     private var size: CGSize = .zero
     private var pendingPlay = false
     private var attempt = 0
-    private var drawnColor: LoomColor?
+    private(set) var drawnColor: LoomColor?
     private(set) var isStill = false
 
     init(sticker: LocalAnimatedSticker) {
@@ -403,10 +403,10 @@ final class MainTabLottieLayer: LoomHostedArtwork {
 
     private func start(playing: Bool) {
         guard size.width > 0, size.height > 0, let color else { return }
-        attempt += 1
+        if drawnColor != nil { attempt += 1 }
         if isStill { showStill(color) }
         Queue.mainQueue().after(Self.patience) { [weak self, attempt] in
-            guard let self, self.attempt == attempt, self.drawnColor != color else { return }
+            guard let self, self.attempt == attempt, let color = self.color, self.drawnColor != color else { return }
             self.showStill(color)
         }
         guard let data = sticker.data else { return }
