@@ -111,7 +111,6 @@ open class AppContext<Shared: AppShared & SharedAccountContextProtocol>: Account
             }
         }))
         subscriptions.add(askForLanguage(context))
-        subscriptions.add(DeliveredNotifications.clearRead(of: account))
     }
 
     private func observeFreeSpace() {
