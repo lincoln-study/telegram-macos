@@ -414,23 +414,29 @@ private final class PortablePopup: PortableWindow, PopupWindow {
 
 private final class PortableOverlay: PortableWindow, OverlayWindow {
     private(set) weak var host: HandlerWindow?
-    let margin: CGFloat
+    let margin: CGFloat = 0
 
-    init(over host: HandlerWindow, margin: CGFloat) {
-        (self.host, self.margin) = (host, margin)
+    init(over host: HandlerWindow) {
+        self.host = host
         super.init(size: host.frame.size)
         (_canBecomeKey, isVisible, isKeyWindow) = (false, false, false)
+        (root.autoresizingMask, root.isEventLess) = ([.width, .height], true)
         pointerHost = host as? LoomViewWindow
         followHost()
     }
 
-    var isAttached: Bool { isVisible }
-    func attach() {
-        followHost()
-        orderFront(nil)
+    override func show(_ view: LoomView) {
+        super.show(view)
+        (view.autoresizingMask, view.passesThroughNonInteractive) = ([.width, .height], true)
     }
 
-    func detach() { orderOut(nil) }
+    var isAttached: Bool { root.superview != nil }
+    func attach() {
+        followHost()
+        (host as? LoomViewWindow)?.root.addSubview(root)
+    }
+
+    func detach() { root.removeFromSuperview() }
 }
 
 extension LoomPopoverSurface: PopoverPanel {
@@ -505,7 +511,7 @@ final class PortableHosts: HostProvider {
 
     func popupWindow(_ rect: CGRect) -> PopupWindow { PortablePopup(rect) }
     func popupPanel(_ rect: CGRect, holding owner: AnyObject?) -> PlatformWindow { PortablePopup(rect, holding: owner) }
-    func overlayWindow(over host: HandlerWindow, margin: CGFloat) -> OverlayWindow? { PortableOverlay(over: host, margin: margin) }
+    func overlayWindow(over host: HandlerWindow, margin: CGFloat) -> OverlayWindow? { PortableOverlay(over: host) }
     func documentWindow(name: String, title: String, size: CGSize, minimum: CGSize) -> DocumentWindow {
         let window = PortableWindow(size: size)
         (window.name, window.title, window.minSize) = (name, title, minimum)
