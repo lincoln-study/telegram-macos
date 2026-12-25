@@ -430,6 +430,7 @@ private final class PortableOverlay: PortableWindow, OverlayWindow {
         (view.autoresizingMask, view.passesThroughNonInteractive) = ([.width, .height], true)
     }
 
+    override var pointerLocation: CGPoint { host?.pointerLocation ?? super.pointerLocation }
     var isAttached: Bool { root.superview != nil }
     func attach() {
         followHost()
