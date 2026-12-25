@@ -56,17 +56,19 @@ let linuxTests: [String] = []
 let helperPackages: [String] = []
 let helperTests: [Target.Dependency] = []
 #else
-let helperPackages = ["GalleryUI", "HiddenChats", "PlatformIsolation"]
+let helperPackages = ["ChatDrawnRows", "GalleryUI", "HiddenChats", "PlatformIsolation"]
 let helperTests: [Target.Dependency] = [
     .product(name: "ApiCredentials", package: "ApiCredentials"),
     .product(name: "AvatarEditorUI", package: "AvatarEditorUI"),
     .product(name: "ChatCore", package: "ChatCore"),
+    .product(name: "ChatDrawnRows", package: "ChatDrawnRows"),
     .product(name: "ChatListUI", package: "ChatListUI"),
     .product(name: "ChatModeTypes", package: "ChatModeTypes"),
     .product(name: "ChatUI", package: "ChatUI"),
     .product(name: "GalleryUI", package: "GalleryUI"),
     .product(name: "HiddenChats", package: "HiddenChats"),
     .product(name: "IsolatedProcess", package: "PlatformIsolation"),
+    .product(name: "LoomTelegram", package: "LoomTelegram"),
     .product(name: "MediaRecorder", package: "MediaRecorder"),
     .product(name: "ModelPreviewGLTF", package: "ModelPreviewUI"),
     .product(name: "SettingsUI", package: "SettingsUI"),
