@@ -391,7 +391,7 @@ if layout == 1 {
                             ["separator": true],
                             ["id": ["action": "logout", "id": a.id], "title": l10n("AccountSettings.DeleteAccount"), "destructive": true, "icon": "menu_delete"]
                         ])
-                    }.accessibility(title, role: "button").id("account:" + a.id)
+                    }.accessibility(title, role: "button", value: a.unread > 0 ? str(a.unread) : "").id("account:" + a.id)
                 }
                 if canAdd { AccountDetail(id: "add_account", title: l10n("EditAccount.AddAccount")) }
             }

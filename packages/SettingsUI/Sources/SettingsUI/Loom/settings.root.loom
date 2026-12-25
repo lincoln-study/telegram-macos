@@ -545,7 +545,7 @@ component AccountRow(a, isCurrent = false) {
                 ["id": ["action": "delete", "id": a.id], "title": l10n("AccountSettings.DeleteAccount"), "destructive": true, "icon": "menu_delete"]
             ])
         }
-    }.accessibility(trust == "" ? title : title + ", " + trust, role: "button").id("account:\(a.id)")
+    }.accessibility(trust == "" ? title : title + ", " + trust, role: "button", value: a.unread > 0 ? str(a.unread) : "").id("account:\(a.id)")
 }
 
 component AccountHeader(header) {

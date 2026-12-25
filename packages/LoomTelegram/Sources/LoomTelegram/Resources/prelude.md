@@ -400,7 +400,7 @@ The chat list search, tab bar and header, the empty-chat widgets, the profile an
 | `TabStripItem(tab:index:selected:height:left:right:top:bottom:size:weight:active:inactive:selector:id:menu:)` | Individual scrollable tab item inside `TabStrip` |
 | `DatePickerLabel(title:width:height:label:)` | Centred truncated label inside `DatePicker` |
 | `StickerHeaderContent(source:size:bottom:)` | Animated sticker `Media` centred with bottom spacing inside `StickerHeader` |
-| `MenuPeerRow(title:avatar:status:ring:lock:enabled:selected:pick:)` | Peer row item used inside `Menu` |
+| `MenuBadge(text:)` / `MenuPeerRow(title:avatar:status:ring:lock:enabled:selected:pick:)` | `Counter` under its older name / peer row item used inside `Menu` |
 | `ShimmerBlock(radius:background:color:shine:fill:band:vertical:within:at:)` | Loading skeleton rectangle with animated `gradient(type: "shimmer")` sweep |
 | `Glare(radius:curve:color:within:at:)` | Diagonal highlight glare sweep over a card or badge |
 | `InviteLinkButton(title:id:enabled:)` / `InviteLinkBox(id:text:url:copy:menu:textColor:state:short:usage:usageColor:avatars:usageShift:)` / `InviteLinkRow(id:url:title:status:expires:start:expired:revoked:limited:paid:)` | Invite link action button, copyable URL box with usage avatars, and invite link list row with expiry `FireTimer` |
