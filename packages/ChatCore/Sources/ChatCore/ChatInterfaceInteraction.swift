@@ -1033,7 +1033,7 @@ public final class ChatInteraction {
     
     public static let maxInput:Int32 = 50000
     public var messageLengthLimit: Int32 {
-        Int32(context.isPremium ? context.premiumLimits.message_length_limit_premium : context.premiumLimits.message_length_limit_default)
+        Int32(context.limit(.messageLength))
     }
     public var maxInputCharacters: Int32 {
         let presentation = self.presentation
@@ -1041,7 +1041,7 @@ public final class ChatInteraction {
             return ChatInteraction.maxInput
         }
         guard editState.hasCaptionedMedia else { return messageLengthLimit }
-        return Int32(context.isPremium ? context.premiumLimits.caption_length_limit_premium : context.premiumLimits.caption_length_limit_default)
+        return Int32(context.limit(.captionLength))
     }
 
     public func applyProxy(_ server:ProxyServerSettings) -> Void {
