@@ -2,6 +2,8 @@ import Colors
 import XCTest
 import Foundation
 import ColorPalette
+import ChatCore
+import InputDataUI
 import Strings
 import TelegramTheme
 import ThemeSettings
@@ -83,6 +85,23 @@ final class ChatReactionsChipContrastTests: XCTestCase {
                     XCTAssertEqual(chip.overlay, render == .bubble && outside && wallpaper)
                 }
             }
+        }
+    }
+    func testAChosenChipInTheColorOfAFileCanBeRead() {
+        let saved = LoomSkinHost.chat
+        func apply(_ chat: LoomChatStyle?) {
+            LoomSkinHost.chat = chat
+            NotificationCenter.default.post(name: LoomSkinHost.changed, object: nil)
+        }
+        defer { apply(saved) }
+        _ = ChatHistoryMetrics.current
+        apply(LoomChatStyle(tokens: ["reactionFileTint": 1], bubbles: nil))
+        XCTAssertEqual(ChatHistoryMetrics.current.reactionFileTint, 1)
+        for (accent, ink) in [(PlatformColor(0xffcc00), PlatformColor(0x000000)), (PlatformColor(0x2481cc), PlatformColor(0xffffff))] {
+            let palette = dayClassicPalette.withAccentColor(PaletteAccentColor(accent))
+            let theme = generateTheme(palette: palette, cloudTheme: nil, bubbled: true, fontSize: 13, wallpaper: ThemeWallpaper(), liquidGlass: false)
+            let chip = ChatReactionsLayout.Theme.Current(theme: theme, renderType: .bubble, isIncoming: true, isOutOfBounds: false, hasWallpaper: false, isStars: false)
+            XCTAssertEqual([chip.selectedColor, chip.textSelectedColor], [accent, ink])
         }
     }
 }

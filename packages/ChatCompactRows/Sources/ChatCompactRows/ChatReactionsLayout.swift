@@ -61,7 +61,7 @@ public final class ChatReactionsLayout {
                 background = file.withAlphaComponent(isIncoming ? 0.12 : 0.18)
                 text = isIncoming ? colors.chatReplyTitleBubble_incoming : colors.chatReplyTitleBubble_outgoing
                 selection = file
-                selectedText = isIncoming ? colors.fileActivityForegroundBubble_incoming : colors.fileActivityForegroundBubble_outgoing
+                selectedText = isIncoming ? file.readableInk : colors.fileActivityForegroundBubble_outgoing
             } else if renderType == .bubble, !isIncoming {
                 text = theme.chat.bubble(false, true).grayText
                 background = text.withAlphaComponent(0.15)
