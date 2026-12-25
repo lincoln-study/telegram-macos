@@ -4,7 +4,6 @@ import InstantPageRendering
 import LoomTelegram
 import TelegramMedia
 import ChatHistoryModel
-import HTMLBubbles
 import HiddenChats
 import HostedRows
 import FeatureNavigation
@@ -209,29 +208,6 @@ public enum ChatLoomScreens {
             interaction.update { $0.updatingHeader { $0.peer = peer } }
             return LoomChatRows(interaction: interaction).eventLog
         }
-        ChatHTMLDemoHooks.install(ChatHTMLDemoHooks(
-            chatIds: {
-                HTMLDemoCatalog.chats.map(\.id)
-            },
-            chatPreview: { id in
-                HTMLDemoCatalog.chat(id).map {
-                    ChatHTMLDemoPreview(id: $0.id, peer: $0.peer, previewText: $0.previewText)
-                }
-            },
-            makeCache: {
-                HTMLDemoChatCache()
-            },
-            makeContents: { cache, id, accountPeerId, accountName, openDemoRival, openExternalLink in
-                guard let chat = HTMLDemoCatalog.chat(id) else {
-                    return nil
-                }
-                let demoCache = (cache as? HTMLDemoChatCache) ?? HTMLDemoChatCache()
-                let contents = demoCache.contents(chat: chat, accountPeerId: accountPeerId, accountName: accountName)
-                contents.openDemoRival = openDemoRival
-                contents.openExternalLink = openExternalLink
-                return contents
-            }
-        ))
     }
 
     private static func featureHiddenChatsVisibility(_ value: HiddenChatsVisibility) -> FeatureHiddenChatsVisibility {

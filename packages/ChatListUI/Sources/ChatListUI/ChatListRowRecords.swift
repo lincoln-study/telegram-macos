@@ -10,6 +10,7 @@ import InlineStickerLayer
 import TelegramTheme
 import TelegramUtils
 import ChatModeTypes
+import HTMLBubbles
 import InputDataUI
 import TelegramMediaResources
 import LoomCore
@@ -110,7 +111,7 @@ enum ChatListLoomRows {
         case let .aiChat(item, appearMode, hideContent):
             return (chat(item.peer, AIChatListRowItem.previewMessages(item), readState: AIChatListRowItem.readState(item), appearMode: appearMode, hideContent: hideContent), Synthetic(title: item.title, pinned: item.pinned != nil, card: false))
         case let .htmlDemo(_, id):
-            guard let demo = ChatHTMLDemoHooks.shared.chatPreview(id) else { return nil }
+            guard let demo = HTMLDemoCatalog.chat(id) else { return nil }
             return (chat(EnginePeer(demo.peer), HTMLDemoChatListRowItem.previewMessages(demo), readState: nil), Synthetic(title: nil, pinned: false, card: false))
         default:
             return nil
