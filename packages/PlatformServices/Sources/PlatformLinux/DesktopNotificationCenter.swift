@@ -49,6 +49,7 @@ public final class DesktopNotificationCenter: DesktopNotifications {
     private var waiting: [(DesktopNotificationCapabilities?) -> Void] = []
     private var lastSound = -TimeInterval.infinity
     private var quitting: NSObjectProtocol?
+    private var stopping: DispatchSemaphore?
 
     public init(bus: DesktopNotificationBus, isolate: ((@escaping () -> Void) -> Void)? = nil,
                 deliver: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) },
@@ -136,6 +137,10 @@ public final class DesktopNotificationCenter: DesktopNotifications {
     }
 
     private func submit(_ post: Post) {
+        guard stopping == nil else { return finish(post, .cancelled) }
+        if quitting == nil {
+            quitting = NotificationCenter.default.addObserver(forName: Platform.current.application.notification(.willTerminate), object: nil, queue: nil) { [weak self] _ in self?.removeAllBeforeQuitting() }
+        }
         switch server {
         case .connecting:
             let key = DesktopNotifications.Key(post.request)
@@ -145,9 +150,6 @@ public final class DesktopNotificationCenter: DesktopNotifications {
         case .unavailable:
             finish(post, .unavailable)
         case let .ready(capabilities):
-            if quitting == nil {
-                quitting = NotificationCenter.default.addObserver(forName: Platform.current.application.notification(.willTerminate), object: nil, queue: nil) { [weak self] _ in self?.removeAllBeforeQuitting() }
-            }
             let call = DesktopNotificationCall(post.request, reply: replyAction(for: post.request.categoryIdentifier), capabilities: capabilities)
             let update = store.post(post.request, call: call)
             for case let .notify(ticket, _, _) in update.commands { sent[ticket] = post }
@@ -158,10 +160,15 @@ public final class DesktopNotificationCenter: DesktopNotifications {
     private func removeAllBeforeQuitting() {
         let removed = DispatchSemaphore(value: 0)
         onQueue(ifReleased: { removed.signal() }) { center in
-            center.apply(center.store.removeDelivered(identifiers: center.store.delivered.map(\.identifier)))
-            removed.signal()
+            center.stopping = removed
+            center.removeAll(removed)
         }
         _ = removed.wait(timeout: .now() + 1)
+    }
+
+    private func removeAll(_ removed: DispatchSemaphore) {
+        apply(store.removeDelivered(identifiers: store.delivered.map(\.identifier)))
+        if !store.awaitsReplies { removed.signal() }
     }
 
     private func receive(_ signal: DesktopNotificationSignal) {
@@ -185,8 +192,9 @@ public final class DesktopNotificationCenter: DesktopNotifications {
     private func acknowledge(_ ticket: UInt64, id: UInt32?) {
         let id = id ?? 0
         apply(store.acknowledge(ticket: ticket, id: id))
+        stopping.map(removeAll)
         guard let post = sent.removeValue(forKey: ticket) else { return }
-        if id != 0 { playSound(of: post.request) }
+        if id != 0, stopping == nil { playSound(of: post.request) }
         finish(post, id == 0 ? .rejected : nil)
     }
 

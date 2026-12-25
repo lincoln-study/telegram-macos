@@ -82,6 +82,7 @@ public struct DesktopNotificationStore {
 
     public var pending: [PlatformDeliveredNotification] { notifications(pendingRecords) }
     public var delivered: [PlatformDeliveredNotification] { notifications(deliveredRecords) }
+    var awaitsReplies: Bool { !tickets.isEmpty }
 
     private func notifications(_ records: [Key: Record]) -> [PlatformDeliveredNotification] {
         records.values.sorted { $0.ticket < $1.ticket }.map(\.notification)
