@@ -135,12 +135,14 @@ public extension Message {
         return nil
     }
     
-    var hasVanishingMedia: Bool {
-        guard id.peerId.namespace == Namespaces.Peer.CloudUser, autoclearTimeout != nil, let media = media.first else { return false }
+    var hasVanishingMedia: Bool { id.peerId.namespace == Namespaces.Peer.CloudUser && hasTimedMedia }
+
+    var hasTimedMedia: Bool {
+        guard id.peerId.namespace != Namespaces.Peer.SecretChat, autoclearTimeout != nil, let media = media.first else { return false }
         return media is TelegramMediaImage || (media.isVideoFile && !media.isInstantVideo)
     }
 
-    internal var vanishingMediaText: String? {
+    var vanishingMediaText: String? {
         switch (media.first as? TelegramMediaExpiredContent)?.data {
         case .image: return L.serviceMessage.expiredPhoto
         case .file: return L.serviceMessage.expiredVideo

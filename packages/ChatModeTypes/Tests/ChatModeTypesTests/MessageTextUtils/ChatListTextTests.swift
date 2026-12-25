@@ -161,10 +161,16 @@ final class ChatListTextTests: XCTestCase {
         let opened: [(TelegramMediaExpiredContentData, String)] = [(.image, L.serviceMessage.expiredPhoto), (.file, L.serviceMessage.expiredVideo), (.voiceMessage, L.serviceMessage.expiredVoiceMessage), (.videoMessage, L.serviceMessage.expiredVideoMessage)]
         let waiting: [(Media, String)] = [(photo, L.chatList.serviceDestructingPhoto), (file([]), L.chatList.serviceDestructingVideo)]
         for (media, line) in waiting + opened.map({ (TelegramMediaExpiredContent(data: $0.0), $0.1) }) {
-            XCTAssertEqual(texts(message("Hello", [.init(range: 0 ..< 5, type: .Italic)], attributes: [timer], media: [media])), Array(repeating: line, count: 3))
+            for caption in ["Hello", ""] {
+                XCTAssertEqual(texts(message(caption, [.init(range: 0 ..< 5, type: .Italic)], attributes: [timer], media: [media])), Array(repeating: line, count: 3))
+            }
         }
         XCTAssertEqual(texts(message("Hello", media: [photo])).filter { $0.contains("Hello") }.count, 3)
         XCTAssertFalse(message(attributes: [timer], media: [file(.instantRoundVideo)]).hasVanishingMedia)
+        let places = [Namespaces.Peer.CloudUser, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel, Namespaces.Peer.SecretChat].map { MessageId(peerId: PeerId(namespace: $0, id: ._internalFromInt64Value(1)), namespace: Namespaces.Message.Cloud, id: 1) }
+        let pictures = places.map { message(attributes: [timer], media: [photo]).withUpdatedId($0) }
+        XCTAssertEqual(pictures.map(\.hasVanishingMedia), [true, false, false, false])
+        XCTAssertEqual(pictures.map(\.hasTimedMedia), [true, true, true, false])
     }
 
     func testStylesAndDatesFollowCustomEmojiOfAnyLength() {
