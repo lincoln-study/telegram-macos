@@ -3,6 +3,8 @@ meta analytics = "ai.floating_bubble"
 meta acceptsFocus = false
 meta chrome = true
 
+import previews from "telegram:preview"
+
 enum Face { duck, sparkles, avatar, reply, busy }
 
 state bubble = [
@@ -37,7 +39,6 @@ on hideChat(from, popped) {
     }
 }
 
-func label(n) { n > 99 ? "99+" : "" + n }
 func faceFor(inputs) -> Face = inputs.duck ? Face.duck
     : inputs.eagerness == 2 ? Face.reply
     : (inputs.busy || inputs.finishing) && inputs.hasBusyIndicator ? Face.busy
@@ -157,14 +158,14 @@ if chatSurface {
             Spacer().frame(width: 80, height: 80)
             if bubble.selected > 0 {
                 BubbleCount(variant: .selection) {
-                    Label(text: label(bubble.selected), role: .badge).lineLimit(1).pixelCenter("round").id("selectedText")
+                    Label(text: previews.cappedCount(bubble.selected), role: .badge).lineLimit(1).pixelCenter("round").id("selectedText")
                 }
                     .transition("bounce").animation(duration: 0.2, curve: "easeOut").offset(x: 8, y: 8).id("selected")
             }
             if bubble.unread > 0 {
                 ZStack(alignment: .center) {
                     Surface(role: .live, shape: .capsule) { ZStack(alignment: .center) {
-                        Label(text: label(bubble.unread), role: .badge, tone: .onColor).lineLimit(1).pixelCenter("round").id("unreadText")
+                        Label(text: previews.cappedCount(bubble.unread), role: .badge, tone: .onColor).lineLimit(1).pixelCenter("round").id("unreadText")
                     }.padding(h: 5).frame(minWidth: 18, height: 18) }
                 }.frame(width: 60, height: 18).offset(x: 29.8, y: 11).id("unread")
             }

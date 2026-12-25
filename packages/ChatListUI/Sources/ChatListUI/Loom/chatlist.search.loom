@@ -208,7 +208,7 @@ func presentEmptyList(row) = row.emptyType == "bots"
 
 
 component Badge(text, muted, active) {
-    UnreadCount(variant: .row, text: text, state: active ? "selected" : muted ? "muted" : "unread", smooth: smoothText)
+    UnreadCount(variant: .row, text: text, state: fields.badgeState(["muted": muted], active), smooth: smoothText)
 }
 
 component Photo(row, size, top = 0, active = false) {

@@ -896,8 +896,13 @@ test "custom and group calls, report mode and saved profile controls" {
     expect(!headerPeer(["peer": true, "history": true, "own": true]).status)
 }
 
-test "badge count, working ellipsis and menu modes" {
-    expect(headerBadge(-1) == nil && headerBadge(0) == nil && headerBadge(99) == "99" && headerBadge(100) == "99+")
+test "The back button shows up to 99 unread chats and no empty badge" {
+    expect(headerPlan(["w": 600, "h": 62, "inset": 12, "back": true, "search": true, "menu": true, "shown": 2, "titled": true, "titleW": 100, "titleRaw": 100, "statusW": 80, "statusRaw": 80, "activity": 0, "avatar": 36, "companions": 0, "badgeCount": 99, "stripMetrics": [:]]).bar.badge.text == "99")
+    expect(headerPlan(["w": 600, "h": 62, "inset": 12, "back": true, "search": true, "menu": true, "shown": 2, "titled": true, "titleW": 100, "titleRaw": 100, "statusW": 80, "statusRaw": 80, "activity": 0, "avatar": 36, "companions": 0, "badgeCount": 100, "stripMetrics": [:]]).bar.badge.text == "99+")
+    expect(!headerPlan(["w": 600, "h": 62, "inset": 12, "back": true, "search": true, "menu": true, "shown": 2, "titled": true, "titleW": 100, "titleRaw": 100, "statusW": 80, "statusRaw": 80, "activity": 0, "avatar": 36, "companions": 0, "badgeCount": 0, "stripMetrics": [:]]).bar.badge.shown)
+}
+
+test "Working ellipsis and menu modes" {
     expect(headerTitlePlan(["mode": "custom", "status": "Thinking…", "working": true, "connection": ""]).status == "Thinking")
     expect(headerTitlePlan(["mode": "custom", "status": "Thinking...", "working": true, "connection": ""]).status == "Thinking")
     expect(headerTitlePlan(["mode": "custom", "status": "Thinking...", "working": false, "connection": ""]).status == "Thinking...")

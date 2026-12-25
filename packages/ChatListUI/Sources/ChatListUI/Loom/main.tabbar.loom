@@ -1,4 +1,5 @@
 import ui
+import previews from "telegram:preview"
 
 meta background = "clear"
 meta acceptsFocus = false
@@ -43,7 +44,6 @@ func shownTabs(items) = items
 func keyAt(index) = index >= 0 && index < count(tabs) ? tabs[index].key : ""
 func positionIn(list, key) = indexOf(map(list, tab => tab.key), key)
 func compactBadge(count, separator) = count <= 0 ? "" : replace(formatCompactNumber(count, "en_US") ?? str(count), ".", separator ?? ".")
-func cappedBadge(count) = count <= 0 ? "" : (count > 99 ? "99+" : str(count))
 func presentTab(tab, separator, monochrome) {
     let avatar = tab.multipleAccounts && tab.sticker == "tab_settings"
     let globalBadge = tab.globalCount != nil
@@ -57,7 +57,7 @@ func presentTab(tab, separator, monochrome) {
         "icon": avatar ? "avatar" : (tab.lottie != nil ? "lottie" : (tab.symbol != nil ? "symbol" : "image")),
         "globalBadge": globalBadge,
         "unreadCount": unreadCount,
-        "badge": globalBadge ? compactBadge(unreadCount, separator) : cappedBadge(unreadCount),
+        "badge": globalBadge ? compactBadge(unreadCount, separator) : previews.cappedCount(unreadCount),
         "badgeFill": neutral ? "chatBadge" : "red",
         "badgeInk": neutral ? "accentText" : "white"
     ]
