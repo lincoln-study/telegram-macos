@@ -54,6 +54,23 @@ final class NewsReaderPreparerTests: XCTestCase {
 
     private static let size = CGSize(width: 500, height: 0)
 
+    func testAPostLeavesOutThePicturesThatTheChatCovers() throws {
+        let peer = Self.channel
+        let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 1), representations: [.init(dimensions: .init(width: 40, height: 40), resource: LocalFileMediaResource(fileId: 1), progressiveSizes: [], immediateThumbnailData: nil)], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+        let messages = [1, 2].map { (id: Int32) in
+            Message(stableId: UInt32(id), stableVersion: 0, id: MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: id), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1_700_000_000, flags: [.Incoming], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: peer, text: "", attributes: [], media: [photo], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+        }
+        let entry = EngineFeedEntry(position: .init(date: 1_700_000_000, peerId: peer.id, id: 2), messageIds: messages.map(\.id), groupingKey: 5, recommendations: nil)
+        func post(covered: Set<Int32>) throws -> NewsPost {
+            let resolved = NewsResolvedMessages(ids: messages.map(\.id), messages: Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) }), peers: [peer.id: peer]) { covered.contains($0.id.id) }
+            return try XCTUnwrap(newsPosts([entry], resolved: resolved).first)
+        }
+        let posts = try [[], [1], [1, 2]].map { try post(covered: $0) }
+        XCTAssertEqual(posts.map { $0.galleryItems.map(\.0.id.id) }, [[1, 2], [2], []])
+        XCTAssertEqual(posts.map { $0.mediaMessage?.id.id }, [1, 2, nil])
+        XCTAssertNotEqual(posts[0], posts[1])
+    }
+
     func testPostEntryEqualityUsesContentButIgnoresIndex() {
         let post = Self.post(1)
         let entry = NewsEntry(index: 0, content: .post(post: post, isActive: false, hidesSeparator: false, feedback: nil))

@@ -106,14 +106,37 @@ final class ChatHistoryMediaModeTests: XCTestCase {
         }
     }
 
+    private var quotedPhoto: TelegramMediaImage {
+        TelegramMediaImage(imageId: MediaId(namespace: 0, id: 1), representations: [.init(dimensions: .init(width: 40, height: 40), resource: LocalFileMediaResource(fileId: 1), progressiveSizes: [], immediateThumbnailData: nil)], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+    }
+
+    func testAnAdultPictureIsCoveredUntilTheAccountAllowsIt() throws {
+        try cardContext { context, peer, _ in
+            defer { context.contentConfig = .default }
+            let rule = RestrictedContentMessageAttribute(rules: [.init(platform: "all", reason: "sensitive", text: "18+")])
+            let adult = cardMessage(chat: peer, media: [quotedPhoto]).withUpdatedAttributes([rule])
+            let hidden = adult.withUpdatedAttributes([MediaSpoilerMessageAttribute()])
+            for allowed in [false, true] {
+                context.contentConfig.sensitiveContentEnabled = allowed
+                for (message, isCovered) in [(adult, !allowed), (hidden, true)] {
+                    let reply = ReplyModel(message: nil, replyMessageId: message.id, context: context, replyMessage: message)
+                    let tile = MediaGridItem(message: message, context: context)
+                    XCTAssertEqual(context.coversMedia(of: message), isCovered)
+                    XCTAssertEqual(reply.thumbnail(scale: 2)?.name.contains(":\(isCovered):"), true)
+                    XCTAssertEqual(ChatInputAccessoryThumbs.key(reply)?.hasSuffix(isCovered ? ":s" : ":p"), true)
+                    XCTAssertEqual([tile.isSpoiler, tile.isSensitive], [isCovered, message === adult && !allowed])
+                }
+            }
+        }
+    }
+
     func testABlockedMessageShowsItsReasonWhereverItIsQuoted() throws {
         applyMacEnglishStrings()
         try cardContext { context, peer, _ in
             defer { context.contentSettings = .default }
             let reason = "Not available in your country."
-            let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 1), representations: [.init(dimensions: .init(width: 40, height: 40), resource: LocalFileMediaResource(fileId: 1), progressiveSizes: [], immediateThumbnailData: nil)], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
             let rule = RestrictedContentMessageAttribute(rules: [.init(platform: "all", reason: "copyright", text: reason)])
-            let blocked = cardMessage(chat: peer, media: [photo]).withUpdatedText("Hello").withUpdatedAttributes([rule]).withUpdatedAuthor(peer)
+            let blocked = cardMessage(chat: peer, media: [quotedPhoto]).withUpdatedText("Hello").withUpdatedAttributes([rule]).withUpdatedAuthor(peer)
             let pinned = cardMessage(id: 2, chat: peer, media: [TelegramMediaAction(action: .pinnedMessageUpdated)], replyTo: blocked)
             func quoted() -> [String] {
                 let reply = ReplyModel(message: nil, replyMessageId: blocked.id, context: context, replyMessage: blocked)

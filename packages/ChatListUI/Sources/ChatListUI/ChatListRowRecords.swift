@@ -496,10 +496,10 @@ enum ChatListLoomRows {
     static let previewMediaSize = CGSize(width: 16, height: 16)
     static let previewMediaLimit = 3
 
-    static func previewMediaName(row: String, index: Int, message: Message, media: Media) -> String {
+    static func previewMediaName(row: String, index: Int, message: Message, media: Media, context: any AccountContextProtocol) -> String {
         let id = message.id
         let mediaKey = media.id.map { "\($0.namespace).\($0.id)" } ?? ""
-        let concealment = message.isMediaSpoilered ? "concealed" : "visible"
+        let concealment = context.coversMedia(of: message) ? "concealed" : "visible"
         return "\(mediaPreviewPrefix)\(row)#\(index)#\(id.peerId.toInt64()).\(id.namespace).\(id.id).\(message.stableVersion).\(mediaKey).\(concealment)"
     }
 
@@ -520,13 +520,13 @@ enum ChatListLoomRows {
         let previews = chatListPreviewMedia(rowMessages, context: context, size: previewMediaSize, limit: target.index + 1)
         guard previews.indices.contains(target.index) else { return nil }
         let preview = previews[target.index]
-        guard name == previewMediaName(row: target.row, index: target.index, message: preview.message, media: preview.media) else { return nil }
+        guard name == previewMediaName(row: target.row, index: target.index, message: preview.message, media: preview.media, context: context) else { return nil }
         return (preview.message, preview.media)
     }
 
     static func previewMediaItem(for name: String, context: any AccountContextProtocol, messages: (String) -> [Message]?) -> LoomMediaImages.Item? {
         guard let match = matchingPreviewMedia(for: name, context: context, messages: messages) else { return nil }
-        return chatListMediaPreviewItem(account: context.account, message: match.message, media: match.media)
+        return chatListMediaPreviewItem(context: context, message: match.message, media: match.media)
     }
 
     static func peerKind(_ peer: Peer, topic: Bool, forum: Bool) -> String {
@@ -781,11 +781,11 @@ enum ChatListLoomRows {
             mediaPreviews = chatListPreviewMedia(messages, context: context, size: previewMediaSize, limit: previewMediaLimit).enumerated().map { index, preview in
                 let video = preview.media as? TelegramMediaFile
                 return .record([
-                    "image": .string(previewMediaName(row: key, index: index, message: preview.message, media: preview.media)),
+                    "image": .string(previewMediaName(row: key, index: index, message: preview.message, media: preview.media, context: context)),
                     "videoLayout": video?.videoMessageLayout.map { .list([.int(Int($0.shape.rawValue)), .double(Double($0.aspect))]) } ?? .null,
                     "play": .bool(video.map { !$0.isAnimated && !$0.isInstantVideo } ?? false),
                     "protected": .bool(preview.message.containsSecretMedia || preview.message.isCopyProtected() || preview.message.paidContent != nil),
-                    "spoiler": .bool(preview.message.isMediaSpoilered),
+                    "spoiler": .bool(context.coversMedia(of: preview.message)),
                 ])
             }
         } else { mediaPreviews = [] }

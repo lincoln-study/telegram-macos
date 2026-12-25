@@ -186,9 +186,10 @@ public class ReplyModel: ChatAccessoryModel {
     public func thumbnail(scale: CGFloat) -> ChatReplyThumbnail? {
         guard let message = replyMessage, let media = updatedMedia else { return nil }
         let reference = MessageReference(message)
+        let isCovered = context.coversMedia(of: message)
         return ChatReplyThumbnail.make(
             media: media, account: context.account, plate: plate, scale: scale,
-            source: "message:\(message.id):\(message.isMediaSpoilered)", isSpoilered: message.isMediaSpoilered,
+            source: "message:\(message.id):\(isCovered)", isSpoilered: isCovered,
             round: (media as? TelegramMediaFile)?.isInstantVideo == true, supportsStickers: true,
             imageRef: { .message(message: reference, media: $0) },
             fileRef: { .message(message: reference, media: $0) }

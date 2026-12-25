@@ -80,8 +80,7 @@ public enum ChatLoomDrawnRichActions {
             return true
         }
         guard let parameters else { return false }
-        let sensitive = ChatLoomDrawnWebpageMedia.isSensitive(parent, context: context)
-        if (parent.isMediaSpoilered || parameters.forceSpoiler || sensitive) && !parameters.isRevealed, parameters.canReveal {
+        if (context.coversMedia(of: parent) || parameters.forceSpoiler) && !parameters.isRevealed, parameters.canReveal {
             parameters.revealMedia(parent)
             return true
         }

@@ -35,6 +35,7 @@ public protocol LoomBackendContext: AnyObject {
     var starsContext: StarsContext { get }; var tonContext: StarsContext { get }; var starsSubscriptionsContext: StarsSubscriptionsContext { get }
     var giftAuctionsManager: GiftAuctionsManager { get }; var activeSessionsContext: ActiveSessionsContext { get }
     var blockedPeersContext: BlockedPeersContext { get }; var webSessions: WebSessionsContext { get }
+    func coversMedia(of message: Message) -> Bool
 }
 package protocol LoomBackendFeatures: AnyObject {
     func observe(_ read: LoomReadRequest, _ call: LoomCall, _ backend: LoomAppDataAccountBackend, _ emit: @escaping (LoomAppDataUpdate) -> Void) -> (() -> Void)?
