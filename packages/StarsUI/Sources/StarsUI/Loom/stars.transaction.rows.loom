@@ -2,6 +2,7 @@ import app
 import text
 import "./stars.transaction.header.loom"
 import markdown from "telegram:markdown"
+import amounts from "telegram:amounts"
 
 let tableWidth = 340 - 2 * pageInset
 let tableLabelLimit = 340 / 1.5 - 40
@@ -166,6 +167,6 @@ func transactionTable(m, specs) {
 }
 
 func transactionRows(m) = peerRows(m) + identifierRows(m) + (m.giveawayId == nil ? [] : [
-    plainRow("giveawayGift", l10n("Star.Transaction.Gift"), l10n("Star.List.Item.Count_other", m.value)),
+    plainRow("giveawayGift", l10n("Star.Transaction.Gift"), amounts.starsLabel(m.value)),
     plainRow("giveawayReason", l10n("Star.Transaction.Reason"), l10n("Star.Transaction.Reason.Giveaway"))
 ]) + dateRows(m) + (m.purpose == "unavailableGift" ? stockRows(m.stock) : m.gift != nil ? giftRows(m) : [])

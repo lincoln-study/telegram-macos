@@ -1,4 +1,4 @@
-import format
+import amounts from "telegram:amounts"
 import markdown from "telegram:markdown"
 
 let peerNameMarker = "{transaction-peer-name}"
@@ -54,9 +54,7 @@ func artwork(m, isGift) {
         : ["kind": "icon", "image": icon[m.peerKind] ?? ""]
 }
 
-func plainNumber(x) = floor(x) == x && abs(x) < 1000000000000000 ? fixed(x, 0) : format.double(x) ?? ""
-func transactionAmountText(m) = plainNumber(m.isTon ? abs(m.total) / 1000000000 : m.total)
-func transactionTonText(m) = formatUnits(m.value, 9, 2, 0, ".", ",")
+func transactionAmountText(m) = m.isTon ? amounts.ton(abs(m.total), 9) : amounts.stars(m.total, 0)
 
 func transactionInfo(m) {
     let unique = m.uniqueNumber != nil
@@ -65,7 +63,7 @@ func transactionInfo(m) {
     let credit = signedComponent(m) > 0
     let signed = credit && !m.gift.fromProfile ? "+" : ""
     let collectible = unique ? l10n("Star.Transaction.Gift.Collectible", "#" + str(m.uniqueNumber)) : ""
-    let prefix = signed + (ton && !unique ? transactionTonText(m) + " TON" : transactionAmountText(m)) + " "
+    let prefix = signed + (ton && !unique ? amounts.ton(m.value, 2) + " TON" : transactionAmountText(m)) + " "
     let positive = m.isTon ? m.value > 0 : m.total > 0
     let color = ton ? (positive ? "green" : "red") : credit ? "green" : m.total > 0 ? "text" : "red"
     let emoji = ton ? "lottie:ton_logo" : "lottie:star_currency_new:plain"
@@ -94,7 +92,7 @@ func giftDescription(m) {
     let g = m.gift
     let incoming = m.value > 0
     let ton = m.purpose == "tonGift" || m.currencyTon
-    let stars = g.convertStars != nil ? l10n("Star.List.Item.Count_other", g.convertStars) : ""
+    let stars = g.convertStars != nil ? amounts.starsLabel(g.convertStars) : ""
     let text = g == nil ? (ton ? l10n("Star.Transaction.Ton.Description") : l10n("Stars.ExampleApps.Text"))
         : g.convertStars == nil ? l10n("Stars.StarGift.Text.KeepOrHide")
         : incoming && g.saved ? l10n(g.hasSender ? "Stars.StarGift.Text.KeptOnPage.Incoming.Gifts" : "Stars.StarGift.Text.KeptOnPage.Incoming")

@@ -108,9 +108,10 @@ test "bid colours, countdowns, amounts and rank widths come from the document" {
     expect(countdownText(3725) == "01:02:05")
     expect(countdownText(90000) == "1 day")
     expect(countdownText(1209600) == "2 weeks")
-    expect(contains(currency(12500), "12,500"))
     expect(rankWidth(1) == 24)
     expect(rankWidth(123456) > 24)
+    set(amount: 12500)
+    expect(contains(bidButton().title, "12,500 Stars"))
 }
 
 test "bid estimates use dates at a tie and respect gaps in published ranks" {

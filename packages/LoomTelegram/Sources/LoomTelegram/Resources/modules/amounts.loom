@@ -29,6 +29,19 @@ func grams(nanotons, groupingSeparator, decimalSeparator) {
     return parts.whole + (parts.fraction == "" ? "" : decimalSeparator + parts.fraction)
 }
 
+func decimalSeparator() = substring(formatUnits(15, 1), 1, 2)
+
+func ton(nanotons, digits) = formatUnits(nanotons, 9, digits)
+
+func stars(value, nanos) {
+    let total = nanos == 0 ? value : (value * 1000000000.0 + nanos) / 1000000000.0
+    return total % 1 == 0 ? formatUnits(total, 0) : formatUnits(replace(fixed(total, 2), ".", ""), 2, 2, 2)
+}
+
+func starsLabel(value) = replace(l10nPlural("Star.List.Item.Count", value), str(value), stars(value, 0))
+
+func plain(label) = (startsWith(label, "-") ? "-" : "") + join(map(split(label, decimalSeparator()), part => join(regexFindAll(part, "[0-9]+", 4096) ?? [], "")), ".")
+
 func sliderSteps(minimum, limit) = filter([minimum, 10, 50, 100, 500, 1000, 2000, 5000, 7500, 10000], step => step < limit) + [limit]
 
 func singlePrecision(value) {

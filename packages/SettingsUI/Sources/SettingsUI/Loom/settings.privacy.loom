@@ -4,6 +4,7 @@ meta commandBackKeyPassThrough = true
 meta host = "SettingsUI.AccountPrivacySession"
 requires account
 
+import amounts from "telegram:amounts"
 import globalAutoremove
 import account
 import app
@@ -128,7 +129,7 @@ func privacyText(raw) {
 }
 func messagesText(setting) = setting.mode == "everyone" ? l10n("PrivacySettings.Messages.All")
     : groupedSecurity ? (setting.mode == "contacts" ? l10n("PrivacySettings.Desktop.ContactsPremium") : l10n("PrivacySettings.Desktop.Paid"))
-    : setting.mode == "contacts" ? l10n("PrivacySettings.Messages.MyContacts") : l10n("Star.List.Item.Count_other", setting.price)
+    : setting.mode == "contacts" ? l10n("PrivacySettings.Messages.MyContacts") : amounts.starsLabel(setting.price)
 func months(n, seconds) = ["title": monthText(n), "id": seconds]
 func shimmerWidth(id) = ["phoneNumber": 74, "presence": 68, "groupInvitations": 64, "voiceCalls": 70, "profilePhoto": 62, "bio": 56, "gifts": 66, "birthday": 72, "savedMusic": 60, "forwards": 68, "voiceMessages": 64][id] ?? 72
 

@@ -18,6 +18,7 @@ import ui
 import navigate
 import settingsRoot
 import account
+import amounts from "telegram:amounts"
 import "./settings.peer-title.shared.loom"
 import "./settings.root.icons.loom"
 import "./settings.search.text.loom"
@@ -93,8 +94,6 @@ func accountTitle(account) {
         : user.firstName == nil && user.lastName == nil ? l10n("Peer.DeletedUser") : " "
 }
 
-func tonAmount(nanotons) = formatUnits(nanotons, 9, 2, 0, ".", ",")
-
 func statusImage(peer, big) {
     let flags = "\(peer.premium == true ? 1 : 0)-\(peer.verified == true ? 1 : 0)-\(peer.scam == true ? 1 : 0)-\(peer.fake == true ? 1 : 0)"
     let emoji = "\(peer.emojiStatusId ?? "")-\(peer.emojiStatusExpiry ?? "")"
@@ -141,9 +140,8 @@ func storyMuted() = data.monochrome ? "darkGrayText" : nil
 func showsProxy() = (data.proxy?.servers ?? 0) > 0
 
 func starsText(stars) {
-    let units = parseDouble(stars.units)
-    let total = stars.nanos == 0 ? units : (units * 1000000000 + stars.nanos) / 1000000000
-    return stars.units > 0 ? fixed(total, total % 1 == 0 ? 0 : 2) : ""
+    let units = parseInt(stars.units)
+    return units > 0 ? amounts.stars(units, stars.nanos) : ""
 }
 
 func currentAccountId() = data.accountPicker?.currentId ?? data.currentAccount.id
@@ -731,11 +729,10 @@ component SettingsSections(showExtras, preferencesFirst) {
     if !data.premiumBlocked {
         SectionRow(id: "premium", title: l10n("AccountSettings.Premium"), image: "settingsPremium", active: "settingsPremium", selectable: false)
         if data.stars != nil && !data.starsBlocked {
-            SectionRow(id: "stars", title: l10n("AccountSettings.Stars"), image: "settingsStars", active: "settingsStars", value: preferencesFirst ? replace(starsText(data.stars), ".", data.decimalSeparator ?? ".") : starsText(data.stars), selectable: false)
+            SectionRow(id: "stars", title: l10n("AccountSettings.Stars"), image: "settingsStars", active: "settingsStars", value: starsText(data.stars), selectable: false)
         }
         if data.nanotons != nil && (data.nanotons > 0 || data.hasTonTransactions != false) {
-            let amount = preferencesFirst ? formatUnits(data.nanotons, 9, 2, 0, data.decimalSeparator ?? ".", data.groupingSeparator ?? ",") : tonAmount(data.nanotons)
-            SectionRow(id: "ton", title: preferencesFirst ? l10n("StarGift.Marketplace.MyGrams") : l10n("Account.ViewController.GramEarnings"), image: preferencesFirst ? "grams" : "settingsWallet", active: "settingsWalletActive", value: data.nanotons > 0 ? amount : "", selectable: false)
+            SectionRow(id: "ton", title: preferencesFirst ? l10n("StarGift.Marketplace.MyGrams") : l10n("Account.ViewController.GramEarnings"), image: preferencesFirst ? "grams" : "settingsWallet", active: "settingsWalletActive", value: data.nanotons > 0 ? amounts.ton(data.nanotons, 2) : "", selectable: false)
         }
         SectionRow(id: "business", title: l10n("AccountSettings.TelegramBusiness"), image: "settingsBusiness", active: "settingsBusinessActive")
         SectionRow(id: "gift", title: l10n("AccountSettings.SendGift"), image: preferencesFirst ? "gift" : "settingsSendGift", active: "settingsSendGift", selectable: false)

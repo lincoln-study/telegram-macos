@@ -4,6 +4,7 @@ meta analytics = "peer_info.permissions"
 meta ready = "chat"
 meta measureOutsideScrollState = "deferChanges"
 
+import amounts from "telegram:amounts"
 import "telegram:rights"
 import "./peer.permissions.order.loom"
 import navigate
@@ -313,7 +314,7 @@ SettingsPage(ready: data.ready, sections: [
                 }
             }
         } else if s.id == "price" {
-            Card { PreciseSliderRow(value: (price - 1) / (data.maxStars - 1), id: "price", markers: ["1", str(data.maxStars)], showValue: l10n("Star.List.Item.Count_other", price)).id("price") }
+            Card { PreciseSliderRow(value: (price - 1) / (data.maxStars - 1), id: "price", markers: ["1", str(data.maxStars)], showValue: amounts.starsLabel(price)).id("price") }
             Footer(text: l10n("ChannelPermission.PaidMessages.Setup.Info", commissionText(), paidMessageUsd(price))).id("priceInfo")
         } else {
             Card {

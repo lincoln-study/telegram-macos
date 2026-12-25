@@ -46,6 +46,7 @@ import "./chat.input.actionchips.view.loom"
 import "./chat.input.dictation.enhance.view.loom"
 import "./chat.input.transcription.aura.view.loom"
 import "./chat.input.airewrite.view.loom"
+import amounts from "telegram:amounts"
 
 title "Telegram.ChatController"
 meta background = "clear"
@@ -1771,7 +1772,7 @@ on newsBar(enabled, member, muted) {
     emit("composerResult", ["action": action, "title": title, "accent": action == "join"])
 }
 
-func composerPlaceholder(p) = p.stars != nil ? l10n("Message.Placeholder.PaidMessage", l10n("Star.List.Item.Count_other", p.stars))
+func composerPlaceholder(p) = p.stars != nil ? l10n("Message.Placeholder.PaidMessage", amounts.starsLabel(p.stars))
     : p.mode == "comments" ? l10n("Messages.Placeholder.Comment")
     : p.mode == "replies" ? l10n("Messages.Placeholder.Reply")
     : p.mode == "topic" || p.mode == "html" ? l10n("Messages.Placeholder.SentMessage")
