@@ -67,12 +67,6 @@ final class LinuxServicesTests: XCTestCase {
         var audio: PlatformAudio { base.audio }
     }
 
-    private final class GlassHost: LinuxGlassHost {
-        func makeSurface(_ style: PlatformGlassStyle, mode: LinuxGlassMode) -> PlatformGlassSurface? { nil }
-        func makeGroup(flipped: Bool, spacing: CGFloat, mode: LinuxGlassMode) -> PlatformGlassGroup? { nil }
-        func whenIdle(_ work: @escaping () -> Void) { work() }
-    }
-
     private func answering(_ body: String?) -> LinuxGeocoder.Transport {
         { [unowned self] request, reply in
             requests.append(request)
@@ -107,7 +101,6 @@ final class LinuxServicesTests: XCTestCase {
         XCTAssertTrue(platform.fonts is LinuxFonts)
         XCTAssertFalse(platform.geocoder is LinuxGeocoder)
         XCTAssertFalse(platform.sharing is DesktopSharing)
-        XCTAssertFalse(platform.glass is LinuxGlassFactory)
         XCTAssertFalse(platform.captureProtection is LinuxCaptureProtection)
         lookup(nil as PlatformCoordinate?) { platform.geocoder.coordinate(of: "Test", completion: $0) }
         let named = LinuxServices.base(isolatedHelpers: HeadlessIsolatedHelpers(), options: LinuxServices.Options(geocoder: endpoint))
@@ -115,13 +108,11 @@ final class LinuxServicesTests: XCTestCase {
     }
 
     func testHostsHandedToTheOptionsAreInstalled() {
-        let sharing = Sharing(), host = GlassHost(), input = Platform.headless().input
+        let sharing = Sharing(), input = Platform.headless().input
         var requests: [String] = []
-        let options = LinuxServices.Options(glass: (host, .glass), sharing: sharing, hyprland: { requests.append($0); return "ok" }, input: input)
+        let options = LinuxServices.Options(sharing: sharing, hyprland: { requests.append($0); return "ok" }, input: input)
         let platform = LinuxServices.base(isolatedHelpers: HeadlessIsolatedHelpers(), options: options)
         XCTAssertTrue(platform.input === input && platform.sharing is DesktopSharing)
-        XCTAssertTrue(platform.glass is LinuxGlassFactory)
-        XCTAssertTrue(platform.glass.available)
         let shared = expectation(description: "shared")
         platform.sharing.showPicker(items: [.url(URL(string: "https://example.org/")!)], relativeTo: .zero, in: NSObject(), preferredEdge: .maxY) { isShared in
             XCTAssertTrue(isShared)
@@ -131,9 +122,6 @@ final class LinuxServicesTests: XCTestCase {
         XCTAssertEqual(sharing.requests.count, 1)
         XCTAssertTrue(platform.captureProtection.setProtected(true, for: .window(0xab)))
         XCTAssertEqual(requests, ["/dispatch setprop address:0xab no_screen_share 1"])
-        let blurOnly = LinuxServices.base(isolatedHelpers: HeadlessIsolatedHelpers(), options: LinuxServices.Options(glass: (host, .blur)))
-        XCTAssertFalse(blurOnly.glass.available)
-        XCTAssertTrue(blurOnly.glass.blurEnabled)
     }
 
     func testTheNetworkPasskeysAndCaptureDevicesOfTheStartFileStayUnderPlatformCurrent() {
