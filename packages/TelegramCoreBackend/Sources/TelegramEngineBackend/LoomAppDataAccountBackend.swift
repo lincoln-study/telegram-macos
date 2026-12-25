@@ -4,7 +4,7 @@ import LoomCore
 import LoomTelegramAPI
 import NetworkPrimitives
 import PlatformServices
-import Postbox; import Strings
+import Postbox
 import SwiftSignalKit
 import TelegramCore
 import ThemeSettings
@@ -905,13 +905,13 @@ public final class LoomAppDataAccountBackend: LoomAppDataBackend {
                     }
                 }
             }
-            let local = combineLatest(([query.lowercased()] + query.transformKeyboard).uniqueElements.map { engine.contacts.searchLocalPeers(query: $0) })
+            let local = engine.contacts.searchTypedPeers(query)
             let remote = Signal<[EnginePeer], NoError>.single([]) |> then(engine.contacts.searchRemotePeers(query: query.lowercased()) |> map { ($0 + $1).map(\.peer) })
             let me = engine.data.get(EngineItem.Peer.Peer(id: accountPeerId))
             var username = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if username.hasPrefix("@") { username.removeFirst() }
             return combineLatest(local, remote, me, hooks.visibility) |> map { matches, remote, me, visibility in
-                let local = matches.flatMap { $0 }.compactMap { $0.chatMainPeer?._asPeer() }.filter { !($0 is TelegramSecretChat) }
+                let local = matches.compactMap { $0.chatMainPeer?._asPeer() }.filter { !($0 is TelegramSecretChat) }
                 let global = remote.map { $0._asPeer() }, shown = (local + global).filter { visibility.allowsActivity(from: $0.id) }
                 let strangers = global.filter { !visibility.isPrivate && visibility.hiddenPeerIds.contains($0.id) && username.count >= 4 && EnginePeer($0).addressName?.lowercased().hasPrefix(username) == true }
                 let peers = shown + strangers
@@ -958,7 +958,7 @@ public final class LoomAppDataAccountBackend: LoomAppDataBackend {
             }
         case .searchPublic(let query):
             guard !query.isEmpty else { return .single(LoomAppDataUpdate(["query": "", "complete": false, "peers": []])) }
-            let local = engine.contacts.searchLocalPeers(query: query.lowercased()) |> map { $0.compactMap { $0.chatMainPeer } }
+            let local = engine.contacts.searchTypedPeers(query) |> map { $0.compactMap { $0.chatMainPeer } }
             let remote = Signal<([EnginePeer], Bool), NoError>.single(([], false)) |> then(Signal<Void, NoError>.single(()) |> delay(0.4, queue: .mainQueue())
                 |> mapToSignal { [engine] _ in engine.contacts.searchRemotePeers(query: query) } |> map { local, global in ((local + global).map(\.peer), true) })
             return combineLatest(local, remote, hooks.visibility) |> map { local, remote, visibility in

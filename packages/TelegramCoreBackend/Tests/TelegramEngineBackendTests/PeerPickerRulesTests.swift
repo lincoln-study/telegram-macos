@@ -75,6 +75,36 @@ final class PeerPickerRulesTests: XCTestCase {
         XCTAssertEqual(find("bor", members: people), ["groupAdmins", "3", "groupMembers", "2"])
     }
 
+    func testWordsInAnyOrderUserNameAlphabetAndKeyboardFindAPerson() {
+        let anna = PickerPeers.user(11, "Anna", last: "Kovalenko", username: "ak_music"), petr = PickerPeers.user(12, "Пётр", last: "Иванов"), flower = PickerPeers.user(13, "🌸")
+        let people = [anna, petr, flower], titles = [anna.id: "Anna Kovalenko", petr.id: "Пётр Иванов", flower.id: "🌸"]
+        let title: (Peer) -> String = { titles[$0.id] ?? "" }
+        let list = [GroupParticipant.creator(id: anna.id, rank: nil)] + [petr, flower].map { .member(id: $0.id, invitedBy: anna.id, invitedAt: 0, rank: nil) }
+        let admins = people.map { RenderedChannelParticipant(participant: .creator(id: $0.id, adminInfo: nil, rank: nil), peer: .init($0)) }
+        func find(_ query: String) -> [String] {
+            let members = PeerPickerRules.groupMembers(list, peers: Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0) }), query: query, accountPeerId: me.id, title: title)?.map(PeerPickerRules.row)
+            let found = describe(members ?? [])
+            XCTAssertEqual(describe(PeerPickerRules.ownerRows(admins: admins, members: [], query: query, accountPeerId: me.id, title: title)), found.isEmpty ? [] : ["groupAdmins"] + found, query)
+            return found
+        }
+        for query in ["Anna Kovalenko", "kovalenko anna", " anna  kov ", "@ak_music", "анна", "фттф", "ЛЩМ фттф"] { XCTAssertEqual(find(query), ["11"], query) }
+        for query in ["Пётр Иванов", "иванов п", "petr", "Petr "] { XCTAssertEqual(find(query), ["12"], query) }
+        XCTAssertEqual(find("🌸"), ["13"])
+        XCTAssertEqual(find("  "), ["11", "12", "13"])
+        for query in ["anna ivanov", "ovalenko", "anna k b", "."] { XCTAssertEqual(find(query), [], query) }
+    }
+
+    func testCommunityChatsAreFoundByWordsUserNameAndAnyPartOfTheTitle() {
+        let design = PickerPeers.channel(14, "Design Workshop", group: true, username: "dwork"), news = PickerPeers.channel(15, "News")
+        func find(_ query: String, excluded: Set<PeerId> = []) -> [PeerId] {
+            PeerPickerRules.communityChats([design, news], query: query, excluded: excluded, title: { $0.id == design.id ? "Design Workshop" : "News" }).map(\.id)
+        }
+        for query in ["shop", "n work", "workshop design", "design ", "dwork", "вуышпт"] { XCTAssertEqual(find(query), [design.id], query) }
+        XCTAssertEqual(find(""), [design.id, news.id])
+        XCTAssertEqual(find("workshop design", excluded: [design.id]), [])
+        XCTAssertEqual(find("design news"), [])
+    }
+
     func testBotRequestAsksForTheRightChats() {
         let own = PickerPeers.channel(9, "Own", flags: [.isCreator], rights: [.canPostMessages], username: "own"), other = PickerPeers.channel(10, "Other")
         let request = ReplyMarkupButtonRequestPeerType.channel(.init(isCreator: true, hasUsername: true, userAdminRights: .init(rights: [.canPostMessages]), botAdminRights: .init(rights: [.canPinMessages, .canPostMessages, .canPostStories])))

@@ -3,7 +3,6 @@ import InAppSettings
 import LoomCore
 import LoomTelegramAPI
 import Postbox
-import Strings
 import SwiftSignalKit
 import TelegramCore
 
@@ -313,8 +312,7 @@ final class LoomShareSession {
 
     private func subscribeSearch(query: String, folderId: Int32, update: @escaping (Value) -> Void) -> () -> Void {
         let isAIFolder: Bool = if case let .filter(id, _, _, _) = (filtersById[folderId] ?? .allChats) { id == host?.shareAIFolderId } else { false }
-        let queries = Array(Set([query.lowercased()] + query.transformKeyboard))
-        let localPeers = combineLatest(queries.map { engine.contacts.searchLocalPeers(query: $0) }) |> map { $0.joined().map(Self.renderedPeer) }
+        let localPeers = engine.contacts.searchTypedPeers(query) |> map { $0.map(Self.renderedPeer) }
         let remotePeers = Signal<([RenderedPeer], Bool), NoError>.single(([], false))
             |> then(Signal<Void, NoError>.single(()) |> delay(0.2, queue: .concurrentDefaultQueue()) |> mapToSignal { [engine] _ in
                 engine.contacts.searchRemotePeers(query: query.lowercased()) |> map { ($0.0.map { RenderedPeer(peer: $0.peer) } + $0.1.map { RenderedPeer(peer: $0.peer) }, true) }

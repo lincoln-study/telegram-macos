@@ -162,14 +162,15 @@ package enum PeerPickerRules {
     }
 
     package static func communityChats(_ peers: [Peer], query: String, excluded: Set<PeerId>, title: (Peer) -> String) -> [Peer] {
-        let lower = query.lowercased()
-        return peers.filter { !excluded.contains($0.id) && (lower.isEmpty || title($0).lowercased().contains(lower)) }
+        let lower = query.lowercased(), typed = TypedPeerName(query)
+        return peers.filter { !excluded.contains($0.id) && (title($0).lowercased().contains(lower) || typed.matches($0, title: title($0))) }
     }
 
     package static func groupMembers(_ participants: [GroupParticipant], peers: [PeerId: Peer], query: String, accountPeerId: PeerId, title: (Peer) -> String) -> [RenderedChannelParticipant]? {
         guard let creator = participants.first(where: { if case .creator = $0 { return true }; return false }).flatMap({ peers[$0.peerId] }) else { return nil }
+        let typed = TypedPeerName(query)
         return participants.compactMap { part in
-            guard let peer = peers[part.peerId], matchesWord(title(peer), query) else { return nil }
+            guard let peer = peers[part.peerId], typed.matches(peer, title: title(peer)) else { return nil }
             if case .creator = part { return RenderedChannelParticipant(participant: .creator(id: peer.id, adminInfo: nil, rank: nil), peer: .init(peer)) }
             var admin: ChannelParticipantAdminInfo?
             if case .admin = part { admin = ChannelParticipantAdminInfo(rights: TelegramChatAdminRights(rights: .internal_groupSpecific), promotedBy: creator.id, canBeEditedByAccountPeer: creator.id == accountPeerId) }
@@ -196,13 +197,8 @@ package enum PeerPickerRules {
         return rows
     }
 
-    private static func matchesWord(_ title: String, _ query: String) -> Bool {
-        let lower = query.lowercased()
-        return lower.isEmpty || title.lowercased().components(separatedBy: " ").contains { $0.hasPrefix(lower) }
-    }
-
     package static func ownerRows(admins: [RenderedChannelParticipant], members: [RenderedChannelParticipant], query: String, accountPeerId: PeerId, title: (Peer) -> String) -> [PeerPickerRow] {
-        let admins = admins.filter { matchesWord(title($0.peer._asPeer()), query) }
+        let typed = TypedPeerName(query), admins = admins.filter { typed.matches($0.peer._asPeer(), title: title($0.peer._asPeer())) }
         var seen: Set<PeerId> = [accountPeerId], rows: [PeerPickerRow] = []
         for (section, list) in [(PeerPickerSection.groupAdmins, admins), (.groupMembers, members)] {
             let added = list.filter { !PickerPeerKind($0.peer._asPeer()).isBot && seen.insert($0.peer.id).inserted }
