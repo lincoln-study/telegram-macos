@@ -11,7 +11,7 @@ extension LoomAppDataAccountHooks {
         filterPredicates: (LoomCall) -> Signal<(ChatListFilter?) -> ChatListFilterPredicate?, NoError>?,
         appearanceTick: () -> Signal<Void, NoError>,
         isPremium: () -> Bool,
-        limits: () -> (chatsDefault: Int, chatsPremium: Int, sharedDefault: Int, sharedPremium: Int, invitesDefault: Int, invitesPremium: Int),
+        limits: () -> (chatsDefault: Int, chatsPremium: Int, chats: Int, sharedFolders: Int, folderLinks: Int),
         iconInfo: (ChatListFilter) -> (image: String, width: Int, tagColor: String),
         swatches: () -> [(Int, String)],
         categoryPeer: (ChatListFilterPeerCategories) -> Peer,
@@ -33,6 +33,11 @@ extension LoomAppDataAccountHooks {
         sidebarSelect: (ChatListFilter, Bool, LoomCall) -> Void,
         sidebarEdit: (LoomCall) -> Void
     )
+}
+
+public func folderSharingLimits(_ filters: [ChatListFilter], current: ChatListFilter, links: [ExportedChatFolderLink]?, isPremium: Bool, folderLimit: Int, linkLimit: Int) -> (limitFilters: Bool, limitInvites: Bool) {
+    let shared = current.folderData?.isShared == true && current.folderData?.hasSharedLinks == true ? 0 : filters.filter { $0.folderData?.isShared == true }.count
+    return (shared >= folderLimit, (!isPremium || shared < folderLimit) && (links?.count ?? 0) >= linkLimit)
 }
 
 private extension ChatListFilterPeerCategories {
@@ -93,7 +98,7 @@ final class FolderEditorSession {
     }
     deinit { actionsDisposable.dispose() }
 
-    private var maxPeers: Int { let l = host.limits(); return host.isPremium() ? l.chatsPremium : l.chatsDefault }
+    private var maxPeers: Int { host.limits().chats }
     private static func contains(_ category: ChatListFilterPeerCategories, in data: ChatListFilterData?) -> Bool {
         guard let data else { return false }
         switch category {
@@ -284,17 +289,13 @@ final class FolderEditorSession {
         let filter = snapshot.filter
         syncBeforeLink(snapshot, onError: { [weak self] in self?.updateDraft { $0.creatingLink = false }; onError("generic") }) { [weak self] in
             guard let self else { return }
-            let l = self.host.limits(), isPremium = self.host.isPremium()
-            let fLimit = isPremium ? l.sharedPremium : l.sharedDefault, iLimit = isPremium ? l.invitesPremium : l.invitesDefault
-            let currentLinks = self.stateValue.with { $0.inviteLinks }
-            let limitsSig = chatListFilterPreferences(engine: self.engine) |> take(1) |> map { prefs -> (Bool, Bool) in
-                let sharedCount = (filter.folderData?.isShared == true && filter.folderData?.hasSharedLinks == true) ? 0 : prefs.list.filter { $0.folderData?.isShared == true }.count
-                let limitF = sharedCount >= fLimit, limitI = (!isPremium || !limitF) && ((currentLinks?.count ?? 0) >= iLimit)
-                return (limitF, limitI)
+            let limits = self.host.limits(), isPremium = self.host.isPremium(), links = self.stateValue.with { $0.inviteLinks }
+            let limitsSig = chatListFilterPreferences(engine: self.engine) |> take(1) |> map {
+                folderSharingLimits($0.list, current: filter, links: links, isPremium: isPremium, folderLimit: limits.sharedFolders, linkLimit: limits.folderLinks)
             }
             let canCreate = self.storedPeers(data.includePeers.peers) |> map { [host = self.host] peers in peers.contains { host.peerCanBeShared($0, call) } }
             self.actionsDisposable.add((combineLatest(limitsSig, canCreate) |> deliverOnMainQueue).start(next: { [weak self] limits, canCreateLink in
-                self?.exportInviteLink(filter: filter, data: data, limitFilters: limits.0, limitInvites: limits.1, canCreateLink: canCreateLink, call: call, onError: onError)
+                self?.exportInviteLink(filter: filter, data: data, limitFilters: limits.limitFilters, limitInvites: limits.limitInvites, canCreateLink: canCreateLink, call: call, onError: onError)
             }))
         }
     }

@@ -55,7 +55,7 @@ extension LoomAppDataAccountBackend {
         case .setGifSaved(let inputId, let inputSaved):
             guard let file = media.file(inputId) else { return }
             if inputSaved {
-                _ = addSavedGif(postbox: engine.account.postbox, fileReference: .savedGif(media: file)).startStandalone()
+                _ = toggleGifSaved(account: engine.account, fileReference: .savedGif(media: file), saved: true).startStandalone()
             } else {
                 _ = removeSavedGif(postbox: engine.account.postbox, mediaId: file.fileId).startStandalone()
             }

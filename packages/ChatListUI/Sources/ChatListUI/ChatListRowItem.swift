@@ -1,3 +1,4 @@
+import FeatureNavigation
 import ChatModeTypes
 import Foundation; import PlatformServices
 import FoundationUtils
@@ -913,18 +914,15 @@ public class ChatListRowItem: ChatListRow {
             }
             _ = (context.engine.peers.toggleItemPinned(location: location, itemId: .peer(peerId)) |> deliverOnMainQueue).start(next: { result in
                 guard case .limitExceeded = result else { return }
-                if context.isPremium {
-                    LoomAppUI.ask(L.chatList.contextPinErrorNew2, ok: L.alert.ok, third: L.chatList.contextPinErrorNewSetupFolders, for: context.window) { answer in
+                let limit = chatListPinLimit(filter: filter, group: associatedGroupId)
+                if context.isPremium, case .pin = limit {
+                    LoomAppUI.ask(L.premium.limitLockedPinInfo("\(context.limit(.pinnedChats))"), ok: L.alert.ok, third: L.chatList.contextPinErrorNewSetupFolders, for: context.window) { answer in
                         if answer.third, let controller = LoomScreens.controller("settings.folders", context: context, native: ["environment": context]) as? LoomScreenHost {
                             context.bindings.rootNavigation().push(controller)
                         }
                     }
-                } else if case .filter = filter {
-                    AppActions.perform(.featureShowPremiumLimit, context, (.pinInFolders(.group(filter.folderSharingId)), nil))
-                } else if case .archive = associatedGroupId {
-                    AppActions.perform(.featureShowPremiumLimit, context, (.pinInArchive, nil))
                 } else {
-                    AppActions.perform(.featureShowPremiumLimit, context, (.pin, nil))
+                    AppActions.perform(.featureShowPremiumLimit, context, (limit, nil))
                 }
             })
         }
@@ -1302,4 +1300,10 @@ extension ChatListRowItem {
             "pinned": .bool(pinned), "muted": .bool(muted),
         ]
     }
+}
+
+func chatListPinLimit(filter: ChatListFilter, group: EngineChatList.Group) -> PremiumLimitKind {
+    if case .filter = filter { return .pinInFolders(.group(filter.folderSharingId)) }
+    if case .archive = group { return .pinInArchive }
+    return .pin
 }
