@@ -14,6 +14,7 @@ import nameMark from "telegram:peerStatus"
 import app
 import dates from "telegram:dates"
 import entities from "telegram:entities"
+import removals from "telegram:removals"
 import ui
 import text
 import effects
@@ -760,15 +761,15 @@ on peerMenuPicked(id, peerId) {
         calls.mutePeer(session, peerId, true)
     } else if id == "unmuteForMe" || id == "unmutePeer" {
         calls.mutePeer(session, peerId, false)
-    } else if id == "removeFromCall" || id == "stopCalling" {
+    } else if id == "stopCalling" {
         calls.removeFromCall(session, peerId)
     } else if id == "discardInvite" {
         calls.discardInvite(session, peerId)
-    } else if id == "remove" {
-        let title = member.title
-        let answer = await ui.ask(["title": nil, "text": l10n(data.peer.isChannel ? "VoiceChat.RemovePeer.Confirm.Channel" : "VoiceChat.RemovePeer.Confirm", title),
-            "ok": l10n("VoiceChat.RemovePeer.Confirm.OK"), "cancel": l10n("VoiceChat.RemovePeer.Confirm.Cancel"), "palette": "call"])
-        if answer.ok { emit("removeParticipant", peerId) }
+    } else if id == "remove" || id == "removeFromCall" {
+        let question = id == "remove" ? removals.member(member.title, data.peer.isChannel) : removals.caller(member.title)
+        let answer = await ui.ask(mergeRecord(question, ["palette": "call"]))
+        if answer.ok && id == "remove" { emit("removeParticipant", peerId) }
+        if answer.ok && id == "removeFromCall" { calls.removeFromCall(session, peerId) }
     }
 }
 

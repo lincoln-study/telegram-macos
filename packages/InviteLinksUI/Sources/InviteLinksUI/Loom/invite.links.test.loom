@@ -68,3 +68,17 @@ test "the list names the time left like the editor, with a clock on the last day
     expect(timeLeft(8 * 86400) == "8 days" && timeLeft(10 * 86400) == "10 days" && timeLeft(14 * 86400) == "2 weeks")
     expect(timeLeft(30 * 86400) == "1 month" && timeLeft(365 * 86400) == "1 year")
 }
+
+test "a link in the list waits for the answer" {
+    set(peerId: "10", busy: "")
+    handle("linkAction", args: [["action": "revoke", "url": data.primary.url]])
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.revokeInviteLink", count: 0)
+}
+
+test "a link in the list goes after a yes" {
+    scenario("confirmed")
+    set(peerId: "10", busy: "")
+    handle("linkAction", args: [["action": "revoke", "url": data.primary.url]])
+    expectCall("peers.revokeInviteLink", args: ["10", data.primary.url], count: 1)
+}

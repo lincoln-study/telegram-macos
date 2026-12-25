@@ -7,6 +7,7 @@ requires account
 
 import calls
 import ui
+import removals from "telegram:removals"
 
 state conference = ""
 state link = ""
@@ -30,7 +31,9 @@ on linkMenuPicked(choice) {
     if choice == "copy" {
         emit("copyLink")
     } else {
-        if choice == "revoke" && canRevoke && pending == "" {
+        let target = link
+        let answer = choice == "revoke" && canRevoke && pending == "" ? await ui.ask(removals.inviteLink(true)) : nil
+        if answer?.ok && canRevoke && pending == "" && link == target {
             pending = "revoke"
             try {
                 let replacement = await calls.revokeConferenceLink(conference, link)

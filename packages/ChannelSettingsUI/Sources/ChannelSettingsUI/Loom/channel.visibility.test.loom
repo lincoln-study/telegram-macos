@@ -101,6 +101,20 @@ test "reselecting public keeps the existing address and saves the forwarding cha
     expectCall("peers.setVisibility", args: ["100", ["address": nil, "forwarding": false, "joinToSend": nil, "approve": nil]], count: 1)
 }
 
+test "a link of a channel waits for the answer" {
+    set(peerId: "10", busy: "", data: ["ready": true, "link": ["url": "https://t.me/+old"]])
+    handle("linkAction", args: ["revoke"])
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.revokeInviteLink", count: 0)
+}
+
+test "a link of a channel goes after a yes" {
+    scenario("confirmed")
+    set(peerId: "10", busy: "", data: ["ready": true, "link": ["url": "https://t.me/+old"]])
+    handle("linkAction", args: ["revoke"])
+    expectCall("peers.revokeInviteLink", args: ["10", ""], count: 1)
+}
+
 test "a pasted link or name is checked as the name in it" {
     set(data: ["ready": true, "kind": "broadcast", "addressName": "harbour", "prefix": "t.me/", "freeLimit": 10, "premiumLimit": 20, "usernames": []], selected: "public")
     handle("typed", args: ["https://t.me/ada_news/"])
@@ -118,4 +132,14 @@ test "a refused link says why" {
     expect(validationText(["name": "ada", "status": "invalid", "format": ""]) == "This username is invalid.")
     expect(validationText(["name": "ada", "status": "taken", "format": ""]) == "This username is already taken.")
     expect(validationText(["name": "ada", "status": "purchaseAvailable", "format": ""]) == "This link is already taken.")
+}
+
+test "a yes for a link that has been replaced leaves the new one" {
+    scenario("confirmedLater")
+    set(peerId: "10", busy: "", data: ["ready": true, "link": ["url": "https://t.me/+old"]])
+    handle("linkAction", args: ["revoke"])
+    set(data: ["ready": true, "link": ["url": "https://t.me/+new"]])
+    advance(50)
+    expectCall("ui.ask", count: 1)
+    expectCall("peers.revokeInviteLink", count: 0)
 }

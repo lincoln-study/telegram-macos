@@ -1,0 +1,17 @@
+test "every removal is asked with a red button, a sentence and a way back" {
+    expect(member("Ann", false).destructive && member("Ann", false).text != "" && member("Ann", false).ok != "" && member("Ann", false).cancel == question("", "", "").cancel)
+    expect(member("Ann", true).destructive && member("Ann", true).text != "" && member("Ann", true).ok != "" && member("Ann", true).cancel == question("", "", "").cancel)
+    expect(caller("Ann").destructive && caller("Ann").text == "Ann" && caller("Ann").ok != "" && caller("Ann").cancel == question("", "", "").cancel)
+    expect(admin().destructive && admin().text != "" && admin().ok != "" && admin().cancel == question("", "", "").cancel)
+    expect(quickReply().destructive && quickReply().text != "" && quickReply().ok != "" && quickReply().cancel == question("", "", "").cancel)
+    expect(businessMessage("Greeting").destructive && businessMessage("Greeting").text != "" && businessMessage("Greeting").ok != "" && businessMessage("Greeting").cancel == question("", "", "").cancel)
+    expect(emojiPack().destructive && emojiPack().text != "" && emojiPack().ok != "" && emojiPack().cancel == question("", "", "").cancel)
+    expect(inviteLink(false).destructive && inviteLink(false).text != "" && inviteLink(false).ok != "" && inviteLink(false).cancel == question("", "", "").cancel)
+    expect(inviteLink(true).destructive && inviteLink(true).text != "" && inviteLink(true).ok != "" && inviteLink(true).cancel == question("", "", "").cancel)
+    expect(session().destructive && session().text != "" && session().ok != "" && session().cancel == question("", "", "").cancel)
+}
+
+test "a call link and a channel have their own sentences" {
+    expect(inviteLink(true).text != inviteLink(false).text && inviteLink(true).title == inviteLink(false).title)
+    expect(member("Ann", true).text != member("Ann", false).text)
+}

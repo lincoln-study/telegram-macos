@@ -11,6 +11,7 @@ import peers
 import time
 import ui
 import dates from "telegram:dates"
+import removals from "telegram:removals"
 import "./peer.moderation.shared.loom"
 import names from "telegram:names"
 
@@ -83,7 +84,7 @@ on memberMenu(id, section, index) {
 on button(id) {
     let r = row(id)
     if r != nil && isRemovable(r) && !isRemoving(r) {
-        let answer = await ui.ask(["title": nil, "text": l10n(data.isChannel ? "VoiceChat.RemovePeer.Confirm.Channel" : "VoiceChat.RemovePeer.Confirm", r.title), "ok": l10n("VoiceOver.Common.Remove"), "cancel": l10n("Navigation.Cancel"), "destructive": true])
+        let answer = await ui.ask(removals.member(r.title, data.isChannel))
         if answer.ok { emit("remove", id) }
     }
 }

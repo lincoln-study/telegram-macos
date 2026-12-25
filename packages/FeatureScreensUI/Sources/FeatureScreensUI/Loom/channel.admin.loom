@@ -16,6 +16,7 @@ import ui
 import text
 import peers
 import channelAdmin
+import removals from "telegram:removals"
 import "./channel.admin.errors.loom"
 import "./channel.admin.labels.loom"
 
@@ -203,8 +204,11 @@ on approveMembers() {
 
 on open(id) {
     if id == "dismiss" && canDismiss() && !updating && busy == "" {
-        updating = true
-        if info.kind == "group" { channelAdmin.removeGroupAdmin(peerId, adminId, "dismissed") } else { channelAdmin.update(peerId, adminId, "dismissed", nil, rank, false) }
+        let answer = await ui.ask(removals.admin())
+        if answer.ok && canDismiss() && !updating && busy == "" {
+            updating = true
+            if info.kind == "group" { channelAdmin.removeGroupAdmin(peerId, adminId, "dismissed") } else { channelAdmin.update(peerId, adminId, "dismissed", nil, rank, false) }
+        }
     }
     if id == "transfer" && busy == "" && !updating {
         ui.confirm("transferConfirmed", l10n(info.kind == "broadcast" ? "Channel.Admin.TransferOwnership.Confirm.Channel.Title" : "Channel.Admin.TransferOwnership.Confirm.Group.Title"), l10n(info.kind == "broadcast" ? "Channel.Admin.TransferOwnership.Confirm.Channel.Text" : "Channel.Admin.TransferOwnership.Confirm.Group.Text", info.title, info.admin.title), l10n("Channel.Admin.TransferOwnership.Confirm.OK"))
