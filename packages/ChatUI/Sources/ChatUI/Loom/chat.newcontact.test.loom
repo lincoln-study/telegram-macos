@@ -123,3 +123,12 @@ test "a changed name or a note counts as unsaved until it is saved" {
     set(saving: true)
     expect(!hasDraft())
 }
+
+test "sharing the phone number alone counts as unsaved" {
+    scenario("private")
+    expect(!hasDraft())
+    tap("sharePhone")
+    expect(hasDraft())
+    tap("sharePhone")
+    expect(!hasDraft())
+}

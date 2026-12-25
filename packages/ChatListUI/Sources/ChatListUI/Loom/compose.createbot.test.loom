@@ -142,6 +142,15 @@ test "a name of a new bot counts as unsaved until it is put back" {
     expect(!hasDraft())
 }
 
+test "the cross leaves by the window, which asks about a typed name, and Cancel leaves at once" {
+    scenario("typed")
+    tap("dismiss")
+    expectCall("ui.close", count: 1)
+    expectCall("ui.done", count: 0)
+    handle("cancel")
+    expectCall("ui.done", count: 1)
+}
+
 test "Only locally valid and eligible names are checked" {
     expect(botLookup("a", false, []) == "")
     expect(botLookup("ab", false, []) == "abbot")
