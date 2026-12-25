@@ -1,6 +1,6 @@
 import Foundation
 
-public enum DocumentSVGPreflight {
+public enum SvgPreflight {
     public static func isAcceptable(_ data: Data, allowsDoctype: Bool = false) -> Bool {
         guard !data.contains(0), let text = String(data: data, encoding: .utf8),
               !text.contains("<!ENTITY"), allowsDoctype || !text.contains("<!DOCTYPE") else { return false }

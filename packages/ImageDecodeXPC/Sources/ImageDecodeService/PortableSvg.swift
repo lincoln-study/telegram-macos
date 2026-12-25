@@ -25,7 +25,7 @@ extension PortableImageDecodeService {
         try workingSet.reserve(parserBytes * 2)
         SvgSetWorkingMemoryLimit(UInt(parserBytes))
         defer { SvgSetWorkingMemoryLimit(0) }
-        guard isSVGMarkup(data), ImageDecodeSVGText.isValid(data, allowsDoctype: options.format == .automatic), !isCancelled() else { return nil }
+        guard isSVGMarkup(data), SvgPreflight.isAcceptable(data, allowsDoctype: options.format == .automatic), !isCancelled() else { return nil }
         let width: Int, height: Int, draw: () -> SvgImage?
         var reply: ImageDecodeReply
         if options.format == .automatic {
