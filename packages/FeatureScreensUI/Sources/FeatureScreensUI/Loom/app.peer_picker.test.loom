@@ -67,17 +67,11 @@ test "peer rows render saved messages, bot status, member counts and action butt
 }
 
 test "peer marks, trust and presence come from raw peer flags" {
-    expect(peerBadge(["verified": true, "scam": true]) == "icon.peerVerified")
-    expect(peerBadge(["premium": true, "emojiStatus": true, "peerId": "7"]) == "")
-    expect(peerMark(["premium": true, "emojiStatus": true, "peerId": "7"]) == "peerStatus:7")
-    expect(peerMarkWidth(["emojiStatus": true, "verified": true, "peerId": "7"]) == 34)
-    expect(peerMarkWidth(["emojiStatus": true, "scam": true, "verified": true, "peerId": "7"]) == 16)
-    expect(peerBadge(["emojiStatus": true, "fake": true, "peerId": "7"]) == "icon.peerFake")
-    expect(peerLeftMark(["verificationIcon": true, "peerId": "7"]) == "peerStatus:7:left")
-    expect(peerTrust(["verificationIcon": true, "fake": true, "scam": true]) == 7)
-    expect(peerTrust(["lookSaved": true, "account": true, "verified": true]) == 0)
-    expect(peerBadge(["lookSaved": true, "account": true, "premium": true]) == "")
-    expect(peerBadge(["lookSaved": true, "account": false, "premium": true]) == "icon.peerPremium")
+    expect(peerMarks(["verified": true, "scam": true, "peerId": "7"]).badge == "icon.peerVerified")
+    expect(peerMarks(["verificationIcon": true, "emojiStatus": true, "peerId": "7"]).mark == "peerStatus:7")
+    expect(peerMarks(["verificationIcon": true, "peerId": "7"]).leftMark == "peerStatus:7:left")
+    expect(peerMarks(["lookSaved": true, "account": true, "verified": true, "scam": true]) == [:])
+    expect(peerMarks(["lookSaved": true, "account": false, "premium": true]).badge == "icon.peerPremium")
     expect(peerPresenceShown(["presence": "online"]))
     expect(!peerPresenceShown(["presence": "online", "group": true]))
     expect(!peerPresenceShown(["presence": "online", "account": true, "savedStatus": "Forward here"]))

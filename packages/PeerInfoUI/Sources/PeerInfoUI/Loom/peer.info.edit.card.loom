@@ -1,5 +1,6 @@
 import ui
 import "./peer.info.row-geometry.loom"
+import nameMark from "telegram:peerStatus"
 import text
 import typedName from "telegram:typedName"
 
@@ -11,10 +12,7 @@ func editLabel(value, font, ink, width, weight, lines) {
     return ["spans": spans, "size": font, "weight": weight, "w": extent[0], "h": extent[1]]
 }
 
-func editActionLabel(row) {
-    let trust = row.scam ? "VoiceOver.Common.Scam" : row.fake ? "VoiceOver.Common.Fake" : row.verified ? "VoiceOver.Common.Verified" : ""
-    return row.peerStyle == "resetPhoto" ? trim(row.name) : row.name + (trust == "" ? "" : ", " + l10n(trust))
-}
+func editActionLabel(row) = row.peerStyle == "resetPhoto" ? trim(row.name) : nameMark.spokenName(row.name, row)
 
 func editActionPress(row) = row.highlight == nil ? "highlight" : row.peerId == nil || row.transparentHighlight ? "clear" : row.highlight
 

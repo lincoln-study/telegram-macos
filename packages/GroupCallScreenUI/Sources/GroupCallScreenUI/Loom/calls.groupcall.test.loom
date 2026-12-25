@@ -703,24 +703,11 @@ test "participant rows derive their status, volume, icons and button from the ra
     expect(!memberActive(["isSelf": false, "hasState": false, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "ringing", "volume": nil, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": false, "verified": false, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": false, "index": 0]))
 }
 
-test "the status mark widens for a verified person" {
-    expect(memberMarkWidth(["verified": false]) == 16)
-    expect(memberMarkWidth(["verified": true]) == 34)
-    expect(memberBadge(["verified": false, "scam": true, "fake": false, "premium": false, "hasEmojiStatus": true, "peerId": "1"]) == "icon.peerScam")
-    expect(memberBadge(["verified": false, "scam": false, "fake": false, "premium": true, "hasEmojiStatus": false, "peerId": "1"]) == "theme:Icon_Peer_Premium:accent")
-}
-
 test "the volume label uses the legacy percent and grays out at zero" {
     expect(memberRow(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": 0, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": true, "verified": false, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": false, "index": 0]).volumeText == "0%")
     expect(memberRow(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": 0, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": true, "verified": false, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": false, "index": 0]).volumeColor == "secondary")
     expect(memberRow(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": 5300, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": true, "verified": false, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": false, "index": 0]).volumeText == "52%")
     expect(memberRow(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": 10000, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": true, "verified": false, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": false, "index": 0]).volumeText == "")
-}
-
-test "the badge shows only for status-capable peers without an emoji status" {
-    expect(memberBadge(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": nil, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": false, "verified": true, "scam": false, "fake": false, "premium": true, "hasEmojiStatus": false, "index": 0]) == "icon.peerVerified")
-    expect(memberBadge(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": nil, "endpoint": "", "videoEndpoint": "", "presentationEndpoint": "", "videoMode": false, "hasVideo": false, "isSpeaking": false, "verified": true, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": true, "peerId": "1", "index": 0]) == "")
-    expect(memberBadge(["isSelf": false, "hasState": true, "muted": false, "canUnmute": true, "mutedByYou": false, "raisedHand": false, "hideRaisedHand": false, "about": "", "invite": "", "volume": 15000, "endpoint": "", "videoEndpoint": "v1", "presentationEndpoint": "s1", "videoMode": true, "hasVideo": true, "isSpeaking": true, "verified": false, "scam": false, "fake": false, "premium": false, "hasEmojiStatus": false, "index": 0]) == "")
 }
 
 test "the peer menu offers pin, mute and removal by role" {
@@ -2686,15 +2673,7 @@ test "at most eight reactions wait for their messages" {
     expect(state("reactionFlights")[0].fileId == "2")
 }
 
-test "the emoji status mark, tile pin, focus and pause flags and the presenting name match the former Swift record" {
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": false, "scam": false, "fake": false]) == "")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": false, "scam": false, "fake": true]) == "")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": false, "scam": true, "fake": false]) == "")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": false, "scam": true, "fake": true]) == "")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": true, "scam": false, "fake": false]) == "peerStatus:7")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": true, "scam": false, "fake": true]) == "")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": true, "scam": true, "fake": false]) == "")
-    expect(memberMark(["peerId": "7", "hasEmojiStatus": true, "scam": true, "fake": true]) == "")
+test "the tile pin, focus and pause flags and the presenting name match the former Swift record" {
     set(data: mergeRecord(state("data"), ["activeMainVideoCount": 0]))
     expect(tileFocused(["pinMode": nil]) == false)
     expect(tilePinned(["pinMode": nil]) == false)

@@ -8,6 +8,7 @@ requires account
 
 import app
 import business
+import nameMark from "telegram:peerStatus"
 import navigate
 import time
 import previews from "telegram:preview"
@@ -207,18 +208,10 @@ on done() {
 
 let initialRecipients = 10
 
-func hasRightMark(p) = p.verified == true || p.scam == true || p.fake == true || p.premium == true || p.emojiStatus == true
-func recipientBadges(p) {
-    let right = hasRightMark(p)
-    let width = right ? 16 + (p.scam == true || p.fake == true ? 20 : 0) + (p.verified == true && p.emojiStatus == true ? 18 : 0) : (p.markWidth ?? 16)
-    let trust = p.scam == true ? l10n("VoiceOver.Common.Scam") : p.fake == true ? l10n("VoiceOver.Common.Fake") : p.verified == true || p.verificationIcon == true ? l10n("VoiceOver.Common.Verified") : (p.trust ?? "")
-    return ["mark": right ? "peerStatus:\(p.id)" : (p.mark ?? ""), "markWidth": width, "leftMark": p.verificationIcon == true ? "peerStatus:\(p.id):left" : (p.leftMark ?? ""), "trust": trust]
-}
-
 component Recipient(peer) {
     let status = peer.isContact == nil ? (peer.status ?? "") : peer.isContact ? contactLabel : nonContactLabel
-    let badges = recipientBadges(peer)
-    PeerRow(id: peer.id, avatar: peer.avatar, title: peer.title, status: status, mark: badges.mark, markWidth: badges.markWidth, leftMark: badges.leftMark, trust: badges.trust, height: businessRecipientHeight, photo: 30)
+    let mark = nameMark.row(peer, peer.id)
+    PeerRow(id: peer.id, avatar: peer.avatar, title: peer.title, status: status, mark: mark.status, markWidth: mark.statusWidth, leftMark: mark.leftMark, trust: mark.trust, height: businessRecipientHeight, photo: 30)
 }
 
 component ShortcutPreview(reply) {

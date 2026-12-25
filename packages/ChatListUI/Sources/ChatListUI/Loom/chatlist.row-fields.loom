@@ -1,5 +1,6 @@
 import text
 import dates from "telegram:dates"
+import nameMark from "telegram:peerStatus"
 import previews from "telegram:preview"
 
 func selfTitle(myNotes) = myNotes == nil ? "" : (myNotes ? l10n("Peer.MyNotes") : l10n("Peer.SavedMessages"))
@@ -115,8 +116,7 @@ func status(chat) = chat.peerStatus == nil ? "" : emojiStatus(chat.peerStatus) ?
 
 func mark(chat) {
     let peer = chat.peerStatus
-    return peer == nil ? "" : emojiStatus(peer) ? "" : peer.verified ? "icon.peerVerified" : peer.scam ? "icon.peerScam"
-        : peer.fake ? "icon.peerFake" : peer.premium ? "icon.peerPremium" : ""
+    return peer == nil || emojiStatus(peer) ? "" : nameMark.badge(peer)
 }
 
 func delivery(chat) = chat.closed ? "" : chat.dateContext != nil && chat.dateContext.hasDraft == true ? ""

@@ -85,7 +85,7 @@ component MemberRow(row) {
     let enabled = !data.removing[row.id]
     let style = memberStyles[enabled ? 0 : 1]
     let rank = data.highlightAdmins ? rankText(row.role, row.rank) : ""
-    let trust = row.scam ? "VoiceOver.Common.Scam" : (row.fake ? "VoiceOver.Common.Fake" : (row.verified || leftMark(row) ? "VoiceOver.Common.Verified" : ""))
+    let trust = peerStatus.trust(row)
     let hasAccess = row.botAccess || (data.highlightAdmins && row.role != "member")
     let seen = lastSeen(row)
     let status = row.botAccess == nil ? "Peer.Status.recently" : (hasAccess ? "PeerInfo.BotStatus.HasAccess" : "PeerInfo.BotStatus.HasNoAccess")
@@ -111,7 +111,7 @@ component MemberRow(row) {
                     HStack(spacing: 2, alignment: .center) {
                         if leftMark(row) { Media("peerStatus:" + row.id + ":left").frame(width: leftMark(row), height: 16) }
                         TintedLabel(text: row.title, font: 12.5, ink: style.titleColor, weight: "medium").lineLimit(1)
-                            .accessibility(trust == "" ? "" : trustLabel(row.title, l10n(trust)))
+                            .accessibility(trust == "" ? "" : trustLabel(row.title, trust))
                         if rightMark(row) { Media("peerStatus:" + row.id).frame(width: rightMark(row), height: 16) }
                     }.pixelCenter()
                 }.frame(height: 15)

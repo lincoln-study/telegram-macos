@@ -17,6 +17,7 @@ requires account
 
 import "./calls.clock.loom"
 import app
+import nameMark from "telegram:peerStatus"
 import calls
 import time
 import ui
@@ -59,11 +60,6 @@ func peerStatus(p) = p.subscribers == nil ? l10n("Chat.ChannelBadge")
     : p.isChannel ? l10n("VoiceChat.JoinAs.Channel_other", p.subscribers)
     : p.isGroup || p.isSupergroup ? l10n("VoiceChat.JoinAs.Group_other", p.subscribers) : ""
 
-func trustLabel(p) = p.isScam
-    ? l10n("VoiceOver.Common.Scam")
-    : (p.isFake ? l10n("VoiceOver.Common.Fake")
-        : (p.isVerified || p.verificationIcon != nil ? l10n("VoiceOver.Common.Verified") : ""))
-
 func userTitle(user, compact) {
     let full = (user.firstName ?? "") + (user.firstName != nil && user.lastName != nil ? " " : "") + (user.lastName ?? "")
     let name = compact ? (user.firstName ? user.firstName : user.lastName) : full
@@ -83,7 +79,7 @@ func displayPeer(peer) = [
     "avatar": peer.avatar,
     "title": peerTitle(peer, false),
     "status": peerStatus(peer),
-    "trust": trustLabel(peer),
+    "trust": nameMark.trust(peer),
 ]
 
 func buttonFor(peer) {
@@ -186,7 +182,7 @@ Screen {
         if data.account != nil || data.peers == nil || count(data.peers) > 0 {
             Card {
                 if data.account != nil {
-                    PeerRow(id: "self", avatar: data.account.avatar, title: peerTitle(data.account, false), status: l10n("DisplayMeAs.PersonalAccount"), trust: trustLabel(data.account), selectable: true, checked: data.account.id == selected, height: 50, photo: 36).onTap { emit("selectPeer", data.account.id) }
+                    PeerRow(id: "self", avatar: data.account.avatar, title: peerTitle(data.account, false), status: l10n("DisplayMeAs.PersonalAccount"), trust: nameMark.trust(data.account), selectable: true, checked: data.account.id == selected, height: 50, photo: 36).onTap { emit("selectPeer", data.account.id) }
                 }
                 if data.peers == nil {
                     if data.account != nil { RowSeparator(inset: 46) }

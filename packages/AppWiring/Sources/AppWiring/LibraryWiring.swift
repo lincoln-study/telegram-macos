@@ -623,25 +623,13 @@ public enum AppLibrary {
 
 public enum LoomPeerRecords {
     public static func marks(_ peer: Peer) -> (badge: Value, mark: Value, markWidth: Value, leftMark: Value, trust: Value) {
-        let id = String(peer.id.toInt64())
-        var badge = "", mark = "", width = 16, left = ""
-        if PremiumStatusControl.hasControl(peer, left: false) {
-            if peer.emojiStatus != nil, !peer.isScam, !peer.isFake {
-                mark = "peerStatus:\(id)"
-                width = Int(PremiumStatusControl.controlSize(peer, false, left: false)?.width ?? 16)
-            } else if peer.isVerified {
-                badge = "icon.peerVerified"
-            } else if peer.isScam {
-                badge = "icon.peerScam"
-            } else if peer.isFake {
-                badge = "icon.peerFake"
-            } else if peer.isPremium { badge = "icon.peerPremium" }
-        }
-        if PremiumStatusControl.hasControl(peer, left: true) {
-            left = "peerStatus:\(id):left"
-        }
-        return (.string(badge), .string(mark), .int(width), .string(left), .string(PremiumStatusControl.accessibilityTrustLabel(peer) ?? ""))
+        let id = String(peer.id.toInt64()), emoji = peer.emojiStatus != nil && !peer.isScam && !peer.isFake
+        return (.string(emoji ? "" : PremiumStatusControl.badge(peer)?.icon ?? ""), .string(emoji ? "peerStatus:\(id)" : ""),
+                .int(emoji ? Int(PremiumStatusControl.controlSize(peer, false, left: false)?.width ?? 16) : 16),
+                .string(PremiumStatusControl.hasControl(peer, left: true) ? "peerStatus:\(id):left" : ""),
+                .string(PremiumStatusControl.accessibilityTrustLabel(peer) ?? ""))
     }
+
     public static func avatars(_ call: LoomCall, _ context: any AppAccountContext) -> (any LoomPeerAvatarSource)? {
         if let screen = call.ownerScreen, screen.media == nil { screen.media = context.loomMedia }
         return LoomPeerAvatars.source(call, account: context.account)

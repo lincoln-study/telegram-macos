@@ -54,6 +54,7 @@ test "status marks follow the peer's badges" {
             ["id": "6", "peerId": "6", "title": "Plain", "avatar": "", "savedAvatar": "", "isSelf": false, "secret": false, "premium": false, "isVerified": false, "isScam": false, "isFake": false, "hasEmojiStatus": false, "hasVerificationIcon": false]]])
     expect(listItems()[0].mark == "peerStatus:5" && listItems()[0].markWidth == 36 && listItems()[0].leftMark == "peerStatus:5:left")
     expect(listItems()[1].mark == "" && listItems()[1].leftMark == "" && listItems()[1].markWidth == 16)
+    expect(itemLabel(listItems()[0]) == "Scam, Scam" && itemLabel(listItems()[1]) == "Plain")
 }
 
 test "no results show the empty item" {
