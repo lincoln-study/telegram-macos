@@ -61,12 +61,16 @@ extension LoomAppDataAccountBackend {
                 return previous.map { ($0, true) }
             }
             return combineLatest(pages, hooks.visibility) |> deliverOnMainQueue |> mapToSignal { [weak self] page, visibility -> AppDataSignal in
-                guard let self, let (state, pending) = page else { return .single(.emptyUpdate) }
+                guard let self, let (state, search) = page else { return .single(.emptyUpdate) }
                 let items = state.items.filter { visibility.allowsActivity(from: $0.peer.id) }, keys = Set(items.map { self.menuKey($0.peer.id) })
+                let pending = Self.isPending(state, shown: items.count, search: search)
                 guard !keys.isEmpty else { return .single(self.records([], state: state, pending: pending, views: nil)) }
                 return engine.loomProfileViews(keys: Array(keys)) |> deliverOnMainQueue
                 |> map { [weak self] views in self?.records(items, state: state, pending: pending, views: views) ?? .emptyUpdate }
             }
+        }
+        static func isPending(_ state: EngineStoryViewListContext.State, shown: Int, search: Bool) -> Bool {
+            search || shown == 0 && state.loadMoreToken != nil
         }
         private func menuKey(_ peerId: PeerId) -> PostboxViewKey { .peer(peerId: peerId, components: [.cachedData]) }
         private func records(_ items: [EngineStoryViewListContext.Item], state: EngineStoryViewListContext.State, pending: Bool, views: CombinedView?) -> LoomAppDataUpdate {

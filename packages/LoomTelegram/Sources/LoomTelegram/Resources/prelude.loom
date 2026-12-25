@@ -483,7 +483,9 @@ component ListPage(items, query, match = [], key = "id", placeholder = "", empty
             Card { SearchRow(text: query, id: "search", placeholder: placeholder) }
             SectionGap()
             if needle != "" && count(shown) == 0 && !loading && answered {
+                if header != "" { Header(text: header) }
                 SearchEmpty(query: query).id("searchEmpty")
+                if footer != "" { Footer(text: footer) }
             } else {
                 ListSection(items: shown, key: key, empty: empty, emptyId: emptyId, loading: loading, limit: limit, separators: separators, header: header, footer: footer) { slot row(x) { slot row(x) { ListRow(item: x) } } slot footer(x) { slot footer(x) { } } }
             }

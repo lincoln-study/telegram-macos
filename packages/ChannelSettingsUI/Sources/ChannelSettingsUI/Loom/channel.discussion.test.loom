@@ -82,6 +82,8 @@ test "a group search that matches nothing says so instead of losing the list" {
     expect(contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
     set(query: "gar")
     expect(!element("searchEmpty").exists)
+    set(query: " gar")
+    expect(!element("searchEmpty").exists)
 }
 
 test "the linked peer supplies the title and discussion mode" {

@@ -321,7 +321,7 @@ The chat list search, tab bar and header, the empty-chat widgets, the profile an
 | `Screen { }` | InputDataController's scrolling table with `listBackground` |
 | `FillScreen(bottom:) { }` | `Screen` whose direct children may fill the rest of the viewport (`fillHeight()`), as `SearchEmptyRowItem` does; `bottom` is the trailing gap (20, or 0 when the entries end without a section) |
 | `EmptyState(text:header:icon:loading:)` | `SearchEmptyRowItem`: fills the rest of a `FillScreen`; the icon (`icon.emptySearch`) centred, or the text centred with the header 10 pt above it, or a 35 pt spinner |
-| `SearchEmpty(query:)` | what every search shows when nothing was found: `icon.emptySearch`, "No Results Found" and, when something was typed, the sentence that names it, cut at 80 characters. Show it only once the list is loaded and the server has answered this query; until then show `LoadingState` or nothing |
+| `SearchEmpty(query:)` | what every search shows when nothing was found: `icon.emptySearch`, "No Results Found" and, when something was typed, the sentence that names it, cut at 80 characters. Show it only once the list is loaded and the server has answered, and pass the query that it answered; until then show `LoadingState` or nothing |
 | `SearchEmptyWords(query:)` | the two lines of `SearchEmpty` for a window with its own picture above them, such as the duck |
 | `LoadingState()` | InputData's `.loading` entry (`SearchEmptyRowItem(isLoading: true)`) |
 | `SectionGap()` | `.sectionId(_, type: .normal)` (20 pt; `.frame(height: 10)` for `.customModern(10)`) |

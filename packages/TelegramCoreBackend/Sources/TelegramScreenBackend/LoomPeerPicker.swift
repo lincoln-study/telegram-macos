@@ -54,7 +54,7 @@ public enum PeerPickerSource {
     case facts(provider: (String) -> Signal<PeerPickerFactsPayload, NoError>, linkInvation: ((Int) -> Void)?, performPeerAction: ((PeerId, Int) -> Void)?)
 }
 
-private enum PickerItem {
+enum PickerItem {
     case requirements(Value)
     case actionButton(title: String, icon: LoomPixelImage, index: Int, color: PlatformColor, closes: Bool, action: (Int) -> Void)
     case separator(String)
@@ -213,12 +213,8 @@ final class PeerPickerSession: LoomBoundLibrary {
             }
             signal = combineLatest(makeItems(query: query), visibility) |> deliverOnMainQueue |> map { [weak self] pack, vis in
                 let (items, updated, req) = pack
-                let q = showsStrangers ? req : ""
-                let filtered = items.filter { item in
-                    guard case let .peer(peer, _, _, _, _, _) = item else { return true }
-                    return vis.allows(peer, query: q)
-                }
-                return (self?.encodeItems(filtered, query: req, updated: updated) ?? .null, updated)
+                let shown = Self.visible(items, vis, query: req, showsStrangers: showsStrangers)
+                return (self?.encodeItems(shown, query: req, updated: updated) ?? .null, updated)
             }
         }
         entriesDisposable.set(signal.start(next: { [weak screen] value, updated in
@@ -229,6 +225,14 @@ final class PeerPickerSession: LoomBoundLibrary {
                 view.scroll(scroll, toOffset: 0, animated: false)
             }
         }))
+    }
+
+    static func visible(_ items: [PickerItem], _ visibility: PeerPickerVisibility, query: String, showsStrangers: Bool) -> [PickerItem] {
+        let shown = items.filter { item in
+            guard case let .peer(peer, _, _, _, _, _) = item else { return true }
+            return visibility.allows(peer, query: showsStrangers ? query : "")
+        }
+        return shown.isEmpty && !items.isEmpty && !showsStrangers ? [.searchEmpty(theme.icons[.emptySearch])] : shown
     }
 
     private func handle(_ command: String, args: [Value], call: LoomCall) {

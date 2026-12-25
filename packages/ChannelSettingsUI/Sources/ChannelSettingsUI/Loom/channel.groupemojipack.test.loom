@@ -10,8 +10,8 @@ test "a pasted emoji pack link becomes the pack short name" {
 }
 
 test "a pack search says nothing was found only once the answer is there" {
-    set(searching: true, query: "harbour", results: ["query": "har", "packs": []])
+    set(searching: true, query: "harbour", results: ["query": "har", "items": []])
     expect(!element("searchEmpty").exists)
-    set(results: ["query": "harbour", "packs": []])
+    set(results: ["query": "harbour", "items": []])
     expect(contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
 }

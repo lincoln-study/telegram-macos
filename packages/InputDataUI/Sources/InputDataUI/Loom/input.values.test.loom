@@ -12,6 +12,8 @@ test "a search that matches nothing says so and names what was typed" {
     set(values: [["title": "Austria"], ["title": "Brazil"]], query: "harbour")
     expect(!element("value-0").exists && !element("value-1").exists)
     expect(contains(element("empty").text, "No Results Found") && contains(element("empty").text, "\"harbour\""))
+    set(query: " bra")
+    expect(element("value-1").exists && !element("value-0").exists && !element("empty").exists)
     set(query: "bra")
     expect(element("value-1").exists && !element("value-0").exists && !element("empty").exists)
     tap("value-1")

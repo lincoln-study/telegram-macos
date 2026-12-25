@@ -6,6 +6,7 @@ import LoomCore
 import LoomUI
 import Postbox
 import TelegramCore
+import TelegramEngineBackend
 @testable import TelegramScreenBackend
 import TelegramTheme
 import TelegramUtils
@@ -25,6 +26,25 @@ final class PeerScreensTests: XCTestCase {
         XCTAssertEqual(PeerPickerSession.peerIds(from: .list([])), [])
         XCTAssertNil(PeerPickerSession.peerIds(from: .null))
         XCTAssertNil(PeerPickerSession.peerIds(from: .string("7")))
+    }
+
+    func testAPickerSaysSoWhenEveryMatchIsHidden() throws {
+        try installTheme(dayClassicPalette)
+        func rows(_ peers: [TelegramUser], hidden: Set<PeerId>, showsStrangers: Bool = false) -> [String] {
+            let items = peers.map { PickerItem.peer(peer: $0, presence: nil, enabled: true, ignoreStatus: true, isLookSaved: true, savedStatus: nil) }
+            return PeerPickerSession.visible(items, PeerPickerVisibility(hiddenPeerIds: hidden, allowsActivity: { !hidden.contains($0) }), query: "a", showsStrangers: showsStrangers).map {
+                switch $0 {
+                case let .peer(peer, _, _, _, _, _): peer.debugDisplayTitle
+                case .searchEmpty: "nothing found"
+                default: "other"
+                }
+            }
+        }
+        let ann = user(5, "Ann"), ada = user(6, "Ada")
+        XCTAssertEqual(rows([ann, ada], hidden: [ann.id]), ["Ada"])
+        XCTAssertEqual(rows([ann, ada], hidden: [ann.id, ada.id]), ["nothing found"])
+        XCTAssertEqual(rows([], hidden: [ann.id]), [])
+        XCTAssertEqual(rows([ann], hidden: [ann.id], showsStrangers: true), [])
     }
 
     func testActivityLineTakesItsStringFromTheKindOfChat() throws {

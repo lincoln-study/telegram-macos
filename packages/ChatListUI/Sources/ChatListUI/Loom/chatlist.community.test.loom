@@ -308,8 +308,22 @@ test "Search filters keep the query and reset pagination" {
 test "a community search says nothing was found only once the answer is there" {
     set(searching: true, query: "harbour", matches: ["peers": [], "messages": [], "loading": true, "completed": nil])
     expect(!element("search-empty").exists)
+    set(matches: ["peers": [], "messages": [], "loading": true, "completed": true])
+    expect(!element("search-empty").exists)
     set(matches: ["peers": [], "messages": [], "loading": false, "completed": true])
     expect(contains(element("search-empty").text, "No Results Found") && contains(element("search-empty").text, "\"harbour\""))
+}
+
+test "a community search asks for the next page before it says nothing was found" {
+    set(searching: true, query: "harbour", matches: ["peers": [], "messages": [], "loading": false, "completed": nil])
+    expect(!element("search-empty").exists)
+    set(matches: ["peers": [], "messages": [], "loading": false, "completed": false])
+    expect(!element("search-empty").exists)
+    handle("change", args: ["matches"])
+    expect(state("page") == 1)
+    set(matches: ["peers": [["id": "7", "title": "Harbour", "avatar": "peer:7"]], "messages": [], "loading": false, "completed": false])
+    handle("change", args: ["matches"])
+    expect(state("page") == 1)
 }
 
 test "An empty search pages only when an incomplete result has arrived" {
