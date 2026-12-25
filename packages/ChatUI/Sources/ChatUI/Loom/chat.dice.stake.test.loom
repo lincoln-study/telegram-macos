@@ -216,3 +216,8 @@ test "a stake of a thousand and more goes into the field without its grouping co
     handle("change", args: ["game"])
     expect(state("stake") == "1250" && amount() == 1250000000000)
 }
+
+test "a stake keeps the decimal mark of another keyboard" {
+    handle("input", args: ["stake", "٢٫٥"])
+    expect(state("stake") == "2.5")
+}

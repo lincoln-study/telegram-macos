@@ -33,6 +33,28 @@ test "A field keeps the digits, the first separator as a point and the decimals 
     expect(typedGrams("a1b2.3.4,5", 2) == "12.34")
     expect(typedGrams(".5", 2) == ".5")
     expect(typedGrams("1.", 2) == "1.")
-    expect(typedGrams("７7", 2) == "7")
+    expect(typedGrams("７7", 2) == "77")
     expect(typedGrams("", 2) == "")
+}
+
+test "Digits of every script become 0-9 and everything else stays" {
+    expect(latinDigits("٠۰߀०০੦૦୦௦౦೦൦෦๐໐༠၀႐០᠐᥆᧐᪀᪐᭐᮰᱀᱐꘠꣐꤀꧐꧰꩐꯰０𐒠𐴰𐵀𑁦𑃰𑄶𑇐𑋰𑑐𑓐𑙐𑛀𑛐𑛚𑜰𑣠𑥐𑯰𑱐𑵐𑶠𑽐𖄰𖩠𖫀𖭐𖵰𜳰𝟎𝟘𝟢𝟬𝟶𞅀𞋰𞓰𞗱𞥐🯰") == "000000000000000000000000000000000000000000000000000000000000000000000000000")
+    expect(latinDigits("٩۹߉९৯੯૯୯௯౯೯൯෯๙໙༩၉႙៩᠙᥏᧙᪉᪙᭙᮹᱉᱙꘩꣙꤉꧙꧹꩙꯹９𐒩𐴹𐵉𑁯𑃹𑄿𑇙𑋹𑑙𑓙𑙙𑛉𑛙𑛣𑜹𑣩𑥙𑯹𑱙𑵙𑶩𑽙𖄹𖩩𖫉𖭙𖵹𜳹𝟗𝟡𝟫𝟵𝟿𞅉𞋹𞓹𞗺𞥙🯹") == "999999999999999999999999999999999999999999999999999999999999999999999999999")
+    expect(latinDigits("١٢٣ ۴۵ ६७ ৮৯ ０") == "123 45 67 89 0")
+    expect(latinDigits("+49 (1) a.b,²") == "+49 (1) a.b,²")
+    expect(latinDigits("") == "")
+    expect(typedGrams("۱۲,۵۶۷ TON", 2) == "12.56")
+}
+
+test "The decimal mark of another keyboard stays a decimal mark, the one for thousands goes" {
+    expect(typedGrams("٢٫٥", 2) == "2.5" && typedGrams("۲٫۵۷۹", 2) == "2.57")
+    expect(typedGrams("٢،٥", 2) == "2.5" && typedGrams("２．５", 2) == "2.5" && typedGrams("２，５", 2) == "2.5")
+    expect(typedGrams("١٬٠٠٠", 2) == "1000" && typedGrams("۱٬۰۰۰٫۵", 2) == "1000.5")
+    expect(latinAmount("٢٫٥") == "2.5" && latinAmount("۲،۵") == "2,5" && latinAmount("a-1") == "a-1")
+}
+
+test "A paste with both marks never becomes a larger amount" {
+    expect(typedGrams("١٬٢٣٤٫٥", 2) == "1234.5" && typedGrams("۱٬۲۳۴٫۵", 2) == "1234.5")
+    expect(typedGrams("1.234,5", 2) == "1.23" && typedGrams("1,234.5", 2) == "1.23" && typedGrams("١،٢٣٤٫٥", 2) == "1.23")
+    expect(typedNanotons(latinAmount("1.234,5")) == nil && typedNanotons(latinAmount("1,234.5")) == nil && typedNanotons(latinAmount("١٬٢٣٤٫٥")) == nil)
 }

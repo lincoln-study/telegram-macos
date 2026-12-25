@@ -3,6 +3,7 @@ meta acceptsFocus = false
 meta ready = "data"
 meta analytics = "auth.phone"
 
+import amounts from "telegram:amounts"
 import app
 import auth
 import text
@@ -27,12 +28,7 @@ state wasLocked = false
 
 func errorKind(error) = error == "invalidPhoneNumber" ? "invalid" : error == "limitExceeded" ? "flood" : error == "phoneBanned" ? "banned" : error == "phoneLimitExceeded" ? "generic" : error
 func errorText(kind) = kind == "invalid" ? l10n("PHONE_NUMBER_INVALID") : kind == "flood" ? l10n("Login.FloodWait") : kind == "banned" ? l10n("Login.New.PhoneBannedError") : kind == "timeout" ? l10n("Login.Error.Timeout") : kind == "appOutdated" ? l10n("Login.Error.AppOutdated") : kind == "generic" ? l10n("Login.Error.Undefined") : ""
-func digit(point) {
-    let zero = first([48, 1632, 1776, 1984, 2406, 2534, 2662, 2790, 2918, 3046, 3174, 3302, 3430, 3558, 3664, 3792, 3872, 4160, 4240, 6112, 6160, 6470, 6608, 6784, 6800, 6992, 7088, 7232, 7248, 42528, 43216, 43264, 43472, 43504, 43600, 44016, 65296, 125264], start => point >= start && point < start + 10)
-    return zero == nil ? nil : point - zero
-}
-func withLatinDigits(value) = fromCodepoints(map(codepoints(value), point => digit(point) == nil ? point : 48 + digit(point)))
-func digits(value) = join(filter(map(codepoints(value), point => digit(point)), value => value != nil), "")
+func digits(value) = text.digits(amounts.latinDigits(value))
 
 func testCountry() = ["id": "TG", "name": "Test", "sortName": "test", "hidden": false, "flag": "🛰️", "codes": [["code": "999", "patterns": ["XXXX X XX"], "prefixes": []]]]
 func joined(lists) = reduce(lists, [], (all, list) => all + list)
@@ -112,7 +108,7 @@ func processCode() {
 
 func editCode(value) {
     edited = true
-    code = withLatinDigits(value)
+    code = amounts.latinDigits(value)
     processCode()
 }
 

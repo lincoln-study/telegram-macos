@@ -77,8 +77,9 @@ on appear() {
 
 on input(id, raw) {
     if id == "amount" {
-        if validInput(raw, currency) {
-            acceptedText = raw
+        let typed = amounts.latinAmount(raw)
+        if validInput(typed, currency) {
+            acceptedText = typed
         }
         amountText = acceptedText
         button = buttonFor(amount(amountText, currency))
