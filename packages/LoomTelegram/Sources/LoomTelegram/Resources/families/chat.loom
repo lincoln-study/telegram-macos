@@ -3160,10 +3160,7 @@ component EmojiSearchStatus(data, searchShimmerCols, reduceMotion, query) {
         VStack(spacing: 8) {
             Spacer()
             Media(reduceMotion ? "lottie:duck_empty:still" : "lottie:duck_empty:once").frame(width: 120, height: 120)
-            Label(text: l10n("RequestJoin.List.SearchEmpty.Header"), role: .heading).textAlign(.center).padding(h: 24, top: 8)
-            if query != "" {
-                Label(l10n("RequestJoin.List.SearchEmpty", substring(query, 0, 80)), role: "secondary").textAlign(.center).padding(h: 24)
-            }
+            SearchEmptyWords(query: query)
             Spacer()
         }.fillWidth().fillHeight().padding(bottom: 56).id("searchEmpty")
     }
@@ -3257,13 +3254,10 @@ component GifSearchStatus(search, width) {
             }
         }.justify(.start).padding(h: 3, top: 2).fillWidth().fillHeight().accessibility(l10n("VoiceOver.Common.Loading"), role: "staticText").id("searchLoading")
     } else {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             Spacer()
             Media("lottie:duck_empty:once").frame(width: 120, height: 120)
-            Label(text: l10n("RequestJoin.List.SearchEmpty.Header"), role: .heading).textAlign(.center).lineLimit(2).padding(h: 24, top: 16)
-            if search.query != "" {
-                Label(l10n("RequestJoin.List.SearchEmpty", substring(search.query, 0, 80)), role: "secondary").textAlign(.center).lineLimit(3).padding(h: 24, top: 8)
-            }
+            SearchEmptyWords(query: search.query)
             Spacer()
         }.fillWidth().fillHeight().id("searchEmpty")
     }
@@ -3316,13 +3310,10 @@ component StickerSearchStatus(searchLoading, search, category, columns = 5) {
             }
         }.justify(.start).padding(leading: 5, top: 5).fillWidth().fillHeight().accessibility(l10n("VoiceOver.Common.Loading"), role: "staticText").id("searchLoading")
     } else {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             Spacer()
             Media("lottie:duck_empty:once").frame(width: 120, height: 120)
-            Label(l10n("RequestJoin.List.SearchEmpty.Header"), role: "heading").textAlign(.center).lineLimit(2).padding(h: 24, top: 16)
-            if search.request != "" && category == nil {
-                Label(l10n("RequestJoin.List.SearchEmpty", substring(search.request, 0, 80)), role: "secondary", tone: "muted").textAlign(.center).lineLimit(3).padding(h: 24, top: 8)
-            }
+            SearchEmptyWords(query: category == nil ? search.request : "")
             Spacer()
         }.fillWidth().fillHeight().id("searchEmpty")
     }

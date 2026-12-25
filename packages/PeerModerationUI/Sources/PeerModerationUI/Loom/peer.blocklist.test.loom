@@ -9,6 +9,20 @@ test "admins keep the fixed add action during inline directory search only" {
     expect(element("close").exists == element("directorySearch").exists)
 }
 
+test "a search among removed users waits for the server and then names what was not found" {
+    set(chat: ["defaults": 0, "isForum": false, "isGroup": true, "isChannel": true, "canBan": true])
+    set(main: ["id": "1", "kind": "group", "title": "Group"])
+    set(searching: true, query: "harbour")
+    set(banned: ["loading": true, "more": false, "members": []])
+    handle("change", args: ["banned"])
+    expect(data.loading && !element("searchEmpty").exists && !element("empty").exists)
+    set(banned: ["loading": false, "more": false, "members": []])
+    handle("change", args: ["banned"])
+    expect(!data.loading && contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
+    set(query: "")
+    expect(!element("searchEmpty").exists)
+}
+
 test "a chat that isn't a channel shows the empty text" {
     set(data: ["ready": true, "channel": false, "loading": false, "canBan": false, "isGroup": false, "isChannel": false, "isCommunity": false, "peers": []])
     expect(element("empty").exists)

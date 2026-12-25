@@ -833,7 +833,7 @@ component SearchDirectory() {
             List(spacing: 0, alignment: .leading) {
                 if recent > 0 { Header(text: l10n("SettingsSearch.Recent")) }
                 if count(items) == 0 && trim(query) != "" && results != nil {
-                    Label(text: l10n("PageFind.NoResults"), role: .rowValue).textAlign(.center).padding(h: 22, v: 32).fillWidth()
+                    SearchEmpty(query: query).id("search_empty")
                 }
                 for item, i in items key item.id {
                     let title = searchText(item.title)

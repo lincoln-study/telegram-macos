@@ -321,6 +321,8 @@ The chat list search, tab bar and header, the empty-chat widgets, the profile an
 | `Screen { }` | InputDataController's scrolling table with `listBackground` |
 | `FillScreen(bottom:) { }` | `Screen` whose direct children may fill the rest of the viewport (`fillHeight()`), as `SearchEmptyRowItem` does; `bottom` is the trailing gap (20, or 0 when the entries end without a section) |
 | `EmptyState(text:header:icon:loading:)` | `SearchEmptyRowItem`: fills the rest of a `FillScreen`; the icon (`icon.emptySearch`) centred, or the text centred with the header 10 pt above it, or a 35 pt spinner |
+| `SearchEmpty(query:)` | what every search shows when nothing was found: `icon.emptySearch`, "No Results Found" and, when something was typed, the sentence that names it, cut at 80 characters. Show it only once the list is loaded and the server has answered, and pass the query that it answered; until then show `LoadingState` or nothing |
+| `SearchEmptyWords(query:)` | the two lines of `SearchEmpty` for a window with its own picture above them, such as the duck |
 | `LoadingState()` | InputData's `.loading` entry (`SearchEmptyRowItem(isLoading: true)`) |
 | `SectionGap()` | `.sectionId(_, type: .normal)` (20 pt; `.frame(height: 10)` for `.customModern(10)`) |
 | `Header(text:, selectable: false)` / `Footer(text:, selectable: false, bold: true)` | `.desc` with `.textTopItem` / `.textBottomItem`; `selectable` is `isTextSelectable`; markdown (`**bold**`, `[label](target)`, as `detectBold` and `.markdown`), emit `link(target)` on a link click: map it to the legacy `linkHandler`; `bold: false` is `detectBold: false` (links only, `**` stays as typed) |
@@ -575,7 +577,7 @@ Every block takes `id`, `hidden`, `gap` (space above it), `inset` (side padding,
 
 ## List pages
 
-A searchable list of data is `ListPage(items:query:)`: a search field, then the rows the search matches, or an empty-state text. The rows come from a run-time `for`, so `items` may be any list the document computes from a source.
+A searchable list of data is `ListPage(items:query:)`: a search field, then the rows the search matches, `SearchEmpty` when none do, or an empty-state text when the list itself is empty. The rows come from a run-time `for`, so `items` may be any list the document computes from a source.
 
 ```
 import newsSettings
@@ -586,12 +588,12 @@ state current = "en"
 func rows() = map(newsSettings.languages(), l => ["id": l.code, "title": l.title, "check": l.code == current])
 on open(id) { ui.done(id) }
 
-ListPage(items: rows(), query: $query, match: ["title"], placeholder: l10n("SearchField.Search"), empty: l10n("Search.NoResults"))
+ListPage(items: rows(), query: $query, match: ["title"], placeholder: l10n("SearchField.Search"))
 ```
 
 | Kit | Builds |
 |---|---|
-| `ListPage(items:query:match:key:placeholder:empty:emptyId:loading:limit:separators:header:footer:top:ready:)` | `Screen` with a `SearchRow` bound to `query`, then `ListSection`. With `match` (the item fields to search), it keeps the items whose fields contain the query, ignoring case; without it the document filters `items` itself. A trailing block goes after the list |
+| `ListPage(items:query:match:key:placeholder:empty:emptyId:loading:limit:separators:header:footer:top:ready:answered:)` | `Screen` with a `SearchRow` bound to `query`, then `ListSection`, or `SearchEmpty` when the query matches nothing, `loading` is false and `answered` is true (pass false when the list failed to load). With `match` (the item fields to search), it keeps the items whose fields contain the query, ignoring case; without it the document filters `items` itself. A trailing block goes after the list |
 | `ListSection(items:key:empty:emptyId:loading:limit:separators:header:footer:)` | `Header`, a `Card` of rows (at most `limit`, 200) or the `empty` text (id `emptyId`) when there are none and `loading` is false, and `Footer`. Use it alone for a list without search |
 | `ListRows(items:key:separators:)` | only the rows, for a hand-built card |
 | `ListRow(item:)` | a `Row` with `icon`, `title`, `value`, `check` (a check mark when true) and `arrow`; a tap emits `open(id)` |

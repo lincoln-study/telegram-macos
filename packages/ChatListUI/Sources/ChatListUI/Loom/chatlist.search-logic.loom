@@ -240,7 +240,7 @@ func makeSeparatorRow(section, index, buttonState, source) = [
     "token": 0
 ]
 
-func makeEmptySearchRow() = ["id": "empty", "token": 0, "height": 100, "kind": "empty", "title": "", "emptyIcon": "icon.emptySearch"]
+func makeEmptySearchRow(query) = ["id": "empty", "token": 0, "height": 100, "kind": "empty", "query": query]
 
 func makeLoadingRow() = ["id": "loading", "token": 0, "height": 350, "kind": "loading"]
 
@@ -341,8 +341,8 @@ func filterHiddenRowsActive(rows, vis, query) {
     let isRecentList = any(rows, r => r.kind == "popular")
     let hadContent = any(rows, r => isContentRow(r))
     let hasContent = any(cleaned, r => isContentRow(r))
-    let hasEmpty = any(cleaned, r => r.kind == "empty")
-    return !isRecentList && hadContent && !hasContent && !hasEmpty ? cleaned + [makeEmptySearchRow()] : cleaned
+    let answered = !any(cleaned, r => r.kind == "empty" || r.kind == "loading")
+    return !isRecentList && hadContent && !hasContent && answered ? cleaned + [makeEmptySearchRow(query)] : cleaned
 }
 
 func filterHiddenRows(rows, vis, query) =
@@ -439,7 +439,7 @@ export func buildActiveRows(raw, revealed, excludedAds, excludeAllAds) {
 
     let body = concatLists(concatLists(concatLists(concatLists(storyRows, localSection), globalSection), hashtagSection), msgSection)
     let loading = raw.loading ?? false
-    let assembled = count(body) == 0 ? (loading ? [makeLoadingRow()] : [makeEmptySearchRow()]) : (loading ? body + [makeLoadingRow()] : body)
+    let assembled = count(body) == 0 ? (loading ? [makeLoadingRow()] : [makeEmptySearchRow(query)]) : (loading ? body + [makeLoadingRow()] : body)
     return filterHiddenRows(assembled, vis, query)
 }
 
@@ -519,12 +519,12 @@ func buildGlobalPostsRows(raw) {
         ? [makeApproveRow(query, raw.postState)]
         : ((raw.loading ?? false)
             ? [makeLoadingRow()]
-            : filterHiddenRows(count(msgs) == 0 ? [makeEmptySearchRow()] : msgs, raw.visibility, query))
+            : filterHiddenRows(count(msgs) == 0 ? [makeEmptySearchRow(query)] : msgs, raw.visibility, query))
 }
 
 func buildForumTopicsByIconRows(raw) {
     let topics = raw.topics ?? []
-    let assembled = count(topics) == 0 ? [makeEmptySearchRow()] : [makeSeparatorRow("topics", 0, "", "")] + map(topics, t => makeTopicRow(t))
+    let assembled = count(topics) == 0 ? [makeEmptySearchRow(raw.query)] : [makeSeparatorRow("topics", 0, "", "")] + map(topics, t => makeTopicRow(t))
     return (raw.loading ?? false) ? [makeLoadingRow()] : filterHiddenRows(assembled, raw.visibility, raw.query ?? "")
 }
 

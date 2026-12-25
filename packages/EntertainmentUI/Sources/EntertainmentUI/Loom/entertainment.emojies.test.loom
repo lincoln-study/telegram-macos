@@ -522,6 +522,12 @@ test "a preview pack shows its cover first and an empty search has its own state
     expect(!hasResults(pickerSections()) && element("searchEmpty").exists && !element("searchLoading").exists)
 }
 
+test "an emoji search names what was not found" {
+    set(width: 350, data: ["ready": true, "mode": "reactions", "userIsPremium": true, "previewBudget": 0, "packs": []])
+    set(query: "harbour", keywords: ["query": "harbour", "values": []], found: ["query": "harbour", "values": [], "loading": false, "more": false, "items": [], "local": []])
+    expect(contains(element("searchEmpty").text, "No Results Found") && contains(element("searchEmpty").text, "\"harbour\""))
+}
+
 test "category search hides pack tabs until Escape restores the picker" {
     set(data: ["mode": "emoji", "segments": [], "categories": [
         ["id": "love", "title": "Love", "identifiers": ["❤️"]]

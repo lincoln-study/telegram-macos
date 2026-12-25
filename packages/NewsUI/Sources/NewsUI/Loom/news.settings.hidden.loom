@@ -53,7 +53,7 @@ on hiddenResult(peerId, hidden, error) {
     }
 }
 
-ListPage(items: items, key: "peerId", query: $query, placeholder: l10n("SearchField.Search"), empty: failed ? l10n("News.Controller.LoadFailed") : l10n("News.Settings.HiddenEmpty"), emptyId: "hiddenEmpty", loading: loading, limit: 300) {
+ListPage(items: items, key: "peerId", query: $query, placeholder: l10n("SearchField.Search"), empty: failed ? l10n("News.Controller.LoadFailed") : l10n("News.Settings.HiddenEmpty"), emptyId: "hiddenEmpty", loading: loading, limit: 300, answered: !failed) {
     slot row(c) {
         let subtitle = c.status ?? (c.username != nil && c.username != "" ? "@" + c.username : "")
         HStack(spacing: 10, alignment: .center) {

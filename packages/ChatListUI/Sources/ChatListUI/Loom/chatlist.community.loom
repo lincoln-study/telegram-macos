@@ -70,6 +70,7 @@ func hasSearchResults() = count(peerMatches()) > 0 || count(matches.messages) > 
 on change(name) {
     if name == "data" { title = data.title ?? "" }
     if name == "searching" && !searching { emit("search", "") }
+    if name == "matches" && !hasSearchResults() { emit("scrollEnd") }
 }
 
 on searchFocus(focused) {
@@ -377,7 +378,11 @@ VStack(spacing: 0) {
     }
     ZStack(alignment: .bottom) {
         if searching && !hasSearchResults() {
-            FillScreen(bottom: 0) { EmptyState(loading: matches.loading) }.fillHeight()
+            FillScreen(bottom: 0) {
+                if matches.loading || matches.completed == false { LoadingState() }
+                else if matches.completed == nil { EmptyState() }
+                else { SearchEmpty(query: query).id("search-empty") }
+            }.fillHeight()
         } else {
             ScrollView {
                 List(spacing: 0) {
