@@ -41,7 +41,7 @@ public func chatHistoryCanSelect(_ message: Message) -> Bool {
     if media is TelegramMediaExpiredContent {
         return false
     }
-    return !message.hasVanishingMedia
+    return !message.hasTimedMedia
 }
 
 public func chatHistoryKeepsReadState(peer: Peer?, chatLocation: ChatLocation) -> Bool {

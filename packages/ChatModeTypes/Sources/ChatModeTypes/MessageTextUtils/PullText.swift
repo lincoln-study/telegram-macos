@@ -32,6 +32,7 @@ func listPreview(_ media: Media?, innerSubject: EngineMessageReplyInnerSubject?)
 }
 
 func pullTextComponents(from message: Message, mediaViewType: MessageTextMediaViewType = .emoji, messagesCount: Int = 1, notifications: Bool = false, innerSubject: EngineMessageReplyInnerSubject? = nil, showsSpoilers: Bool = false) -> (text: String, justSpoiled: String) {
+    if let label = message.vanishingMediaText { return (text: label, justSpoiled: "") }
     let shown = message.shownText
     var messageText = shown.text
     if messageText.isEmpty {
@@ -54,11 +55,9 @@ func pullTextComponents(from message: Message, mediaViewType: MessageTextMediaVi
         }
     }
     
-    let vanishing = message.vanishingMediaText
-    let justSpoiled = vanishing == nil ? messageText : ""
-    if let vanishing { messageText = vanishing }
+    let justSpoiled = messageText
 
-    for media in message.media where vanishing == nil {
+    for media in message.media {
         switch media {
         case let image as TelegramMediaImage:
             if !message.text.isEmpty {

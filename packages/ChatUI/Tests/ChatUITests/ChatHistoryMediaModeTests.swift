@@ -166,10 +166,31 @@ final class ChatHistoryMediaModeTests: XCTestCase {
                 let pinned = cardMessage(id: 2, chat: peer, media: [TelegramMediaAction(action: .pinnedMessageUpdated)], replyTo: picture)
                 let texts = shortTexts(of: picture, pinned: pinned, context: context)
                 XCTAssertEqual(Array(texts.dropLast()), Array(repeating: line, count: 3))
-                XCTAssertFalse(texts[3].contains("Hello"), texts[3])
+                XCTAssertTrue(texts[3].contains("pinned \"\(line.prefix(12))") && !texts[3].contains("Hello"), texts[3])
                 XCTAssertTrue(ChatLoomHistoryServiceItem.handles(cardEntry(picture)))
                 XCTAssertFalse(chatHistoryCanSelect(picture))
             }
+        }
+    }
+
+    func testAReplyWithAQuoteFollowsTheSameRuleAsOneWithout() throws {
+        applyMacEnglishStrings()
+        try cardContext { context, peer, _ in
+            defer { context.contentSettings = .default }
+            let quote = EngineMessageReplyQuote(text: "Hello", offset: 0, entities: [], media: quotedPhoto)
+            let rule = RestrictedContentMessageAttribute(rules: [.init(platform: "all", reason: "copyright", text: "Not available")])
+            let timer = AutoclearTimeoutMessageAttribute(timeout: viewOnceTimeout, countdownBeginTime: nil)
+            func replies(_ media: Media, _ attributes: [MessageAttribute]) -> [ReplyModel] {
+                let message = cardMessage(chat: peer, media: [media]).withUpdatedText("Hello").withUpdatedAttributes(attributes + [TranslationMessageAttribute(text: "Hallo", entities: [], toLang: "de")])
+                return [(nil, nil), (quote, nil), (nil, .complete(toLang: "de"))].map { ReplyModel(message: nil, replyMessageId: message.id, context: context, replyMessage: message, quote: $0.0, translate: $0.1) }
+            }
+            for (media, attributes, line) in [(quotedPhoto, [rule], "Not available"), (quotedPhoto, [timer], "self-destructing photo"), (TelegramMediaExpiredContent(data: .image), [], "Expired photo")] as [(Media, [MessageAttribute], String)] {
+                XCTAssertEqual(replies(media, attributes).map { $0.messageSpans?.string }, [line, line, line])
+                XCTAssertEqual(replies(media, attributes).map { $0.updatedMedia == nil }, [true, true, true])
+            }
+            context.contentSettings = .init(ignoreContentRestrictionReasons: ["copyright"], addContentRestrictionReasons: [])
+            XCTAssertEqual(replies(quotedPhoto, [rule]).dropFirst().map { $0.messageSpans?.string }, ["Hello", "Hallo"])
+            XCTAssertEqual(replies(quotedPhoto, [rule]).map { $0.updatedMedia == nil }, [false, false, false])
         }
     }
 

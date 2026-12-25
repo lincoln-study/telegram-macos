@@ -179,8 +179,9 @@ public class ReplyModel: ChatAccessoryModel {
     public override var modelType: ChatAccessoryModel.ModelType { (isPinned || forceClassic) ? .classic : super.modelType }
     public override var mediaInset: CGFloat { updatedMedia != nil ? plate.mediaInset : 0 }
     public override var updatedMedia: Media? {
-        guard let replyMessage, replyMessage.restrictedText(context.contentSettings) == nil else { return supportedReplyThumbnailMedia(quote?.media) }
-        return supportedReplyThumbnailMedia(quote?.media ?? (replyMessage.containsSecretMedia ? nil : replyMessage.anyMedia))
+        guard let replyMessage else { return supportedReplyThumbnailMedia(quote?.media) }
+        guard replyMessage.restrictedText(context.contentSettings) == nil, replyMessage.vanishingMediaText == nil, !replyMessage.containsSecretMedia else { return nil }
+        return supportedReplyThumbnailMedia(quote?.media ?? replyMessage.anyMedia)
     }
 
     public func thumbnail(scale: CGFloat) -> ChatReplyThumbnail? {
@@ -216,10 +217,10 @@ public class ReplyModel: ChatAccessoryModel {
 
             let enabled = presentation.enabledText
             var text: ChatTextSpans?
-            let isRestricted = message.restrictedText(context.contentSettings) != nil
-            if let translate, !isRestricted, let translateText = message.translationAttribute(toLang: translate.toLang)?.text {
+            let isRestricted = message.restrictedText(context.contentSettings) != nil, hidesCaption = isRestricted || message.vanishingMediaText != nil
+            if let translate, !hidesCaption, let translateText = message.translationAttribute(toLang: translate.toLang)?.text {
                 text = ChatTextSpans(translateText, color: enabled, font: .normal(.text))
-            } else if let quote {
+            } else if let quote, !hidesCaption {
                 let quoteText = messageReplyQuoteText(quote)
                 if quoteText.text.isEmpty, let media = quote.media {
                     let preview = chatListPreviewText(context: context, for: Message(media, stableId: 0, messageId: replyMessageId), isPremium: context.isPremium, isReplied: true)
