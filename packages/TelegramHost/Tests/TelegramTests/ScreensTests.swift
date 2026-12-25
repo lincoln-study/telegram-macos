@@ -137,16 +137,13 @@ final class ScreensTests: XCTestCase {
     }
 
     private func search(_ steps: String..., shows words: String...) throws -> Set<String> {
-        var page: Set<String> = []
-        for seconds in ["3", "10", "30"] where !page.isSuperset(of: words) {
-            page = try texts(run(["--day", "--wait", seconds, "--sample", folder.path] + steps + ["--wait", "3"]).elements)
-        }
+        let page = try texts(run(["--day", "--wait", "10", "--sample", folder.path] + steps + ["--wait", "3"]).elements)
         XCTAssertTrue(page.isSuperset(of: words), "\(page)")
         return page
     }
 
     func testLettersThatComeBeforeTheSearchIsReadyStillOpenIt() throws {
-        XCTAssertTrue(try search("--type", "lab", shows: "Channels").contains("Files"))
+        XCTAssertTrue(try search("--type", "la", shows: "Channels", "CONTACTS AND CHATS").contains("Files"))
         XCTAssertTrue(try search("--click", "150,65", "--type", "lab", shows: "Channels", "Lab Group").contains("Files"))
     }
 
