@@ -12,6 +12,14 @@ import TelegramHelpers
 @testable import TelegramStart
 import XCTest
 
+private final class EmptyPictures: LoomInkBackend {
+    private let picture = LoomPixelImage(width: 1, height: 1, bytesPerRow: 4, pixels: [0, 0, 0, 0])
+
+    func image(of picture: LoomVectorPicture) -> LoomPixelImage? { self.picture }
+    func image(of scene: LoomInkScene, width: Int, height: Int, space: LoomColorSpace?, over previous: LoomPixelImage?) -> LoomPixelImage? { picture }
+    func draw(_ scene: LoomInkScene, in context: LoomDrawingContext, dirtyRect: CGRect) -> Bool { false }
+}
+
 final class AccountQuestionsTests: XCTestCase {
     private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("telegram-" + UUID().uuidString), window = PortableWindow(size: TelegramStart.size)
     private static var context: StartContext?, libraries: StartLibraries?, account: Disposable?, logger: Logger?, problem = "the account is not open"
@@ -111,6 +119,26 @@ final class AccountQuestionsTests: XCTestCase {
             XCTAssertEqual(picker.loomView?.handle(answer.0, answer.1), true, id)
             XCTAssertTrue(Self.wait { page.runtime.value(of: slot) == answer.2 }, id)
         }
+    }
+
+    func testTheNoticeOfAConfirmedLoginOpensActiveSessionsInTheMainPartOfTheWindow() throws {
+        let context = try XCTUnwrap(Self.context, Self.problem), navigation = context.bindings.rootNavigation()
+        let list = try XCTUnwrap(LoomScreens.controller("chatlist.list", context: context) as? LoomScreenController)
+        let pictures = LoomPictureBackends.current
+        LoomPictureBackends.current = EmptyPictures()
+        var opened: [String?] = []
+        navigation.pushInterceptor = {
+            opened.append(($0 as? LoomScreenController)?.screenId)
+            return true
+        }
+        defer {
+            navigation.pushInterceptor = nil
+            LoomPictureBackends.current = pictures
+        }
+        _ = list.view
+        XCTAssertNil(list.navigationController)
+        XCTAssertTrue(list.handle("openSessions"))
+        XCTAssertEqual(opened, ["settings.sessions"])
     }
 
     func testTheNoticeAboutALimitedAccountComesAtMostEveryFiveMinutesAndOnlyInTheActiveWindow() {

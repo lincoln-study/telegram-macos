@@ -112,7 +112,7 @@ on reviewLogin(row, accept) {
         }
     }
 }
-on openSessions() { ui.push("settings.sessions") }
+on openSessions() { ui.open("settings.sessions") }
 func moved(items, from, to) = from < to
     ? slice(items, 0, from) + slice(items, from + 1, to + 1) + [items[from]] + slice(items, to + 1, count(items))
     : slice(items, 0, to) + [items[from]] + slice(items, to, from) + slice(items, from + 1, count(items))
