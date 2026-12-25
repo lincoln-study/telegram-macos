@@ -80,6 +80,7 @@ test "editing the number or the country clears the error" {
 
 test "a plus typed into the number field starts with the country code" {
     set(data: ["ready": true, "locked": false, "error": "", "qrEnabled": true, "passkeyAvailable": false, "appName": "Telegram", "region": "US", "entry": nil, "external": "", "countries": [
+        ["id": "AT", "flag": "", "name": "Austria", "sortName": "austria", "englishName": "Austria", "hidden": false, "codes": [["code": "43", "patterns": [], "prefixes": []]]],
         ["id": "DE", "flag": "", "name": "Germany", "sortName": "germany", "englishName": "Germany", "hidden": false, "codes": [["code": "49", "patterns": [], "prefixes": []]]],
         ["id": "US", "flag": "", "name": "United States", "sortName": "united states", "englishName": "United States", "hidden": false, "codes": [["code": "1", "patterns": [], "prefixes": []]]]
     ]])
@@ -87,9 +88,12 @@ test "a plus typed into the number field starts with the country code" {
     handle("countryPicked", args: ["US"])
     type("phoneNumber", "+")
     expect(state("code") == "+" && state("number") == "")
-    expectCall("ui.focus", args: ["phoneCode"])
-    type("phoneCode", "+49")
+    expectCall("ui.focus", args: ["phoneCode"], count: 1)
+    type("phoneCode", "4")
+    expectCall("ui.focus", args: ["phoneNumber", true], count: 0)
+    type("phoneCode", "9")
     expect(state("country").id == "DE")
+    expectCall("ui.focus", args: ["phoneNumber", true], count: 1)
     type("phoneNumber", "15112345")
     expect(state("code") == "+49" && state("number") == "15112345")
 }
