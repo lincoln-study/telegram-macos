@@ -172,6 +172,13 @@ final class AccountMediaTests: XCTestCase {
 
     func testAFolderThatHeldOtherFilesIsNeverErased() { XCTAssertFalse(StartFolder.isOwn(Self.root)) }
 
+    func testEveryChatOfTheSampleTakesAMessage() throws {
+        let peers = try XCTUnwrap(Self.outcome(Self.account.postbox.transaction { transaction in transaction.chatListGetAllPeerIds().compactMap(transaction.getPeer) }).value)
+        XCTAssertTrue(peers.contains { $0.id == Self.friend })
+        XCTAssertTrue(peers.contains { $0 is TelegramChannel })
+        for peer in peers { XCTAssertNotNil(PeerReference(peer), peer.debugDisplayTitle) }
+    }
+
     func testMediaThatWaitsToBeSentIsKnownAgainAfterItWasStored() throws {
         let path = Self.film.path, resources = [LocalFileVideoMediaResource(randomId: 1, path: path), LocalFileGifMediaResource(randomId: 1, path: path), LocalFileArchiveMediaResource(randomId: 1, path: path)] as [TelegramMediaResource]
         for resource in resources {
