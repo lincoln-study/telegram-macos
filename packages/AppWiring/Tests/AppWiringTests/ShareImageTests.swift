@@ -24,7 +24,7 @@ final class ShareImageTests: WiringTestCase {
 
     func testAPhotoBecomesAStickerAndAQrCodeIsSharedInEveryApp() {
         AppHooks.install { nil }
-        installEntertainment { _, _, _, _, _ in }
+        installEntertainment()
         XCTAssertTrue(AppActions.isRegistered(.entertainmentMakeStickerImage))
         XCTAssertTrue(AppActions.isRegistered(.qrStudioShareImage))
     }

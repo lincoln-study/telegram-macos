@@ -21,7 +21,7 @@ enum StartChat {
                                                   isEntertainmentSidebarAvailable: { _ in StartContext.current?.panes?.offersEmoji == true },
                                                   updateEntertainmentSidebar: { StartContext.current?.panes?.focusEmoji(FastSettings.sidebarShown, animated: $0) },
                                                   isEntertainmentSidebarVisible: { _ in StartContext.current?.panes?.showsEmoji == true }))
-        installEntertainment { _, _, _, _, _ in }
+        installEntertainment()
         ChatNavigationHooks.install(AppHooks.navigation)
         ChatHistoryModelHooks.installChat()
         MediaRecorderHooks.installChat()
