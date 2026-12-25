@@ -68,7 +68,7 @@ func manageActionLayout(r) {
     return [...r, "label": r.label ?? editActionLabel(r), "pressColor": "highlight", "icon": icon, "toggle": toggle,
         "leftInset": 25, "rightInset": 25, "sample": sample, "swatches": nil, "boostLevel": nil, "locked": r.editor == "autotranslate" && r.boostLevel != nil, "title": [...title, "x": x, "y": round((r.height - title.h) / 2) + 1],
         "value": detail == nil ? nil : [...detail, "y": round((r.height - detail.h) / 2) + 1],
-        "swatchAlpha": r.enabled == false ? 0.7 : 1, "countInk": r.lightness > 0.8 ? "black" : "white",
+        "swatchAlpha": r.enabled == false ? 0.7 : 1,
         "accessibilityValue": r.accessibilityValue ?? r.detail ?? r.countText, "next": nil, "border": nil, "topRadius": 0, "bottomRadius": 0]
 }
 
@@ -88,7 +88,7 @@ func editActionLayout(r) {
     let arrow = r.arrowInk == nil ? r.next : editArtwork("theme:Icon_GeneralNext:" + r.arrowInk + ":0.5", [7, 12])
     let next = arrow == nil ? nil : [...arrow, "alpha": arrow.alpha ?? alpha]
     return [...r, "label": r.label ?? editActionLabel(r), "pressColor": r.pressColor ?? editActionPress(r),
-            "next": next, "swatchAlpha": r.swatchAlpha ?? alpha, "countInk": r.countInk ?? (r.lightness > 0.8 ? "black" : "white"),
+            "next": next, "swatchAlpha": r.swatchAlpha ?? alpha,
             "accessibilityValue": r.accessibilityValue ?? r.detail ?? r.countText, "icon": icon, "title": [...title, "multiline": reset], "value": value]
 }
 

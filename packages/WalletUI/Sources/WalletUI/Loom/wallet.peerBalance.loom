@@ -202,7 +202,7 @@ ZStack {
             .id("card").onTap { emit("receive") }
 
         VStack(spacing: 0) {
-            TextButton(title: actionTitle, size: 13, weight: "medium", color: "#ffffff", background: "accent", radius: 20, width: slotFlight() ? 0 : cardWidth, height: slotFlight() ? 44 : 40, padH: slotFlight() ? 24 : 0, scale: slotFlight() ? 1 : 1.03)
+            TextButton(title: actionTitle, size: 13, weight: "medium", color: "accentText", background: "accent", radius: 20, width: slotFlight() ? 0 : cardWidth, height: slotFlight() ? 44 : 40, padH: slotFlight() ? 24 : 0, scale: slotFlight() ? 1 : 1.03)
                 .onTap { emit("action") }
         }.padding(top: slotFlight() ? 26 : 12)
             .opacity(buttonShown ? 1 : 0)

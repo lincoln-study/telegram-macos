@@ -455,7 +455,7 @@ private let themeIconRecipes: [IconRecipe] = {
     let scrollDown: IconRecipe = .custom { ThemeGlyph.scroll.precomposed($0.text.cgColor, flipVertical: true) }
     func verifyRecipe(active: Bool) -> IconRecipe {
         .custom {
-            let bg = active ? ($0.hasSubtleListSelection ? $0.onFillColor($0.listSelectionText) : $0.accentIcon) : $0.onFillColor($0.basicAccent)
+            let bg = active ? ($0.hasSubtleListSelection ? $0.listSelectionText.readableInk : $0.accentIcon) : $0.basicAccent.readableInk
             let fg = active ? ($0.hasSubtleListSelection ? $0.listSelectionText : $0.underSelectedColor) : $0.basicAccent
             let image = TelegramThemeHooks.shared.image(.iconVerifyDialog).precomposed(fg.cgColor)
             return generateShapeImage(NSMakeSize(16, 16), fill: .circle(bg, inset: 4), icon: image, placement: .fill)

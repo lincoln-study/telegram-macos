@@ -2792,10 +2792,10 @@
     },
     "WalletActionButton": {
       "family": "wallet", "version": 1, "protected": true,
-      "summary": "A wide action button on the wallet home (Add Funds, Send): the title on accent glass, dimmed when disabled, a spinner while loading; darkInk sets black text for light accents. The transition follows the capsule radius. The caller handles the tap.",
-      "parameters": ["title", "enabled = true", "loading = false", "darkInk = false"],
+      "summary": "A wide action button on the wallet home (Add Funds, Send): the title on accent glass, dimmed when disabled, a spinner while loading. The transition follows the capsule radius. The caller handles the tap.",
+      "parameters": ["title", "enabled = true", "loading = false"],
       "events": {}, "ids": [], "roles": ["button"], "sizes": {},
-      "sample": "title: \"Send\", enabled: true, loading: false, darkInk: false"
+      "sample": "title: \"Send\", enabled: true, loading: false"
     },
     "WalletActionsGlare": {
       "family": "wallet", "version": 1, "protected": true,
@@ -6828,7 +6828,7 @@
       "summary": "The title of the update button when it is docked as a full-width bar (dockedBars): title is Update Telegram, ink the text colour chosen for the button fill, icon the update glyph theme key in the same colour. The caller centres it",
       "parameters": ["title", "ink", "icon"],
       "events": {}, "ids": [], "roles": [], "sizes": {},
-      "sample": "title: \"Update Telegram\", ink: \"#ffffff\", icon: \"icon.appUpdate.white\""
+      "sample": "title: \"Update Telegram\", ink: \"accentText\", icon: \"theme:Icon_AppUpdate:accentText\""
     },
     "UpdateCapsule": {
       "family": "chatList", "version": 1, "protected": true,

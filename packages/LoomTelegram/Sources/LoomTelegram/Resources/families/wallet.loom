@@ -261,8 +261,8 @@ component TransferSheen(w, h, band, peak, line, hex, x, times, since, delay = 0)
 component TransferLiftCard() {
     Rect().background(.card).cornerRadius(22).shadow(color: "black", radius: 14, x: 0, y: 6, opacity: 0.13)
 }
-component WalletActionButton(title, enabled = true, loading = false, darkInk = false) {
-    TextButton(title: title, size: 14, weight: "medium", color: darkInk ? "#000000" : "#ffffff", height: 44, loading: loading)
+component WalletActionButton(title, enabled = true, loading = false) {
+    TextButton(title: title, size: 14, weight: "medium", color: "accentText", height: 44, loading: loading)
         .fillWidth().grow().glass(radius: 999, tint: .accent, interactive: true).morphRadius(999).opacity(enabled || loading ? 1 : 0.6)
         .disabled(!enabled && !loading).busy(loading).accessibility(title, role: "button")
 }

@@ -239,9 +239,9 @@ test "collections filter by peerColorAvailable on name tab and preserve order on
 test "profile preview switches text colors based on background lightness" {
     set(data: ["ready": true, "source": "account", "destination": "profile", "peer": ["title": "Alex"], "profileCover": nil])
     expect(element("preview_profile_name").text == "Alex")
-    set(data: ["ready": true, "source": "account", "destination": "profile", "peer": ["title": "Alex"], "profileCover": ["main": "#f0f0f0", "secondary": nil]])
+    set(data: ["ready": true, "source": "account", "destination": "profile", "peer": ["title": "Alex"], "profileCover": ["main": "#f0f0f0", "secondary": nil, "ink": "#000000"]])
     expect(element("preview_profile_name").text == "Alex")
-    set(data: ["ready": true, "source": "account", "destination": "profile", "peer": ["title": "Alex"], "profileCover": ["main": "#2481cc", "secondary": "#123456"]])
+    set(data: ["ready": true, "source": "account", "destination": "profile", "peer": ["title": "Alex"], "profileCover": ["main": "#2481cc", "secondary": "#123456", "ink": "#ffffff"]])
     expect(element("preview_profile_name").text == "Alex")
 }
 
@@ -332,8 +332,10 @@ test "a purchase Telegram answered without a notice shows no toast" {
 }
 
 test "the cover tone, status badge and buy price follow the raw peer data" {
-    expect(coverTone(nil) == nil && coverTone(["main": "#f0f0f0"]) == "#000000" && coverTone(["main": "#2481cc"]) == "#ffffff")
-    expect(colorLightness("#ffffff") == 1 && colorLightness("#000000") == 0)
+    set(data: [...data, "profileCover": ["main": "#ffcc00", "ink": "#000000"]])
+    expect(profileTextColor() == "#000000ff" && profileSubtextColor() == "#00000066")
+    set(data: [...data, "profileCover": nil])
+    expect(profileTextColor() == "text" && profileSubtextColor() == "listGray")
     expect(statusWidth(nil) == 0 && statusWidth(["verified": false, "scam": false, "fake": false, "premium": false, "emoji": false]) == 0)
     expect(statusWidth(["verified": false, "scam": false, "fake": false, "premium": true, "emoji": false]) == 20)
     expect(statusWidth(["verified": true, "scam": false, "fake": true, "premium": false, "emoji": true]) == 58 && statusWidth(["verified": true, "scam": false, "fake": false, "premium": false, "emoji": false]) == 20)
@@ -346,7 +348,7 @@ test "the cover tone, status badge and buy price follow the raw peer data" {
 test "Done and the resets follow the selection against the saved peer" {
     set(data: ["ready": true, "source": "account", "destination": "all", "selection": ["nameColor": "3", "nameIcon": "", "status": ""], "saved": ["nameColor": "3"], "peerNameColor": "3", "profileCover": nil])
     expect(!edited() && !element("reset_color_name").exists && !element("reset_color_profile").exists)
-    set(data: ["ready": true, "source": "account", "destination": "all", "selection": ["nameColor": "collectible:9"], "saved": ["nameColor": "3"], "peerNameColor": "3", "profileCover": ["main": "#2481cc"]])
+    set(data: ["ready": true, "source": "account", "destination": "all", "selection": ["nameColor": "collectible:9"], "saved": ["nameColor": "3"], "peerNameColor": "3", "profileCover": ["main": "#2481cc", "ink": "#ffffff"]])
     expect(edited() && element("reset_color_name").exists && element("reset_color_profile").exists)
     set(data: ["ready": true, "source": "group", "selection": ["nameColor": "3"], "saved": ["nameColor": "3"], "emojiPackEdited": true])
     expect(edited())
@@ -468,7 +470,7 @@ test "stacked group appearance keeps the status picker separate from the profile
 }
 
 test "resetting the profile color takes off a worn gift" {
-    set(data: ["ready": true, "source": "account", "destination": "all", "profileCover": ["main": "#112233"], "selection": ["nameColor": "collectible:8", "nameIcon": "6", "nameGift": "8", "profileColor": "255", "profileIcon": "71", "status": "gift:9", "statusGift": "9"]])
+    set(data: ["ready": true, "source": "account", "destination": "all", "profileCover": ["main": "#112233", "ink": "#ffffff"], "selection": ["nameColor": "collectible:8", "nameIcon": "6", "nameGift": "8", "profileColor": "255", "profileIcon": "71", "status": "gift:9", "statusGift": "9"]])
     tap("reset_color_profile")
     expectCall("selectColor.select", args: [["nameColor": "collectible:8", "nameIcon": "6", "nameGift": "8", "profileColor": "", "profileIcon": "", "status": "", "statusGift": ""]], count: 1)
 }
