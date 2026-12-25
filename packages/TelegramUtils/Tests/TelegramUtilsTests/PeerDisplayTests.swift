@@ -83,15 +83,20 @@ final class PeerDisplayTests: XCTestCase {
         XCTAssertEqual(ChatActivityPresentation.resolve(two, includesCompactTitle: true)?.compactTitle, TelegramUtils.L.peer.activityChatMultiRecordingAudio1(ann.compactDisplayTitle, 1))
     }
 
-    func testSendingAVideoMessageIsNotShownAsTyping() throws {
+    func testUploadsAreNotShownAsTyping() throws {
         let ann = user(firstName: "Ann", lastName: "Lee", id: 5), bo = user(firstName: "Bo", lastName: nil, id: 6)
         let direct = try XCTUnwrap(ChatActivityPresentation.resolve((ann.id, [(ann, .uploadingInstantVideo(progress: 1))])))
         XCTAssertEqual(direct.text, TelegramUtils.L.peer.activityUserSendingVideo)
         let inGroup = try XCTUnwrap(ChatActivityPresentation.resolve((group, [(ann, .uploadingInstantVideo(progress: 1))])))
         XCTAssertEqual(inGroup.text, TelegramUtils.L.peer.activityChatSendingVideo(ann.compactDisplayTitle))
-        let several = try XCTUnwrap(ChatActivityPresentation.resolve((group, [(ann, .uploadingInstantVideo(progress: 1)), (bo, .uploadingInstantVideo(progress: 1))])))
-        XCTAssertEqual(several.text, TelegramUtils.L.peer.activityChatMultiSendingVideo1(ann.displayTitle, 1))
-        XCTAssertEqual(several.animation, .uploading)
+        for (first, second, text) in [(.uploadingVideo(progress: 1), .uploadingInstantVideo(progress: 40), TelegramUtils.L.peer.activityChatMultiSendingVideo1),
+                                      (.uploadingPhoto(progress: 1), .uploadingPhoto(progress: 40), TelegramUtils.L.peer.activityChatMultiSendingPhoto1),
+                                      (.uploadingFile(progress: 1), .uploadingFile(progress: 40), TelegramUtils.L.peer.activityChatMultiSendingFile1)] as [(PeerInputActivity, PeerInputActivity, (String, Int) -> String)] {
+            let several = try XCTUnwrap(ChatActivityPresentation.resolve((group, [(ann, first), (bo, second)])))
+            XCTAssertEqual(several.text, text(ann.displayTitle, 1))
+            XCTAssertEqual(several.animation, .uploading)
+        }
+        XCTAssertEqual(ChatActivityPresentation.resolve((group, [(ann, .uploadingPhoto(progress: 1)), (bo, .uploadingFile(progress: 1))]))?.text, "Ann, Bo")
     }
 
     func testActivityLinePicksItsAnimation() throws {

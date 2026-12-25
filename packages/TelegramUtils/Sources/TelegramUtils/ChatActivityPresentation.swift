@@ -14,7 +14,8 @@ public struct ChatActivityPresentation {
             return Self(animation: anim, text: text, compactTitle: nil, fallbackText: singleChatActivity(firstActivity, name: nil).1)
         }
         var anim: ChatActivityAnimation = .text, fallback: PeerInputActivity = firstActivity
-        let same: Bool = { if case .typingText = firstActivity { return false }; return activities.1.dropFirst().allSatisfy { $0.1 == firstActivity } }()
+        let line = singleChatActivity(firstActivity, name: nil)
+        let same = line != singleChatActivity(.typingText, name: nil) && activities.1.dropFirst().allSatisfy { singleChatActivity($0.1, name: nil) == line }
         let format: ((String, Int) -> String)?
         if same {
             switch firstActivity {
