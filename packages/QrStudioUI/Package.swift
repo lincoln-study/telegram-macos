@@ -14,12 +14,19 @@ let portableOnly = Context.environment["LOOM_PORTABLE"] == "1"
 #else
 let portableOnly = true
 #endif
+#if os(Linux)
+let painterLibraries = ["libloom_gpui.so"]
+#elseif os(Windows)
+let painterLibraries = ["loom_gpui.lib"]
+#else
+let painterLibraries = ["libloom_gpui.dylib"]
+#endif
 
 let macOnlyTests = [
     "QrStudioBackgroundStageAnimationTests.swift", "QrStudioCodeTracksTests.swift", "QrStudioExportSceneMacTests.swift", "QrStudioRevealDiscTests.swift",
 ]
 let hostLibrary = Context.environment["LOOM_HOST_LIBRARY"] ?? Context.packageDirectory + "/../Loom/Devkit/gpui/target/release"
-let drawsPictures = portableOnly && ["libloom_gpui.so", "libloom_gpui.dylib", "loom_gpui.lib"].contains { FileManager.default.fileExists(atPath: hostLibrary + "/" + $0) }
+let drawsPictures = portableOnly && painterLibraries.contains { FileManager.default.fileExists(atPath: hostLibrary + "/" + $0) }
 let hasEngine = Context.environment["TELEGRAM_ENGINE"]?.isEmpty == false
 let package: Package
 if !portableOnly || hasEngine {
