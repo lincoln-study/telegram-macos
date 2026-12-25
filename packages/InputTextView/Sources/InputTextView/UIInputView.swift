@@ -358,6 +358,7 @@ public final class InputEditingSession: ChatInputTextViewDelegate {
         if !interactions.canTransform || !interactions.canMutateContent {
             return
         }
+        publishInput()
         switch reason {
         case let .attribute(attribute):
             self.interactions.update({ current in
@@ -441,6 +442,7 @@ public final class InputEditingSession: ChatInputTextViewDelegate {
     }
     
     public func insertText(_ string: Updated_ChatTextInputState, range: Range<Int>? = nil) {
+        if range == nil { publishInput() }
         let updatedText = self.interactions.insertText(string, selectedRange: range)
         self.interactions.update { _ in
             updatedText
