@@ -142,7 +142,7 @@ private func addStickerToFavorites(context: any AccountContextProtocol, image: E
     let upload = uploadedStickerFile(context: context, image: image)
     |> mapToSignal { file -> Signal<Int?, NoError> in
         guard let file else { return .single(nil) }
-        return saveFavoriteSticker(file, engine: context.engine, limit: context.limit(.favoriteStickers))
+        return saveFavoriteSticker(file, engine: context.engine, limit: context.limit(.favoriteStickers)) |> map { $0 }
     }
     guard let signal = gate.pass(upload) else { return }
     _ = startStickerWrite(analyticsContext: analyticsContext, journey: journey, signal: signal, present: { pendingToast($0, for: context.window) }, next: { count, submission in

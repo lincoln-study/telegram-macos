@@ -229,12 +229,13 @@ test "a saved GIF at the limit offers no Premium where it can't be bought" {
 }
 
 test "more is offered at the free limit of an account that can buy Premium" {
-    expect(offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5]], false, "savedGifs", 200))
-    expect(offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5]], false, "favedStickers", 5))
-    expect(offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5]], false, "favedStickers", 9))
-    expect(!offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5]], false, "savedGifs", 199))
-    expect(!offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5]], true, "savedGifs", 200))
-    expect(!offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5]], nil, "savedGifs", 200))
-    expect(!offersMore(["premium": true, "free": ["savedGifs": 200, "favedStickers": 5]], false, "savedGifs", 400))
+    expect(offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], false, "savedGifs", 200))
+    expect(offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], false, "favedStickers", 5))
+    expect(offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], false, "favedStickers", 10))
+    expect(!offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], false, "savedGifs", 199))
+    expect(!offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], true, "savedGifs", 200))
+    expect(!offersMore(["premium": false, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], nil, "savedGifs", 200))
+    expect(!offersMore(["premium": true, "free": ["savedGifs": 200, "favedStickers": 5], "max": ["savedGifs": 400, "favedStickers": 10]], false, "savedGifs", 400))
+    expect(!offersMore(["premium": false, "free": ["savedGifs": 200], "max": ["savedGifs": 200]], false, "savedGifs", 200))
     expect(!offersMore(nil, false, "savedGifs", 200))
 }

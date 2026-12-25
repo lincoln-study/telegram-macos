@@ -354,7 +354,7 @@ public final class LoomStickerBrowser {
                 } else if requestAction.operation == .unfavoriteSticker {
                     _ = removeSavedSticker(postbox: engine.account.postbox, mediaId: file.fileId).start()
                 } else if case .favoriteSticker(let event, _, let limit) = requestAction.fields {
-                    _ = (saveFavoriteSticker(file, engine: engine, limit: limit) |> deliverOnMainQueue).start(next: { call.send(event, [.bool($0 != nil)]) })
+                    _ = (saveFavoriteSticker(file, engine: engine, limit: limit) |> deliverOnMainQueue).start(next: { _ in call.send(event, [true]) })
                 }
             }
         default: break

@@ -57,12 +57,16 @@ final class PremiumConfigTests: XCTestCase {
             "channels_limit_default": .number(600.75), "channels_limit_premium": .number(Double(Int.max)),
             "about_length_limit_premium": .number(.nan), "caption_length_limit_default": .number(.infinity),
             "message_length_limit_default": .number(100), "upload_max_fileparts_default": .number(4001.5), "premium_gift_attach_menu_icon": .bool(true),
+            "message_length_limit_premium": .number(1.0e10), "caption_length_limit_premium": .number(1.0e10), "dialog_filters_limit_premium": .number(-1),
         ])
         XCTAssertEqual(config.value(.channels, premium: false), 600)
         XCTAssertEqual(config.value(.channels, premium: true), 1000)
         XCTAssertEqual(config.value(.aboutLength, premium: true), 140)
         XCTAssertEqual(config.value(.captionLength, premium: false), 1024)
         XCTAssertEqual(config.value(.messageLength, premium: false), 4096)
+        XCTAssertEqual(config.value(.messageLength, premium: true), 4096)
+        XCTAssertEqual(config.value(.captionLength, premium: true), 2048)
+        XCTAssertEqual(config.value(.folders, premium: true), 30)
         XCTAssertEqual(config.value(.uploadBytes, premium: false), 2000 * 1024 * 1024)
         XCTAssertTrue(config.show_premium_gift_in_attach_menu && !limits().show_premium_gift_in_attach_menu)
     }
@@ -77,10 +81,14 @@ final class PremiumConfigTests: XCTestCase {
         let open = limits(["premium_purchase_blocked": .bool(false), "saved_gifs_limit_default": .number(30)])
         for (limit, count, premium, offered) in [
             (.savedGifs, 29, false, false), (.savedGifs, 30, false, true), (.savedGifs, 31, false, true), (.savedGifs, 400, true, false),
-            (.favoriteStickers, 4, false, false), (.favoriteStickers, 5, false, true), (.favoriteStickers, 10, true, false),
+            (.favoriteStickers, 4, false, false), (.favoriteStickers, 5, false, true), (.favoriteStickers, 10, false, true), (.favoriteStickers, 10, true, false),
         ] as [(PremiumLimit, Int, Bool, Bool)] {
             XCTAssertEqual(open.offersMore(limit, count: count, isPremium: premium), offered, "\(limit) \(count)")
             XCTAssertFalse(limits().offersMore(limit, count: count, isPremium: premium), "\(limit) \(count)")
+        }
+        for (free, offered) in [(9, true), (10, false), (12, false)] {
+            let config = limits(["premium_purchase_blocked": .bool(false), "stickers_faved_limit_default": .number(Double(free))])
+            XCTAssertEqual(config.offersMore(.favoriteStickers, count: free, isPremium: false), offered, "\(free)")
         }
     }
 }
