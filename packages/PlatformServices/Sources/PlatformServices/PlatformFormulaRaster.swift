@@ -9,6 +9,9 @@ extension PlatformFormulaDrawing {
               let width = Int(exactly: ceil(size.width * scale)), let height = Int(exactly: ceil(size.height * scale)),
               (1...maximumDimension).contains(width), (1...maximumDimension).contains(height),
               width * height <= maximumPixels, marks.count <= maximumMarks else { return nil }
+        for case let .glyphs(glyphs, offsets, _, stretch, _) in marks {
+            guard glyphs.count == offsets.count, stretch.isFinite, stretch > 0 else { return nil }
+        }
         return font.raster(self, width: width, height: height, scale: scale, color: color)
     }
 }
@@ -51,7 +54,6 @@ private struct FormulaCanvas {
     mutating func draw(_ mark: PlatformFormulaMark, font: OpenTypeFormulaFont) throws {
         switch mark {
         case let .glyphs(glyphs, offsets, size, stretch, at):
-            guard glyphs.count == offsets.count, stretch.isFinite, stretch > 0 else { throw Failure.invalid }
             let unit = size / CGFloat(font.unitsPerEm)
             for (glyph, offset) in zip(glyphs, offsets) {
                 let origin = CGPoint(x: at.x + stretch * offset.x, y: at.y + offset.y)
