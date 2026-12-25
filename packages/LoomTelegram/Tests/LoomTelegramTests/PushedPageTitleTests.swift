@@ -27,7 +27,7 @@ final class PushedPageTitleTests: XCTestCase {
         }
         let pages = pushed.compactMap { id in documents[id].map { (id, $0) } }
         let untitled = try pages.filter { _, file in
-            try matches(#"(?m)^(title ".|meta navigationTitleState = "|meta sections = "|meta header = false)"#, String(contentsOf: file, encoding: .utf8)).isEmpty
+            try matches(#"(?m)^(title "[^"]|meta (?:navigationTitleState|sections) = "[^"]|meta header = false)"#, String(contentsOf: file, encoding: .utf8)).isEmpty
         }.map(\.0)
         XCTAssertTrue(pushed.isSuperset(of: ["settings.auto_download", "storage.exceptions", "peer.members"]))
         XCTAssertEqual(Set(untitled), ["channel.eventlog", "community.intro", "plugin.mount"])
