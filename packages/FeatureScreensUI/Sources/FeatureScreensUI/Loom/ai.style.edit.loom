@@ -108,6 +108,6 @@ FormPage(sections: [
                 }
             }.frame(width: 80, height: 80)
             }.pressScale(1.03).id("icon").onTap { emit("pickIcon") }.accessibility(l10n("VoiceOver.Common.ChooseIcon"), role: "button")
-        }.frame(height: 100).fillWidth().accessibility(l10n("VoiceOver.Common.Emoji"), role: "group")
+        }.frame(height: 100).fillWidth().accessibility(l10n("VoiceOver.Common.Emoji"), role: "groupWithChildren")
     }
 }

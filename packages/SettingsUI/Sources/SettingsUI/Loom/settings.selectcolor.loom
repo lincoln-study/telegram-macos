@@ -326,7 +326,7 @@ component ColorSwatches(colors, selected, scope, id) {
                 }
             }
         }
-    }.padding(leading: inset, top: stackedAppearance() ? 13 : 5, bottom: stackedAppearance() ? 13 : 4, trailing: inset).fillWidth().accessibility(l10n("VoiceOver.Common.Color"), role: "group").id(id)
+    }.padding(leading: inset, top: stackedAppearance() ? 13 : 5, bottom: stackedAppearance() ? 13 : 4, trailing: inset).fillWidth().accessibility(l10n("VoiceOver.Common.Color"), role: "groupWithChildren").id(id)
 }
 
 component NamePreview() {

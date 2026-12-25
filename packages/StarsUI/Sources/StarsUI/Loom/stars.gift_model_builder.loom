@@ -319,7 +319,7 @@ PageLayer {
                         BuilderTab(index: 0, title: l10n("StarGift.ModelBuilder.Models"), active: section == 0, reduced: reduce)
                         BuilderTab(index: 1, title: l10n("StarGift.ModelBuilder.Backdrops"), active: section == 1, reduced: reduce)
                         BuilderTab(index: 2, title: l10n("StarGift.ModelBuilder.Symbols"), active: section == 2, reduced: reduce)
-                    }.accessibility(role: "group").id("tabs")
+                    }.accessibility(role: "groupWithChildren").id("tabs")
                 }.justify(.center).pixelCenter().frame(width: 380)
 
                 HStack(spacing: 0) {

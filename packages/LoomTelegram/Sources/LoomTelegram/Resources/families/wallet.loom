@@ -829,7 +829,7 @@ component WalletSendRecipientCard(r, live, since, track, contentOpacity) {
     }.pixelCenter().frame(height: r.height).fillWidth().background(.surface).cornerRadius(r.height / 2).clip()
         .offset(y: since == 0 ? 26 : 0).scale(since == 0 ? 0.93 : 1)
         .keyframes(y: track.y, scale: track.scale, times: track.times, duration: track.since > 0 ? 0.15 : 2.1, curve: "linear", since: track.since > 0 ? track.since : since)
-        .accessibility(r.label, role: "group", value: r.value)
+        .accessibility(r.label, role: "groupWithChildren", value: r.value)
 }
 component WalletTxCommentBubble(c, incoming) {
     HStack(spacing: 0) {

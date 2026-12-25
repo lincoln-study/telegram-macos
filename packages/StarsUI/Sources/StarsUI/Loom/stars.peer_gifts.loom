@@ -254,7 +254,7 @@ component CollectionStrip() {
             }.justify(.center).frame(minWidth: max(0, width - (giftDirectory() ? 0 : 40)), height: stripHeight()).pixelCenter("round")
         }.frame(height: stripHeight()).fillWidth()
     }.padding(h: pageInset).frame(height: stripHeight()).fillWidth()
-        .accessibility(l10n("VoiceOver.Common.Filter"), role: "group")
+        .accessibility(l10n("VoiceOver.Common.Filter"), role: "groupWithChildren")
         .id("collections")
 }
 

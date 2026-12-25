@@ -838,7 +838,7 @@ component FundsStatusRow(isInsufficient, showsDeposit, height, id, buttonId, ris
         if showsDeposit {
             TextButton(title: l10n("Wallet.SendController.DepositFundsLink"), size: 13, color: "accent", height: height, scale: 1.03).onTap { navigate.walletReceive(buttonId) }.id(buttonId)
         }
-    }.justify(.center).pixelCenter().frame(height: height).fillWidth().accessibility(isInsufficient ? l10n("Wallet.SendController.InsufficientFunds") : (showsDeposit ? l10n("Wallet.SendController.DepositFundsLink") : ""), role: !isInsufficient && !showsDeposit ? "none" : "group").offset(y: rise).id(id)
+    }.justify(.center).pixelCenter().frame(height: height).fillWidth().accessibility(isInsufficient ? l10n("Wallet.SendController.InsufficientFunds") : (showsDeposit ? l10n("Wallet.SendController.DepositFundsLink") : ""), role: !isInsufficient && !showsDeposit ? "none" : "groupWithChildren").offset(y: rise).id(id)
 }
 
 func plate() = plateLook(plateInk[0], plateInk[1], plateInk[2][0] > 0.5)
@@ -936,7 +936,7 @@ component RecipientCard(r, L, scramble, since, track) {
         }.frame(width: 44, height: 44).spacing(0).pressScale(1.03).pressOpacity(1).disabled(!canInfo).onTap { navigate.transferDetails() }.accessibility(l10n("VoiceOver.Common.Info"), role: canInfo ? "button" : "none").margin(trailing: 6).id("recipient_info")
     }.offset(y: since == 0 ? 26 : 0).scale(since == 0 ? 0.93 : 1)
         .keyframes(y: track.y, scale: track.scale, times: track.times, duration: track.since > 0 ? 0.15 : 2.1, curve: "linear", since: track.since > 0 ? track.since : since)
-        .accessibility(trim(r.name), role: "group", value: recipientAccessibilityValue(r, L))
+        .accessibility(trim(r.name), role: "groupWithChildren", value: recipientAccessibilityValue(r, L))
 }
 
 component RecipientRow(r, L, plan, scramble, since, finish, stage) {

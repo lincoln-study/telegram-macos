@@ -643,7 +643,8 @@ func separatorInset(row) = row.kind == "peer" || row.kind == "shortcut" ? 47
 func drawsSeparator(row, on, hot, last) = !last && (row.kind == "switchPeer" || row.kind == "webView"
     || (!on && row.kind != "emoji" && row.kind != "command" && row.kind != "stickerRow" && row.kind != "mediaRow"
         && row.kind != "widget" && row.kind != "restricted" && !(row.kind == "message" && hot)))
-func rowRole(row) = row.kind == "peer" || row.kind == "shortcut" || row.kind == "quickReplySettings" || row.kind == "switchPeer" || row.kind == "webView" ? "button" : "group"
+func rowRole(row) = row.kind == "peer" || row.kind == "shortcut" || row.kind == "quickReplySettings" || row.kind == "switchPeer" || row.kind == "webView" ? "button"
+    : contains(["emoji", "stickerRow", "mediaRow", "inlineResult"], row.kind) ? "groupWithChildren" : "group"
 
 component SuggestionRows() {
     List(spacing: 0) {

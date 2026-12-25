@@ -481,7 +481,7 @@ component PastedItem(item, selected) {
                     .margin(leading: handleX(dir, item.w + 26), top: handleY(dir, item.h + 26))
                     .cursor(handleCursor(dir))
                     .id("item-\(item.id)-\(dir)")
-                    .accessibility(l10n("VoiceOver.Common.Resize"), role: "button")
+                    .accessibility(l10n("VoiceOver.Common.Resize"), role: "none")
                     .onPress { if pressed { emit("itemResizePress", item.id, dir) } }
                     .onDrag { emit("itemResizeDrag", item.id, dir, dx, dy, !contains(modifiers, "shift"), ended) }
                     .dragThreshold(0)
@@ -489,6 +489,7 @@ component PastedItem(item, selected) {
         }
     }
         .frame(width: item.w + 26, height: item.h + 26)
+        .accessibility(role: "groupWithChildren")
         .onTap { }
         .onDrag { }
 }
