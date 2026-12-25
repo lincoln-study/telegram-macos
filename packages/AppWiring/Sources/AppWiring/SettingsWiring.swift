@@ -112,20 +112,6 @@ extension LoomAppDataAccountHooks {
             guard let context else { return }
             LoomScreens.present("share.modal", context: context, native: ["share": SettingsAutoremoveCallbackObject(context, currentValue: timeout, callback: apply)], window: context.window)
         }
-        solarTimes = { latitude, longitude in
-            guard let sun = SunTimes(date: Date(), timeZone: .current, latitude: latitude, longitude: longitude) else { return .null }
-            return ["sunset": .int(Int(sun.sunset.timeIntervalSince1970)), "sunrise": .int(Int(sun.sunrise.timeIntervalSince1970))]
-        }
-        locateNight = { call, apply in
-            let schedule = requestUserLocation() |> take(1) |> mapToSignal { result -> Signal<AutoNightSchedule, UserLocationError> in
-                switch result {
-                case let .success(point):
-                    return reverseGeocodeLocation(latitude: point.latitude, longitude: point.longitude) |> castError(UserLocationError.self)
-                        |> map { .sunrise(latitude: point.latitude, longitude: point.longitude, localizedGeo: $0?.city) }
-                }
-            }
-            call.complete(schedule, value: { apply($0); return .null })
-        }
     }
 }
 
