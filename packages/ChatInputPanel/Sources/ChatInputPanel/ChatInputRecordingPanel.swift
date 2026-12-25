@@ -404,7 +404,7 @@ final class ChatInputRecordingPanel {
                 self.convertTooltip.update(at: event.locationInWindow, in: source, presenter: self.overlayControlVisible("transcribe") ? self.overlayScreen?.presenter?.view : nil)
                 if self.isPaused { return .rejected }
                 self.pointerHits("inside")
-                return isVideoRecorder && source === self.overlayWindow ? .invokeNext : .invoked
+                return isVideoRecorder && self.overlayScreen?.view.hostWindow === source ? .invokeNext : .invoked
             }
             source.set(.mouseDown, with: self, priority: .modal) { _ in .invoked }
             source.set(.mouseUp, with: self, priority: .modal, processMouseUp)
@@ -416,14 +416,13 @@ final class ChatInputRecordingPanel {
             if self.state != .fixed { self.handleDrag() }
             return .invoked
         }
-        let windowRightMouse: (PlatformInputEvent) -> KeyHandlerResult = { [weak self] _ in self?.shouldPassMouseEvent(includeNavigation: false) == true ? .invokeNext : .invoked }
-        let overlayRightMouse: (PlatformInputEvent) -> KeyHandlerResult = { [weak self] _ in
-            guard let self, self.canTranscribe else { return .invoked }
-            return self.pointerHits("over") || self.overlayMouseInside("transcribe") ? .invokeNext : .invoked
+        let rightMouse: (PlatformInputEvent) -> KeyHandlerResult = { [weak self] _ in
+            guard let self else { return .invoked }
+            let opensMenu = self.canTranscribe && (self.pointerHits("over") || self.overlayMouseInside("transcribe"))
+            return opensMenu || self.shouldPassMouseEvent(includeNavigation: false) ? .invokeNext : .invoked
         }
-        for event: PlatformEventKind in [.rightMouseDown, .rightMouseUp] {
-            window.set(event, with: self, priority: .modal, windowRightMouse)
-            overlayWindow.set(event, with: self, priority: .modal, overlayRightMouse)
+        for source: HandlerWindow in [window, overlayWindow] {
+            for event: PlatformEventKind in [.rightMouseDown, .rightMouseUp] { source.set(event, with: self, priority: .modal, rightMouse) }
         }
         if recorder.autohold { hold() }
     }

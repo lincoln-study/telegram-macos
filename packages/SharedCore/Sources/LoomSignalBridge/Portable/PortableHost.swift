@@ -409,22 +409,29 @@ private final class PortablePopup: PortableWindow, PopupWindow {
 
 private final class PortableOverlay: PortableWindow, OverlayWindow {
     private(set) weak var host: HandlerWindow?
-    let margin: CGFloat
+    let margin: CGFloat = 0
 
-    init(over host: HandlerWindow, margin: CGFloat) {
-        (self.host, self.margin) = (host, margin)
+    init(over host: HandlerWindow) {
+        self.host = host
         super.init(size: host.frame.size)
         (_canBecomeKey, isVisible, isKeyWindow) = (false, false, false)
+        (root.autoresizingMask, root.isEventLess) = ([.width, .height], true)
         followHost()
     }
 
-    var isAttached: Bool { isVisible }
+    override func show(_ view: LoomView) {
+        super.show(view)
+        (view.autoresizingMask, view.passesThroughNonInteractive) = ([.width, .height], true)
+    }
+
+    override var pointerLocation: CGPoint { host.map { point($0.pointerLocation, from: $0) } ?? super.pointerLocation }
+    var isAttached: Bool { root.superview != nil }
     func attach() {
         followHost()
-        orderFront(nil)
+        (host as? LoomViewWindow)?.root.addSubview(root)
     }
 
-    func detach() { orderOut(nil) }
+    func detach() { root.removeFromSuperview() }
 }
 
 extension LoomPopoverSurface: PopoverPanel {
@@ -499,7 +506,7 @@ final class PortableHosts: HostProvider {
 
     func popupWindow(_ rect: CGRect) -> PopupWindow { PortablePopup(rect) }
     func popupPanel(_ rect: CGRect, holding owner: AnyObject?) -> PlatformWindow { PortablePopup(rect, holding: owner) }
-    func overlayWindow(over host: HandlerWindow, margin: CGFloat) -> OverlayWindow? { PortableOverlay(over: host, margin: margin) }
+    func overlayWindow(over host: HandlerWindow, margin: CGFloat) -> OverlayWindow? { PortableOverlay(over: host) }
     func documentWindow(name: String, title: String, size: CGSize, minimum: CGSize) -> DocumentWindow {
         let window = PortableWindow(size: size)
         (window.name, window.title, window.minSize) = (name, title, minimum)
