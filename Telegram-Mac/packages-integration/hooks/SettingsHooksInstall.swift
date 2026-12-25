@@ -11,7 +11,6 @@ import TelegramCore
 import ThemeSettings
 import Foundation
 import FeatureScreensUI
-import InlineStickerLayer
 import InputDataUI
 import InputView
 import LoomCore
@@ -27,7 +26,7 @@ import TelegramTheme
 import TelegramUtils
 
 func installSettingsUIHooks() {
-    var hooks = AppHooks.settings(appUpdateState: {
+    let hooks = AppHooks.settings(appUpdateState: {
         #if APP_STORE
         return nil
         #else
@@ -45,19 +44,6 @@ func installSettingsUIHooks() {
         }
         #endif
     })
-    hooks.makeStatusOverlayEffect = { context, name, width, height in
-        let parts = name.split(separator: ":"), size = CGSize(width: width, height: height)
-        guard parts.count == 2, let fileId = Int64(parts[1]) else { return nil }
-        switch parts[0] {
-        case "sticker":
-            return InlineStickerItemLayer(account: context.account, inlinePacksContext: context.inlinePacksContext, emoji: .init(fileId: fileId, file: nil, emoji: ""), size: size)
-        case "effect":
-            let frame = CGRect(origin: .zero, size: size)
-            return CustomReactionEffect(frame: frame, context: context, fileId: fileId).map(CustomReactionOverlay.init)
-        default:
-            return nil
-        }
-    }
     SettingsHooks.install(hooks)
     HiddenSpaceRevealTransition.makeEffect = { host, point, cellSize in
         guard let view = (host as? LoomHost)?.appKitView else { return nil }
@@ -119,8 +105,3 @@ func loomAppUpdateAction(_ action: LoomAppDataAction) {
     }
 }
 #endif
-
-extension InlineStickerItemLayer: @retroactive LoomOverlayEffect {
-    public var layer: CALayer { self }
-    public func play(finished: @escaping () -> Void) {}
-}
