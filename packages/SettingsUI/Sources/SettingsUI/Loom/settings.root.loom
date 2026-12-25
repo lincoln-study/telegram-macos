@@ -24,6 +24,7 @@ import "./settings.search.text.loom"
 import haptic
 import app
 import theme
+import nameMark from "telegram:peerStatus"
 
 state data = ["ready": false] from settingsRoot.state()
 state expandedPreferences = false
@@ -71,9 +72,6 @@ func directScreen(id) = contains(directSections, id) ? find(keys(sections), scre
 func accountProfileRow() = accountInfoLayout == 1 ? "myAccount" : "stories"
 func selectedSection() = destination.ownProfile ? accountProfileRow() : destination.businessChat ? "business"
     : (sections[destination.screen] ?? (startsWith(destination.screen, "business.") ? "business" : ""))
-
-func trustLabel(account) = account.scam ? l10n("VoiceOver.Common.Scam") : account.fake ? l10n("VoiceOver.Common.Fake")
-    : account.verified || account.verificationIcon ? l10n("VoiceOver.Common.Verified") : ""
 
 func unreadBadge(count) {
     let scale = count >= 1000000000 ? 1000000000 : count >= 1000000 ? 1000000 : 1000
@@ -531,7 +529,7 @@ component SectionRow(id, title, image, active = "", value = "", trailing = "", a
 }
 
 component AccountRow(a, isCurrent = false) {
-    let trust = trustLabel(a)
+    let trust = nameMark.trust(a)
     let name = accountTitle(a)
     let title = a.testing ? name + " [🤖]" : name
     RowSurface(variant: .account) {

@@ -20,6 +20,7 @@ import share
 import ui
 import navigate
 import actions from "./sidebar.folder.actions.loom"
+import nameMark from "telegram:peerStatus"
 
 state collectible = nil
 state autoremove = nil
@@ -92,19 +93,7 @@ func isPicked(row) = count(pickedIds) == 0 ? false
         : pickedIds[row.peerId] == true
 func recipientAvatar(row) = row.isSelf ? "peerLook:saved" : row.avatar ?? ""
 func recipientTitle(peer, title) = peer.isSelf ? l10n("Peer.SavedMessages") : title
-func rowHasEmojiStatus(row) = !row.isSelf && !row.isScam && !row.isFake && row.hasEmojiStatus
-func rowBadge(row) = row.isSelf ? "" : row.isScam ? "icon.peerScam" : row.isFake ? "icon.peerFake"
-    : rowHasEmojiStatus(row) ? "" : row.isVerified ? "icon.peerVerified" : row.isPremium ? "icon.peerPremium" : ""
-func rowMark(row) = rowHasEmojiStatus(row) ? "peerStatus:" + row.peerId : ""
-func rowMarkWidth(row) = rowHasEmojiStatus(row) && row.isVerified ? 34 : 16
-func rowLeftMark(row) = !row.isSelf && row.hasVerificationIcon ? "peerStatus:" + row.peerId + ":left" : ""
-func trustLabel(row) {
-    let badge = rowBadge(row)
-    let label = badge == "icon.peerScam" ? l10n("VoiceOver.Common.Scam")
-        : badge == "icon.peerFake" ? l10n("VoiceOver.Common.Fake")
-        : !row.isSelf && row.isVerified ? l10n("VoiceOver.Common.Verified") : ""
-    return label == "" && rowLeftMark(row) != "" ? l10n("VoiceOver.Common.Verified") : label
-}
+func rowMarks(row) = row.isSelf ? [:] : nameMark.row(row, row.peerId)
 func filtersByTitle() = query != "" && inDestination() && (last(destinations).kind == "forum" || last(destinations).kind == "community")
 func sectionHeader(section, index) = ["id": "sep:" + str(index), "kind": "separator", "section": section, "title": "", "peerId": "", "avatar": "", "isSelf": false, "isCommunity": false, "selectable": false, "separator": false]
 let popularLimit = 5
@@ -604,7 +593,8 @@ component ShareListRow(row) {
         }.fillWidth()
     } else {
         VStack(spacing: 0) {
-            PeerRow(id: row.id, avatar: recipientAvatar(row), title: recipientTitle(row, row.title), status: rowStatus(row), statusColor: rowStatusColor(row), badge: rowBadge(row), mark: rowMark(row), markWidth: rowMarkWidth(row), leftMark: rowLeftMark(row), trust: trustLabel(row), height: 48, photo: 36, inset: 10, select: row.selectable && multipleSelection ? "right" : "", picked: isPicked(row), photoBadge: row.premiumRequired ? "icon.premiumRequiredForward" : row.photoBadge, paidStars: row.isSelf || messagesCount == 0 ? 0 : row.paidStars, monoforum: row.isMonoforum, pending: opening(row))
+            let mark = rowMarks(row)
+            PeerRow(id: row.id, avatar: recipientAvatar(row), title: recipientTitle(row, row.title), status: rowStatus(row), statusColor: rowStatusColor(row), badge: mark.badge ?? "", mark: mark.mark ?? "", markWidth: mark.markWidth ?? 16, leftMark: mark.leftMark ?? "", trust: mark.trust ?? "", height: 48, photo: 36, inset: 10, select: row.selectable && multipleSelection ? "right" : "", picked: isPicked(row), photoBadge: row.premiumRequired ? "icon.premiumRequiredForward" : row.photoBadge, paidStars: row.isSelf || messagesCount == 0 ? 0 : row.paidStars, monoforum: row.isMonoforum, pending: opening(row))
             if row.separator { Separator().padding(leading: 56) } else { Spacer().frame(height: 1) }
         }.fillWidth()
     }

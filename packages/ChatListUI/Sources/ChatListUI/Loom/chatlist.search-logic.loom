@@ -1,3 +1,5 @@
+import nameMark from "telegram:peerStatus"
+
 let ruQwerty = "йцукенгшщзфывапролдячсмить"
 let enQwerty = "qwertyuiopasdfghjklzxcvbnm"
 
@@ -36,11 +38,10 @@ func dedupPeers(peers) {
     return byId == nil ? list : map(ids, id => byId[id ?? "nil"][0])
 }
 
-func peerVerification(p) =
-    (p.isVerified ?? false) ? "icon.peerVerified" :
-    (p.isScam ?? false) ? "icon.peerScam" :
-    (p.isFake ?? false) ? "icon.peerFake" :
-    (p.isPremium ?? false) ? "icon.peerPremium" : nil
+func peerVerification(p) {
+    let badge = nameMark.badge(p)
+    return badge == "" ? nil : badge
+}
 
 func formatCount(n, pluralKey) {
     let base = l10nPlural(pluralKey, n)

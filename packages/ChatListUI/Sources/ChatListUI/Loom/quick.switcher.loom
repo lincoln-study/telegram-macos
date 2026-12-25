@@ -14,6 +14,7 @@ import ui
 import peers
 import chats
 import navigate
+import nameMark from "telegram:peerStatus"
 
 state mode = "quick"
 state query = ""
@@ -38,14 +39,13 @@ func accountPeers() = sortBy(filter(list.peers, p => query == "" || contains(low
 func searchPeers() = savedMatch(query) && list.me != nil ? [list.me] + list.peers : list.peers
 func listedPeers() = mode == "accounts" ? accountPeers() : searchPeers()
 func accountsRoom() = list.premiumBlocked ? list.accountsLimit : list.accountsLimit + 1
-func hasMark(p) = p.isVerified || p.isScam || p.isFake || p.premium || p.hasEmojiStatus
 func peerItem(p, separator) {
     let saved = mode == "quick" && p.isSelf
+    let mark = saved ? [:] : nameMark.row(p, p.peerId)
     return [...p, "kind": "peer", "separator": separator, "saved": saved, "avatar": saved ? p.savedAvatar : p.avatar,
-        "mark": !saved && hasMark(p) ? "peerStatus:\(p.peerId)" : "",
-        "markWidth": 16 + (p.isScam || p.isFake ? 20 : 0) + (p.isVerified && p.hasEmojiStatus ? 18 : 0),
-        "leftMark": !saved && p.hasVerificationIcon ? "peerStatus:\(p.peerId):left" : ""]
+        "mark": mark.status ?? "", "markWidth": mark.statusWidth ?? 16, "leftMark": mark.leftMark ?? ""]
 }
+func itemLabel(item) = item.saved ? l10n("Peer.SavedMessages") : nameMark.spokenName(item.title, item)
 func listItems() {
     let recent = distinctPeers(list.recent)
     let lastRecent = count(list.recent) > 0 ? last(list.recent).peerId : ""
@@ -220,7 +220,7 @@ component PeerItem(item, selected) {
         }
     }.frame(height: 40).fillWidth()
         .id("row_\(item.id)")
-        .busy(forum == item.id && !inForum()).accessibility(title, role: "button")
+        .busy(forum == item.id && !inForum()).accessibility(itemLabel(item), role: "button")
         .onTap { emit("pick", item.id, "peers") }
 }
 

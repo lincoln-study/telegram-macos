@@ -935,10 +935,7 @@ final class ChatListSearchLoomResults: LoomScreenLibrary {
                 fields["topicIconActive"] = .string("chatlist-topic:1:" + icon)
             }
             if peer.id != accountPeerId, !item.isTopic {
-                if peer.isVerified { fields["verification"] = .string("icon.peerVerified") }
-                else if peer.isScam { fields["verification"] = .string("icon.peerScam") }
-                else if peer.isFake { fields["verification"] = .string("icon.peerFake") }
-                else if peer.isPremium { fields["verification"] = .string("icon.peerPremium") }
+                if let badge = PremiumStatusControl.badge(peer) { fields["verification"] = .string(badge.icon) }
                 if peer.emojiStatus != nil {
                     fields["mark"] = .string("peerStatus:\(peer.id.toInt64())")
                     fields["markWidth"] = .int(Int(PremiumStatusControl.controlSize(peer, false, left: false)?.width ?? 16))

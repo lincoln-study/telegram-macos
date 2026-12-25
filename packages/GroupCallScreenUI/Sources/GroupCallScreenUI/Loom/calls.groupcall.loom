@@ -10,6 +10,7 @@ meta barHeight = 0
 requires account
 
 import calls
+import nameMark from "telegram:peerStatus"
 import app
 import dates from "telegram:dates"
 import entities from "telegram:entities"
@@ -182,14 +183,6 @@ let memberStatusTones = ["accent": "accent", "red": "destructive", "green": "pos
 func memberActivityColor(p) = p.mutedByYou ? "red" : (p.isSpeaking ? "green" : "accent")
 func memberLevel(p) = p.isSelf ? data.myAudioLevel : data.memberLevels[p.peerId] ?? 0
 func memberSpeakingBlob(p) = p.isSpeaking && !p.mutedByYou
-func memberBadge(p) =
-    memberMark(p) != "" ? "" :
-    p.verified ? "icon.peerVerified" :
-    p.scam ? "icon.peerScam" :
-    p.fake ? "icon.peerFake" :
-    p.premium ? "theme:Icon_Peer_Premium:accent" : ""
-func memberMark(p) = p.hasEmojiStatus && !p.scam && !p.fake ? "peerStatus:" + p.peerId : ""
-func memberMarkWidth(p) = p.verified ? 34 : 16
 func presentingPeerName(call) = first(map(filter(call.mainVideoMembers, m => (m.presentationEndpoint ?? "") != ""), m => m.compactTitle)) ?? ""
 func hasMultipleUnpinnedVideos(call) = count(call.mainVideoMembers) > 1 && call.pinnedEndpoint == nil
 func tileFocused(t) = t.pinMode == "focused" || data.activeMainVideoCount == 1
@@ -202,7 +195,6 @@ func memberRowWith(p, active, status, showsVolume) = [
     "volumeText": showsVolume ? str(memberVolumePercent(p.volume)) + "%" : "",
     "volumeColor": showsVolume && p.volume == 0 ? "secondary" : status.color,
     "buttonIcon": memberButtonIcon(p),
-    "badge": memberBadge(p),
     "statusIcons": memberStatusIcons(p),
     "speakingBlob": memberSpeakingBlob(p),
     "activityColor": memberActivityColor(p),
@@ -1338,6 +1330,7 @@ component VerticalParticipantRow(p) {
 
 component HorizontalParticipantRow(p) {
     let r = memberRow(p)
+    let mark = nameMark.row(p, p.peerId)
     ZStack(alignment: .bottomLeading) {
         PressRow(kind: "onDark") { HStack(spacing: 0, alignment: .center) {
             ZStack(alignment: .topLeading) {
@@ -1350,10 +1343,10 @@ component HorizontalParticipantRow(p) {
             VStack(spacing: 2, alignment: .leading) {
                 HStack(spacing: 3, alignment: .center) {
                     Label(p.title, role: "textMedium", tone: r.active ? "onColor" : "secondary").lineLimit(1)
-                    if memberMark(p) != "" {
-                        Media(memberMark(p)).frame(width: memberMarkWidth(p), height: 16).accessibility(role: "none")
-                    } else if r.badge != "" {
-                        Icon(r.badge)
+                    if mark.mark != "" {
+                        Media(mark.mark).frame(width: mark.markWidth, height: 16).accessibility(role: "none")
+                    } else if mark.badge != "" {
+                        Icon(mark.badge == "icon.peerPremium" ? "theme:Icon_Peer_Premium:accent" : mark.badge)
                     }
                 }
                 HStack(spacing: 3, alignment: .center) {
@@ -1388,7 +1381,7 @@ component HorizontalParticipantRow(p) {
             .onTap { emit("peerMenu", p.peerId) }
             .onMenu { emit("peerMenu", p.peerId) }
             .id("peer-" + p.key).busy(removingPeer == p.peerId)
-            .accessibility(p.title, value: r.statusText)
+            .accessibility(nameMark.spokenName(p.title, p), value: r.statusText)
 
         if memberDrawLine(p) {
             Surface(role: "rule") {}.frame(height: 1).margin(leading: 59).fillWidth()
