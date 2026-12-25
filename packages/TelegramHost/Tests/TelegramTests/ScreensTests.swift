@@ -246,6 +246,13 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    func testManageLinksOpensTheInviteLinksOfAGroupAndOfAChannel() throws {
+        for peer in ["4302737396", "8597704792"] {
+            let links = try page("--sample", folder.path, "--open", "channel.visibility", "--peer", peer, "--wait", "6", "--tap", "manageLinks", "--wait", "3", shows: "Create a New Link")
+            XCTAssertTrue(links.contains("Invite Links"), "\(links)")
+        }
+    }
+
     func testAPopoverOpensAtItsRowAndEscapeClosesIt() throws {
         for (key, expected) in [([], ["Start Page", "Search"] as Set), (["--key", "escape", "--wait", "2"], ["Start Page"])] {
             let page = try texts(run(["--day", "--sample", folder.path, "--wait", "9", "--open", "business.intro", "--tap", "sticker", "--wait", "4"] + key).elements)
