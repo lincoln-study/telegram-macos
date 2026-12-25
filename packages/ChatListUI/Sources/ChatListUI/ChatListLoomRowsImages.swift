@@ -139,7 +139,7 @@ extension ChatListLoomRows {
                     }
                     let box = NSMakeSize(size.width - inset, size.height - inset)
                     let type = EmptyAvatartType.icon(colors, icon: icon, iconSize: icon.backingSize.aspectFitted(box), cornerRadius: nil)
-                    DispatchQueue.main.async { update(emptyAvatarImage(size, type: type, bubble: false), false) }
+                    update(emptyAvatarImage(size, type: type, bubble: false), false)
                 }
             }
             guard name.hasPrefix(RowImages.avatarName) else { return fallback?.loadImage(name, size: size, scale: scale, update: update) }

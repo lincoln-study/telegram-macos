@@ -199,7 +199,8 @@ public final class TelegramPeerAvatars: LoomPeerAvatarSource, LoomPeerLookup {
     public func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (LoomPixelImage?, Bool) -> Void) -> LoomImageRequest? {
         if name.hasPrefix(Self.lookPrefix) {
             let look = name.dropFirst(Self.lookPrefix.count)
-            return themed.keep { if let image = Self.lookImage(look, size: size, scale: scale) { update(image, false) } }
+            guard Self.lookImage(look, size: size, scale: scale) != nil else { return nil }
+            return themed.keep { update(Self.lookImage(look, size: size, scale: scale), false) }
         }
         guard name.hasPrefix(PeerAvatarName.prefix) else { return fallback?.loadImage(name, size: size, scale: scale, update: update) }
         guard let parsed = PeerAvatarName(name) else { return nil }
