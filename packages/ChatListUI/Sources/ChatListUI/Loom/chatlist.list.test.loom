@@ -343,7 +343,7 @@ test "a new login can be confirmed or revoked only with a review id" {
     expectCall("session.review", args: ["-42", true])
     expectCall("ui.toast", count: 1)
     handle("openSessions")
-    expectCall("ui.push", args: ["settings.sessions"])
+    expectCall("ui.open", args: ["settings.sessions"])
     tap("login-revoke")
     expectCall("session.review", args: ["-42", false])
     expectCall("ui.modal", args: ["passkeys.suspiciousrevoke", ["device": "Tablet", "location": "London"], ""])

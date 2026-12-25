@@ -13,6 +13,14 @@ import TelegramHelpers
 @testable import TelegramStart
 import XCTest
 
+private final class EmptyPictures: LoomInkBackend {
+    private let picture = LoomPixelImage(width: 1, height: 1, bytesPerRow: 4, pixels: [0, 0, 0, 0])
+
+    func image(of picture: LoomVectorPicture) -> LoomPixelImage? { self.picture }
+    func image(of scene: LoomInkScene, width: Int, height: Int, space: LoomColorSpace?, over previous: LoomPixelImage?) -> LoomPixelImage? { picture }
+    func draw(_ scene: LoomInkScene, in context: LoomDrawingContext, dirtyRect: CGRect) -> Bool { false }
+}
+
 final class AccountQuestionsTests: XCTestCase {
     private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("telegram-" + UUID().uuidString), window = PortableWindow(size: TelegramStart.size)
     private static var context: StartContext?, libraries: StartLibraries?, account: Disposable?, logger: Logger?, problem = "the account is not open"
@@ -108,6 +116,46 @@ final class AccountQuestionsTests: XCTestCase {
         let wanted = try XCTUnwrap(DesktopMapCamera(place, span: 0.005, in: map.size).moved(by: offset, in: map.size).center)
         XCTAssertEqual(try XCTUnwrap(sent.first).latitude, wanted.latitude, accuracy: 1e-6)
         XCTAssertEqual(try XCTUnwrap(sent.first).longitude, wanted.longitude, accuracy: 1e-6)
+    }
+
+    func testAPageGetsTheCountryAndTheNumberThatAPersonPicks() throws {
+        let context = try XCTUnwrap(Self.context, Self.problem)
+        defer { LoomModals.closeAll(in: Self.window) }
+        for (id, tap, argument, slot, list, answer) in [
+            ("payments.shippinginfo", "select", "country", "country", "input.values", ("pick", [.int(1)], Value.string("DE"))),
+            ("invite.edit", "open", "count", "uses", "input.number", ("primary", [], .int(7)))
+        ] as [(String, String, Value, String, String, (String, [Value], Value))] {
+            let page = try XCTUnwrap(LoomScreens.present(id, context: context, state: ["peerId": "0"], window: Self.window)?.screen.loomView, id)
+            page.runtime.set("address1", "")
+            page.runtime.set("countries", [["id": "AT", "title": "Austria"], ["id": "DE", "title": "Germany"]])
+            XCTAssertTrue(page.handle(tap, [argument]), id)
+
+            let picker = try XCTUnwrap(pages.last, id)
+            XCTAssertEqual(picker.screenId, list)
+            picker.loomView?.runtime.set("base", 7)
+            XCTAssertEqual(picker.loomView?.handle(answer.0, answer.1), true, id)
+            XCTAssertTrue(Self.wait { page.runtime.value(of: slot) == answer.2 }, id)
+        }
+    }
+
+    func testTheNoticeOfAConfirmedLoginOpensActiveSessionsInTheMainPartOfTheWindow() throws {
+        let context = try XCTUnwrap(Self.context, Self.problem), navigation = context.bindings.rootNavigation()
+        let list = try XCTUnwrap(LoomScreens.controller("chatlist.list", context: context) as? LoomScreenController)
+        let pictures = LoomPictureBackends.current
+        LoomPictureBackends.current = EmptyPictures()
+        var opened: [String?] = []
+        navigation.pushInterceptor = {
+            opened.append(($0 as? LoomScreenController)?.screenId)
+            return true
+        }
+        defer {
+            navigation.pushInterceptor = nil
+            LoomPictureBackends.current = pictures
+        }
+        _ = list.view
+        XCTAssertNil(list.navigationController)
+        XCTAssertTrue(list.handle("openSessions"))
+        XCTAssertEqual(opened, ["settings.sessions"])
     }
 
     func testTheNoticeAboutALimitedAccountComesAtMostEveryFiveMinutesAndOnlyInTheActiveWindow() {
