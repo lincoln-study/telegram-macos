@@ -7,6 +7,7 @@ import app
 import auth
 import text
 import ui
+import refusals from "telegram:refusals"
 
 state data = ["ready": false, "locked": false, "error": "", "qrEnabled": false, "passkeyAvailable": false, "appName": "", "countries": [], "region": "", "entry": nil, "external": ""] from auth.step("phone")
 state lastError = ""
@@ -25,8 +26,7 @@ state usedEntry = nil
 state usedExternal = ""
 state wasLocked = false
 
-func errorKind(error) = error == "invalidPhoneNumber" ? "invalid" : error == "limitExceeded" ? "flood" : error == "phoneBanned" ? "banned" : error == "phoneLimitExceeded" ? "generic" : error
-func errorText(kind) = kind == "invalid" ? l10n("PHONE_NUMBER_INVALID") : kind == "flood" ? l10n("Login.FloodWait") : kind == "banned" ? l10n("Login.New.PhoneBannedError") : kind == "timeout" ? l10n("Login.Error.Timeout") : kind == "appOutdated" ? l10n("Login.Error.AppOutdated") : kind == "generic" ? l10n("Login.Error.Undefined") : ""
+func errorText(error) = error == "invalidPhoneNumber" ? l10n("PHONE_NUMBER_INVALID") : error == "phoneBanned" ? l10n("Login.New.PhoneBannedError") : error == "appOutdated" ? l10n("Login.Error.AppOutdated") : refusals.refusal(error)
 func digit(point) {
     let zero = first([48, 1632, 1776, 1984, 2406, 2534, 2662, 2790, 2918, 3046, 3174, 3302, 3430, 3558, 3664, 3792, 3872, 4160, 4240, 6112, 6160, 6470, 6608, 6784, 6800, 6992, 7088, 7232, 7248, 42528, 43216, 43264, 43472, 43504, 43600, 44016, 65296, 125264], start => point >= start && point < start + 10)
     return zero == nil ? nil : point - zero
@@ -180,7 +180,7 @@ on willAppear() {
 
 on change(name) {
     if name == "data" && data.ready {
-        if data.error != "" { lastError = errorKind(data.error) }
+        if data.error != "" { lastError = data.error }
         if wasLocked && !data.locked { ui.focus("phoneNumber") }
         wasLocked = data.locked
         let countriesChanged = data.countries != usedCountries
@@ -255,8 +255,8 @@ VStack(spacing: 0) {
                 }.frame(width: 280, height: 40).layoutDirection(.leftToRight)
             }.margin(top: 20).id("phone-card")
             ZStack(alignment: .top) {
-                for kind in [lastError] key kind {
-                    ErrorLabel(text: errorText(kind), shown: data.error != "").transition(.fade)
+                for error in [lastError] key error {
+                    ErrorLabel(text: errorText(error), shown: data.error != "").id("error").transition(.fade)
                 }
             }.padding(top: 10).frame(height: 40).fillWidth()
             ZStack(alignment: .top) {

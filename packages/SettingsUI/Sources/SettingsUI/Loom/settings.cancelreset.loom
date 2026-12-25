@@ -12,6 +12,7 @@ import ui
 import app
 import account
 import time
+import refusals from "telegram:refusals"
 
 state phone = ""
 state hash = ""
@@ -36,7 +37,6 @@ func option() = info.next == nil ? ""
     : left() > 0 ? (info.next == 1 ? clock("Login.willCall") : info.next == 0 ? clock("Login.willSendSms") : fallback())
     : info.next == 1 ? l10n("Login.PhoneDialed") : fallback()
 func footer() = option() == "" ? l10n("CancelResetAccount.TextSMS", shownPhone()) : l10n("CancelResetAccount.TextSMS", shownPhone()) + "\n\n" + option()
-func message(e) = e == "invalidCode" ? l10n("TwoStepAuth.RecoveryCodeInvalid") : e == "expired" ? l10n("TwoStepAuth.RecoveryCodeExpired") : e == "limitExceeded" ? l10n("TwoStepAuth.FloodError") : l10n("TwoStepAuth.GenericError")
 
 on appear() {
     emit("change", "info")
@@ -87,7 +87,7 @@ on primary() {
             if err != "cancelled" {
                 checking = false
                 button = ["loading": false]
-                error = message(err)
+                error = refusals.refusal(err)
                 ui.shake("code")
             }
         }

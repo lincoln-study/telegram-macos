@@ -17,3 +17,21 @@ test "the number is bold and Edit is a link, while an e-mail pattern keeps its s
     set(data: ["ready": true, "locked": false, "kind": "email", "length": 5, "emailPattern": "a**b**@example.com"])
     expect(count(infoSpans()) == 1 && contains(infoSpans()[0].text, "a**b**@example.com"))
 }
+
+test "a refused code says what the server said" {
+    set(data: ["ready": true, "locked": false, "error": "invalidCode", "errorRevision": 1, "kind": "sms", "length": 5])
+    handle("change", args: ["data"])
+    expect(element("error").text == "Invalid code. Please try again.")
+    set(data: ["ready": true, "locked": false, "error": "codeExpired", "errorRevision": 2, "kind": "sms", "length": 5])
+    handle("change", args: ["data"])
+    expect(element("error").text == "Code expired, please start over.")
+    set(data: ["ready": true, "locked": false, "error": "limitExceeded", "errorRevision": 3, "kind": "sms", "length": 5])
+    handle("change", args: ["data"])
+    expect(element("error").text == "Attempts exceeded, please try again later.")
+    set(data: ["ready": true, "locked": false, "error": "generic", "errorRevision": 4, "kind": "sms", "length": 5])
+    handle("change", args: ["data"])
+    expect(element("error").text == "An error occurred, please try again later.")
+    set(data: ["ready": true, "locked": false, "error": "invalidEmailAddress", "errorRevision": 5, "kind": "sms", "length": 5])
+    handle("change", args: ["data"])
+    expect(element("error").text == "Sorry, this email can't be used.")
+}

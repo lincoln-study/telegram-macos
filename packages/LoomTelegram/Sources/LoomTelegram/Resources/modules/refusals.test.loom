@@ -1,0 +1,20 @@
+test "every refusal has one sentence and an unknown one never blames the code" {
+    expect(refusal("invalidCode") == l10n("TwoStepAuth.RecoveryCodeInvalid"))
+    expect(refusal("expired") == l10n("PHONE_CODE_EXPIRED"))
+    expect(refusal("codeExpired") == l10n("PHONE_CODE_EXPIRED"))
+    expect(refusal("invalidPassword") == l10n("TwoStepAuth.InvalidPasswordError"))
+    expect(refusal("wrong") == l10n("TwoStepAuth.InvalidPasswordError"))
+    expect(refusal("limitExceeded") == l10n("Login.FloodWait"))
+    expect(refusal("phoneLimitExceeded") == l10n("Login.FloodWait"))
+    expect(refusal("flood") == l10n("Login.FloodWait"))
+    expect(refusal("timeout") == l10n("Email.NetworkError"))
+    expect(refusal("invalidEmail") == l10n("Email.InvalidEmailError"))
+    expect(refusal("invalidEmailAddress") == l10n("Email.EmailNotAllowedError"))
+    expect(refusal("emailNotAllowed") == l10n("Email.EmailNotAllowedError"))
+    expect(refusal("generic") == l10n("UnknownError"))
+    expect(refusal("somethingNew") == l10n("UnknownError"))
+}
+
+test "nothing is said when nothing was refused" {
+    expect(refusal(nil) == "" && refusal("") == "")
+}

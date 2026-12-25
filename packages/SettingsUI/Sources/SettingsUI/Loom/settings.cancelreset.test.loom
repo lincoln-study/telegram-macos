@@ -3,3 +3,38 @@ test "the code goes to the formatted number" {
     set(phone: "+12025550123")
     expect(shownPhone() == "+1 (202) 555-0123")
 }
+
+test "a wrong code is named" {
+    scenario("wrong")
+    handle("input", args: ["code", 5])
+    advance(10)
+    expect(state("error") == "Invalid code. Please try again.")
+}
+
+test "an old code is named" {
+    scenario("old")
+    handle("input", args: ["code", 5])
+    advance(10)
+    expect(state("error") == "Code expired, please start over.")
+}
+
+test "too many codes are named" {
+    scenario("tooMany")
+    handle("input", args: ["code", 5])
+    advance(10)
+    expect(state("error") == "Attempts exceeded, please try again later.")
+}
+
+test "a lost connection is named" {
+    scenario("offline")
+    handle("input", args: ["code", 5])
+    advance(10)
+    expect(state("error") == "Please check your internet connection and try again.")
+}
+
+test "an unknown fault is not blamed on the code" {
+    scenario("failed")
+    handle("input", args: ["code", 5])
+    advance(10)
+    expect(state("error") == "An error occurred, please try again later.")
+}

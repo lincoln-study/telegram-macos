@@ -8,6 +8,7 @@ import auth
 import navigate
 import ui
 import markdown from "telegram:markdown"
+import refusals from "telegram:refusals"
 
 state data = ["ready": false, "locked": false, "error": nil, "errorRevision": 0, "kind": "sms", "length": nil, "number": "", "emailPattern": nil, "fragmentUrl": nil, "nextType": nil, "countdownStart": 0, "timeout": nil] from auth.step("code")
 state elapsed = 0 from time.tick(1000, max(0, countdownDuration(data.timeout)), data.countdownStart, data.ready && countdownDuration(data.timeout) > 0)
@@ -37,11 +38,6 @@ on change(name) {
     }
 }
 
-func errorText(error) =
-    error == "limitExceeded" ? l10n("Login.FloodWait") :
-    (error == "invalidCode" || error == "invalidEmailToken") ? l10n("PHONE_CODE_INVALID") :
-    (error == "generic" || error == "codeExpired") ? l10n("PHONE_CODE_EXPIRED") :
-    error == "invalidEmailAddress" ? l10n("AuthEmailSetup.ErrorEmailNotAllowed") : ""
 func header() = data.kind == "otherSession" ? l10n("Login.New.Code.EnterCode") : l10n("Login.New.Code.EnterSms")
 func info() =
     data.kind == "otherSession" ? l10n("Login.New.Code.CodeInfo", data.number) :
@@ -74,7 +70,7 @@ VStack(spacing: 0) {
             .accessibility(header())
             .onChange { if newValue.kind != "delete" { auth.clearError("code") } }
         ZStack(alignment: .top) {
-            ErrorLabel(text: errorText(lastError), shown: data.error != nil)
+            ErrorLabel(text: refusals.refusal(lastError), shown: data.error != nil).id("error")
         }.padding(top: 10).frame(height: 40).fillWidth()
         AuthButton(title: l10n(data.kind == "fragment" ? "Login.Next.Fragment" : "Login.Next"), enabled: !data.locked)
             .id("next")
