@@ -96,7 +96,8 @@ public struct RichTextCopy {
         return runs
     }
 
-    public func write(to pasteboard: PlatformPasteboard, telegram data: Data?) {
+    @discardableResult
+    public func write(to pasteboard: PlatformPasteboard, telegram data: Data?) -> Bool {
         let telegram = PlatformPasteboardType("TelegramTextPboardType")
         let isStyled = runs.contains { !$0.marks.isEmpty && !$0.text.isEmpty }
         pasteboard.declareTypes((isStyled ? [.html, .rtf] : []) + [.string, telegram])
@@ -105,7 +106,7 @@ public struct RichTextCopy {
             pasteboard.setString(html, forType: .html)
             pasteboard.setData(Data(rtf.utf8), forType: .rtf)
         }
-        pasteboard.setString(text, forType: .string)
+        return pasteboard.setString(text, forType: .string)
     }
 
     public var html: String {

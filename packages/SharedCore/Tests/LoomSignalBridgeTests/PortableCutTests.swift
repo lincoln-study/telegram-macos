@@ -7,18 +7,19 @@ import XCTest
 final class PortableCutTests: XCTestCase {
     private final class Field: PlatformTextEditorHost {
         var copiesItself = true
-        var copied: [String] = []
+        var copied: [NSAttributedString] = []
         weak var editor: PlatformTextEditor?
 
         func copySelection(native: () -> Void) {
             guard copiesItself, let editor else { return native() }
-            copied.append((editor.string as NSString).substring(with: editor.selectedRange()))
+            copied.append(editor.attributedString().attributedSubstring(from: editor.selectedRange()))
         }
     }
 
     private let field = Field()
     private var plain: [String] = []
     private var editor: PlatformTextEditor!
+    private let previous = LoomTypesetEditor.copiesText
 
     override func setUp() {
         super.setUp()
@@ -31,7 +32,7 @@ final class PortableCutTests: XCTestCase {
     }
 
     override func tearDown() {
-        LoomTypesetEditor.copiesText = { _ in false }
+        LoomTypesetEditor.copiesText = previous
         super.tearDown()
     }
 
@@ -40,8 +41,11 @@ final class PortableCutTests: XCTestCase {
     }
 
     func testACutIsCopiedByTheField() {
+        editor.layout.text.addAttribute(.init("mark"), value: "bold", range: editor.selectedRange())
+        let selected = editor.attributedString().attributedSubstring(from: editor.selectedRange())
         perform("cut:")
-        XCTAssertEqual(field.copied, ["bold"])
+        XCTAssertEqual(field.copied, [selected])
+        XCTAssertEqual(selected.attribute(.init("mark"), at: 0, effectiveRange: nil) as? String, "bold")
         XCTAssertEqual(plain, [])
         XCTAssertEqual(editor.string, " words")
         perform("undo:")
@@ -55,13 +59,21 @@ final class PortableCutTests: XCTestCase {
         XCTAssertEqual(editor.string, " words")
     }
 
+    func testACutThatNobodyCopiesKeepsTheText() {
+        field.copiesItself = false
+        LoomTypesetEditor.copiesText = { _ in false }
+        perform("cut:")
+        XCTAssertEqual(editor.string, "bold words")
+        XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: 4))
+    }
+
     func testACopyGoesToOnePlace() {
         perform("copy:")
-        XCTAssertEqual(field.copied, ["bold"])
+        XCTAssertEqual(field.copied.map(\.string), ["bold"])
         XCTAssertEqual(plain, [])
         field.copiesItself = false
         perform("copy:")
-        XCTAssertEqual(field.copied, ["bold"])
+        XCTAssertEqual(field.copied.map(\.string), ["bold"])
         XCTAssertEqual(plain, ["bold"])
         XCTAssertEqual(editor.string, "bold words")
     }

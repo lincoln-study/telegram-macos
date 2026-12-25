@@ -26,6 +26,14 @@ final class RichTextCopyTests: XCTestCase {
         XCTAssertEqual(board.data(forType: Self.telegram), Data([1, 2]))
     }
 
+    func testAnswersWhetherTheClipboardTookTheText() {
+        for style in [RichTextCopy.Style.bold, .link("javascript:alert(1)")] {
+            let copy = RichTextCopy("a b", styles: [(0 ..< 1, style)])
+            XCTAssertTrue(copy.write(to: MemoryPasteboard(), telegram: nil))
+            XCTAssertFalse(copy.write(to: BusyPasteboard(), telegram: nil))
+        }
+    }
+
     func testTextWithoutStylesIsOfferedAsBefore() {
         let unstyled: [Marks] = [[], [(3 ..< 9, .bold)], [(1 ..< 1, .italic)], [(0 ..< 3, .link("javascript:alert(1)"))]]
         for marks in unstyled {
@@ -190,6 +198,23 @@ private extension RichTextCopy.Style {
         if case let .link(url) = self { return url }
         return nil
     }
+}
+
+private final class BusyPasteboard: PlatformPasteboard {
+    let pasteboardItems: [PlatformPasteboardItem] = [], types: [PlatformPasteboardType] = []
+    let filePaths: [String]? = nil
+    let canReadImage = false, hasString = false, changeCount = 0
+    func string(forType type: PlatformPasteboardType) -> String? { nil }
+    func data(forType type: PlatformPasteboardType) -> Data? { nil }
+    func availableType(from types: [PlatformPasteboardType]) -> PlatformPasteboardType? { nil }
+    func clearContents() -> Int { 0 }
+    func declareTypes(_ types: [PlatformPasteboardType]) -> Int { 0 }
+    func addTypes(_ types: [PlatformPasteboardType]) -> Int { 0 }
+    func setString(_ string: String, forType type: PlatformPasteboardType) -> Bool { false }
+    func setData(_ data: Data?, forType type: PlatformPasteboardType) -> Bool { false }
+    func copyImage(_ image: PlatformImage) -> Bool { false }
+    func writeFileURLs(_ urls: [URL]) -> Bool { false }
+    func write(fileURLs: [URL], images: [PlatformImage]) -> Bool { false }
 }
 
 private struct SeededGenerator: RandomNumberGenerator {

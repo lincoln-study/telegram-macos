@@ -33,10 +33,10 @@ public func copyToClipboard(_ input: ChatTextInputState, rtf text: NSAttributedS
     guard let rtf else { return false }
     pb.setData(rtf, forType: .rtf)
     pb.setString(text.string, forType: .string)
-    #else
-    RichTextCopy(text.string, styles: input.attributes.compactMap(\.copiedStyle)).write(to: pb, telegram: try? AdaptedPostboxEncoder().encode(input))
-    #endif
     return true
+    #else
+    return RichTextCopy(text.string, styles: input.attributes.compactMap(\.copiedStyle)).write(to: pb, telegram: try? AdaptedPostboxEncoder().encode(input))
+    #endif
 }
 
 #if !canImport(Darwin)
