@@ -68,7 +68,9 @@ final class NewsReaderPreparerTests: XCTestCase {
         let posts = try [[], [1], [1, 2]].map { try post(covered: $0) }
         XCTAssertEqual(posts.map { $0.galleryItems.map(\.0.id.id) }, [[1, 2], [2], []])
         XCTAssertEqual(posts.map { $0.mediaMessage?.id.id }, [1, 2, nil])
-        XCTAssertNotEqual(posts[0], posts[1])
+        let second = try post(covered: [2])
+        XCTAssertEqual(second.mediaMessage?.id, posts[0].mediaMessage?.id)
+        XCTAssertNotEqual(second, posts[0])
     }
 
     func testPostEntryEqualityUsesContentButIgnoresIndex() {
