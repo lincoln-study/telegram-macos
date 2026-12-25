@@ -50,9 +50,9 @@ test "a validated form closes with the spinner still in Done" {
 }
 
 test "a changed address counts as unsaved until it is put back" {
-    scenario("full")
-    set(opened: info())
-    expect(!hasDraft())
+    set(initial: ["requested": ["address": true, "name": true, "email": false, "phone": false], "address": ["streetLine1": "1 Main Street", "city": "Cupertino"], "name": "Nora Quinn", "field": "address"])
+    handle("change", args: ["initial"])
+    expect(city == "Cupertino" && !hasDraft())
     type("city", "Dubai")
     expect(hasDraft())
     set(city: "Cupertino")

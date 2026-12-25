@@ -19,6 +19,7 @@ state person = nil from peers.peer(peerId)
 state chat = nil from peers.chat(peerId)
 state candidate = nil
 state initialized = false
+state opened = nil
 state firstName = ""
 state lastName = ""
 state sharePhone = false
@@ -28,7 +29,7 @@ state saving = false
 state unsaved = false from ui.unsaved(hasDraft())
 state button = ["loading": false]
 
-func hasDraft() = initialized && !saving && (firstName != (candidate.firstName ?? "") || lastName != (candidate.lastName ?? "") || note != "")
+func hasDraft() = initialized && !saving && ([firstName, lastName] != opened || note != "")
 func phoneNumber() = candidate.phone ?? ""
 func hasPhone() = phoneNumber() != ""
 func canSharePhone() = chat != nil && chat.needPhoneException == true
@@ -40,6 +41,7 @@ on change(slot) {
         if !initialized {
             firstName = candidate.firstName ?? ""
             lastName = candidate.lastName ?? ""
+            opened = [firstName, lastName]
             initialized = true
         }
         if !canSharePhone() { sharePhone = false }

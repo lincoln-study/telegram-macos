@@ -110,7 +110,11 @@ test "a failed save gives the Done button back and shows the error" {
 }
 
 test "a changed name or a note counts as unsaved until it is saved" {
-    set(candidate: ["firstName": "Nora", "lastName": "Quinn"], initialized: true, firstName: "Nora", lastName: "Quinn", note: "")
+    set(person: ["id": "7", "kind": "user", "firstName": "Nora", "lastName": "Quinn"], initialized: false, note: "")
+    handle("change", args: ["person"])
+    expect(firstName == "Nora" && !hasDraft())
+    set(person: ["id": "7", "kind": "user", "firstName": "Anna", "lastName": "Quinn"])
+    handle("change", args: ["person"])
     expect(!hasDraft())
     set(note: "Met at the fair")
     expect(hasDraft())

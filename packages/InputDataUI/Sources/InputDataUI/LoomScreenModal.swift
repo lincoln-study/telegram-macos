@@ -116,7 +116,10 @@ open class LoomScreenModal: ModalPresentable {
     }
     open func escapeKeyAction() -> KeyHandlerResult {
         guard pendingPage != nil || !pages.isEmpty else { return screen.runKey("escape") ? .invoked : .rejected }
-        if pendingPage == nil, let page = pages.last, Self.morphs(page), page.handle("close") { return .invoked }
+        if pendingPage == nil, let page = pages.last, Self.morphs(page) {
+            if page.asksBeforeLeaving(then: { [weak self, weak page] in if let page, self?.pages.last === page { _ = self?.escapeKeyAction() } }) { return .invoked }
+            if page.handle("close") { return .invoked }
+        }
         if let page = pendingPage ?? pages.last { popLoomPage(page) }
         return .invoked
     }

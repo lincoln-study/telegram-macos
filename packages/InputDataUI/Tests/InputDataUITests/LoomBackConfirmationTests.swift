@@ -126,23 +126,32 @@ final class LoomBackConfirmationTests: XCTestCase {
         LoomInterfaceActions.install(libraries, host: LoomInterfaceHost(window: { _ in window }, menu: { _ in (LoomUIContext(theme: .light, localize: { $0 }), nil) }))
         var replies: [(Value) -> Void] = []
         LoomAsk.presentProvider = { _, _, _, _, _, _, _, reply in replies.append(reply) }
-        let document = try LoomCompiler.compile("import ui\nstate text = \"\"\nstate unsaved = false from ui.unsaved(text != \"\")\nText(text)", prelude: LoomPrelude.telegram, libraries: libraries)
-        func answer(_ button: String) { replies.removeFirst()(.record(["button": .string(button)])) }
-        for way in ["back", "modal", "page", "stack"] {
+        let source = "import ui\nstate text = \"\"\nstate unsaved = false from ui.unsaved(text != \"\")\n"
+        let plain = try LoomCompiler.compile(source + "Text(text)", prelude: LoomPrelude.telegram, libraries: libraries)
+        let morphing = try LoomCompiler.compile("meta pageTransition = \"morph\"\n" + source + "on close() { ui.done() }\nText(text)", prelude: LoomPrelude.telegram, libraries: libraries)
+        func answer(_ button: String) { if replies.isEmpty { XCTFail("no question to answer") } else { replies.removeFirst()(.record(["button": .string(button)])) } }
+        for way in ["back", "modal", "page", "stack", "escape", "morph"] {
             func open() throws -> (type: (String) -> Void, leave: () -> Void, isGone: () -> Bool, finish: () -> Void) {
-                let page = try LoomScreenController(.binary(document.encoded()), environment: environment); page.libraries = libraries
+                let page = try LoomScreenController(.binary((way == "morph" ? morphing : plain).encoded()), environment: environment); page.libraries = libraries
                 let type: (String) -> Void = { page.set("text", .string($0)); page.loomView?.updateNow(); XCTAssertEqual(page.hasUnsavedInput, !$0.isEmpty, way) }
-                let host: ModalPresentable, navigation = LoomNavigationHost(try LoomScreenController(source, environment: environment), window)
+                let host: ModalPresentable, navigation = LoomNavigationHost(try LoomScreenController(self.source, environment: environment), window)
                 if way == "back" || way == "stack" { navigation._frameRect = NSRect(x: 0, y: 0, width: 400, height: 300); if way == "back" { window.contentView?.addSubview(navigation.view) }; navigation.loadViewIfNeeded(navigation._frameRect); navigation.push(page, false); host = navigation }
-                else { host = LoomScreenModal(way == "modal" ? page : try LoomScreenController(source, environment: environment)) }
+                else { host = LoomScreenModal(way == "modal" ? page : try LoomScreenController(self.source, environment: environment)) }
                 if way != "back" { XCTAssertTrue(LoomScreens.present(host, for: window, style: .overlay.animated(false))) }
-                if way == "page" { (host as? LoomScreenModal)?.push(page, animated: false) }
+                let card = host as? LoomScreenModal
+                if ["page", "escape", "morph"].contains(way) { card?.push(page, animated: false) }
                 _ = page.view; let modal = host.modal
-                if way == "modal" { page.onResult = { _ in host.close(animationType: .common) } }
+                if let card, card.screen !== page {
+                    page.readyOnce()
+                    for _ in 0..<100 where card.currentPage !== page { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+                    XCTAssertTrue(card.currentPage === page, way)
+                    return (type, { if way == "page" { card.close(animationType: .common) } else { _ = card.escapeKeyAction() } }, { modal!.isClosing || card.currentPage !== page }, { page.finish(.null) })
+                }
+                page.onResult = { [weak card] _ in card?.close(animationType: .common) }
                 switch way {
                 case "back": return (type, { navigation.back(animated: false) }, { navigation.controller !== page }, { page.finish(.null) })
-                case "stack": return (type, { _ = navigation.modalPerform("headerButton", [.string("close")], in: modal!) }, { modal!.isClosing }, { modal!.dismiss() })
-                default: return (type, { host.close(animationType: .common) }, { modal!.isClosing }, { page.finish(.null) })
+                case "stack": return (type, { _ = navigation.modalPerform("headerButton", [.string("close")], in: modal!) }, { modal!.isClosing || navigation.controller !== page }, { page.finish(.null) })
+                default: return (type, { card?.close(animationType: .common) }, { modal!.isClosing }, { page.finish(.null) })
                 }
             }
             let clean = try open(); clean.type("a"); clean.type(""); clean.leave()
@@ -151,7 +160,7 @@ final class LoomBackConfirmationTests: XCTestCase {
             XCTAssertEqual(replies.count, 1, way); XCTAssertFalse(edited.isGone(), way)
             answer("cancel"); XCTAssertFalse(edited.isGone(), way)
             edited.leave(); XCTAssertEqual(replies.count, 1, way); answer("ok"); XCTAssertTrue(edited.isGone(), way)
-            let saved = try open(); saved.type("a"); saved.finish(); XCTAssertTrue(replies.isEmpty, way)
+            let saved = try open(); saved.type("a"); saved.finish(); XCTAssertTrue(replies.isEmpty && saved.isGone(), way)
         }
     }
     func testEveryWindowWithAFieldSaysWhatHappensToUnsavedText() throws {
@@ -167,7 +176,7 @@ final class LoomBackConfirmationTests: XCTestCase {
             for file in try sources.children().flatMap({ try $0.appendingPathComponent("Loom").children() }) where file.pathExtension == "loom" && !["test", "mock"].contains(file.deletingPathExtension().pathExtension) {
                 let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
                 guard lines.contains(where: { $0.hasPrefix("title ") || $0.hasPrefix("meta presentation = \"modal\"") || $0.hasPrefix("meta done ") }),
-                      lines.contains(where: { !$0.hasPrefix("component ") && $0.range(of: field, options: .regularExpression) != nil }), !lines.contains(where: { $0.contains("ui.unsaved(") }) else { continue }
+                      lines.contains(where: { !$0.hasPrefix("component ") && $0.range(of: field, options: .regularExpression) != nil }), !lines.contains(where: { $0.hasPrefix("state unsaved = false from ui.unsaved(") }) else { continue }
                 found.insert(file.deletingPathExtension().lastPathComponent)
             }
         }

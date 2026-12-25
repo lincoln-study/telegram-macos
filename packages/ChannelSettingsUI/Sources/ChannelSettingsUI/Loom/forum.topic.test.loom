@@ -91,6 +91,8 @@ test "the name of a new topic counts as unsaved until it is saved" {
     expect(hasDraft())
     set(name: "")
     expect(!hasDraft())
+    set(icon: ["kind": "emoji", "fileId": "7", "color": 0, "title": ""])
+    expect(hasDraft())
     set(name: "News", saving: true)
     expect(!hasDraft())
 }
