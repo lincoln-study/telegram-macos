@@ -396,6 +396,8 @@ class MediaModeTestContext: AccountContextProtocol, SharedAccountContextProtocol
         return LoomUIEnvironment { LoomUIContext(theme: .light, localize: { $0 }) }
     }
     var sharedContext: MediaModeTestContext { self }
+    let locks = ValuePromise(AppLockState())
+    var lockStates: Signal<AppLockState, NoError> { locks.get() }
     var peerId: PeerId { account.peerId }
     var myPeer: Peer?
     var playbackWindow: TestWindow?
@@ -455,6 +457,9 @@ class MediaModeTestContext: AccountContextProtocol, SharedAccountContextProtocol
     lazy var blockedPeersContext = BlockedPeersContext(account: account, subject: .blocked)
     var webSessions: WebSessionsContext { fatalError() }
     var isKeyWindow: Signal<Bool, NoError> { .single(playbackWindow?.isKeyWindow == true) }
+    var lockState = AppLockState() { didSet { lockHandler.set(lockState) } }
+    var lockStates: Signal<AppLockState, NoError> { lockHandler.get() }
+    private let lockHandler = ValuePromise(AppLockState(), ignoreRepeated: true)
     private(set) var reads: [(location: ChatLocation, index: MessageIndex)] = []
     var appEncryptionValue: AppEncryptionParameters { fatalError() }
     var activeAccounts: Signal<(primary: Account?, accounts: [(AccountRecordId, Account, Int32)], currentAuth: UnauthorizedAccount?), NoError> { .never() }
