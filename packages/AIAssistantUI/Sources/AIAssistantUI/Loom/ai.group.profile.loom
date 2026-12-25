@@ -16,7 +16,7 @@ state picked = ["id": 0, "asLead": [], "without": []]
 
 component MemberRow(member, lead) {
     Row(id: "member." + str(member.id), height: lead || member.known ? 48 : 40) {
-        if member.avatar != "" { HStack(spacing: 0) { Avatar(image: member.avatar, size: 30) }.frame(width: 40, height: lead || member.known ? 32 : 33).padding(top: lead || member.known ? 2 : 3, trailing: 10) }
+        if member.avatar != "" { HStack(spacing: 0) { Avatar(image: member.avatar, size: 30) }.padding(top: lead || member.known ? 2 : 3, trailing: 10).frame(width: 40, height: lead || member.known ? 32 : 33) }
         if lead || member.known {
             RowTitleDesc(title: member.known ? member.name : l10n("AIConversation.ProfileController.AgentWithId", str(member.id)), desc: lead ? l10n("AIConversation.ProfileController.Lead") : member.role)
         } else {

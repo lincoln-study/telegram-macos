@@ -35,6 +35,7 @@ test "voice calls render the title, buttons, invitation, and active and inactive
     expect(contains(element("peer-dina").text, "last seen recently"))
     expect(element("peer-action-ada").disabled)
     expect(!element("peer-action-dina").disabled)
+    expect(element("peer-dina").frame.x + element("peer-dina").frame.width - element("peer-action-dina").frame.x - element("peer-action-dina").frame.width == 12)
     tap("pin-window-btn")
     expectCall("ui.publish", args: [["setWindowPinned", true]])
     tap("left-action-btn")

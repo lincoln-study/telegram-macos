@@ -1038,7 +1038,7 @@ component TitleBar() {
                     if data.isRecording {
                         ButtonFrame {
                             Surface(role: "live", shape: "capsule") {}.frame(width: 8, height: 8)
-                                .keyframes(opacity: [0.5, 1], duration: 1, repeat: true, autoreverse: true, curve: "easeInEaseOut")
+                                .keyframes(opacity: [0.5, 1], duration: 1, repeat: true, autoreverse: true, curve: "easeInOut")
                         }.spacing(0).frame(width: 8, height: 8).justify(.center).pixelCenter()
                             .offset(y: 2)
                             .onTap { emit("recordTap") }.id("recording-dot")
@@ -1411,7 +1411,7 @@ component HorizontalParticipantRow(p) {
                     }
                 }.spacing(0).justify(.center).pixelCenter().frame(width: 28, height: 28)
                     .pressScale(1).pressOpacity(1).clip().disabled(disabled)
-                    .padding(trailing: 12)
+                    .margin(trailing: 12)
                     .onTap { if !r.active { emit("invitePeer", p.peerId) } else { emit("peerMenu", p.peerId) } }.focusable(!r.active)
                     .id("peer-action-" + p.key)
                     .accessibility(l10n(r.active ? "VoiceOver.Common.More" : "VoiceOver.Common.Invite"), role: "button")
