@@ -15,6 +15,7 @@ import auth
 import app
 import navigate
 import time
+import refusals from "telegram:refusals"
 
 state data = ["stage": "", "locked": false, "currentLanguage": "", "hasOtherAccounts": false, "proxyReady": false, "probeFailed": false, "proxyHasServers": false, "proxyEnabled": false, "proxyHasActiveServer": false, "proxyConnection": "updating", "languageTitle": "", "languageCode": "", "prompt": ["id": 0, "kind": "", "value": ""]] from auth.state()
 state lastStep = ""
@@ -45,7 +46,6 @@ func resolvedProxyIcon() = (data.proxyConnection == "connecting" || data.proxyCo
 func proxyIcon() = resolvedProxyIcon() != "" ? resolvedProxyIcon() : lastProxyIcon
 func stepKeys() = activeStep() == "" ? [] : [activeStep()]
 func updateTint() = updateCritical || updateAge >= 2 ? "red" : updateAge == 1 ? "green" : "accent"
-func passkeyErrorText(kind) = kind == "limitExceeded" ? l10n("Login.FloodWait") : kind == "invalidCode" ? l10n("PHONE_CODE_INVALID") : kind == "codeExpired" ? l10n("PHONE_CODE_EXPIRED") : l10n("UnknownError")
 
 on appear() {
     app.activate()
@@ -93,12 +93,10 @@ on change(name) {
                 ui.confirm("emailResetConfirmed", nil, l10n("Login.New.Email.Alert"), l10n("Login.New.Email.Alert.Reset"), false, l10n("Alert.Cancel"))
             } else if data.prompt.kind == "recoveryMailFailed" {
                 ui.info(l10n("Login.RecoveryMailFailed"))
-            } else if data.prompt.kind == "unknownError" {
-                ui.info(l10n("UnknownError"))
             } else if data.prompt.kind == "smsFee" {
                 await ui.ask(["title": l10n("Auth.Controller.SmsFeeHeader"), "text": l10n("Auth.Controller.SmsFeeInfo"), "single": true])
-            } else if data.prompt.kind == "passkeyError" {
-                ui.info(passkeyErrorText(data.prompt.value))
+            } else if data.prompt.kind == "refused" {
+                ui.info(refusals.refusal(data.prompt.value))
             }
         }
     }

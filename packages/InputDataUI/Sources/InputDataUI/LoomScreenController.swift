@@ -515,7 +515,7 @@ open class LoomScreenController: LoomScreenHost, TrailingOverlayAdaptable {
     }
     func checkSecret(_ check: @escaping (String) -> Signal<Never, String>) {
         secretChecker = { password, call in
-            call.complete(check(password), error: { $0 == "wrong" ? ["kind": "wrong"] : $0.isEmpty ? ["kind": "generic"] : ["kind": "custom", "message": .string($0)] })
+            call.complete(check(password), error: { ["wrong", "limitExceeded"].contains($0) ? ["kind": .string($0)] : $0.isEmpty ? ["kind": "generic"] : ["kind": "custom", "message": .string($0)] })
         }
         afterDisappear = { [weak self] in
             if let self { loomView?.secretField(screenId ?? "").clear() }

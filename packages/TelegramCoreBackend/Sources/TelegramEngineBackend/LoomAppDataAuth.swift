@@ -613,7 +613,8 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
                     case .limitExceeded: $0.codeError = .limitExceeded
                     case .codeExpired: $0.codeError = .codeExpired
                     case .invalidEmailToken: $0.codeError = .invalidEmailToken
-                    case .emailNotAllowed, .generic, .timeout: $0.codeError = .generic
+                    case .emailNotAllowed: $0.codeError = .invalidEmailAddress
+                    case .generic, .timeout: $0.codeError = .generic
                     }
                     $0.locked = false
                 }
@@ -641,19 +642,24 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
             publishPrompt("resetAccount")
             return
         }
+        guard !stateValue.with({ $0.locked }) else { return }
         let hint = passwordHint
         let number = passwordNumber
         updateState { $0.locked = true }
-        _ = (engine.auth.requestTwoStepVerificationPasswordRecoveryCode() |> deliverOnMainQueue).start(next: { [weak self] pattern in
+        stepRequestDisposable.set((engine.auth.requestTwoStepVerificationPasswordRecoveryCode() |> deliverOnMainQueue).start(next: { [weak self] pattern in
             self?.updateState {
                 $0.locked = false
                 $0.state = .passwordRecovery(hint: hint, number: number, code: nil, emailPattern: pattern, syncContacts: false)
             }
-        }, error: { [weak self] _ in
+        }, error: { [weak self] error in
+            if case .limitExceeded = error {
+                self?.updateState { $0.locked = false; $0.passwordError = .limitExceeded }
+                return
+            }
             self?.publishPrompt("recoveryMailFailed")
             self?.updateState { $0.locked = false }
             if !event.isEmpty { call.send(event, []) }
-        })
+        }))
     }
 
     private func submitEmailRecovery(_ code: String) {
@@ -713,9 +719,9 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
     private func performAccountResetAction() {
         guard !stateValue.with({ $0.resetting }) else { return }
         updateState { $0.locked = true; $0.resetting = true }
-        _ = (performAccountReset(account: account) |> deliverOnMainQueue).start(error: { [weak self] _ in
+        _ = (performAccountReset(account: account) |> deliverOnMainQueue).start(error: { [weak self] error in
             self?.updateState { $0.locked = false; $0.resetting = false }
-            self?.publishPrompt("unknownError")
+            self?.publishPrompt("refused", value: String(describing: error))
         }, completed: { [weak self] in
             self?.updateState { $0.locked = false; $0.resetting = false }
         })
@@ -787,7 +793,7 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
             self.updateState {
                 if case .codeExpired = error {
                     $0.codeError = nil
-                    $0.error = .timeout
+                    $0.error = .generic(info: (400, Self.expiredCode))
                 } else {
                     $0.codeError = error
                     $0.error = nil
@@ -1105,7 +1111,7 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
         }, error: { [weak self] error in
             guard let self else { return }
             self.updateState { $0.locked = false }
-            self.publishPrompt("passkeyError", value: Self.verificationErrorName(error))
+            self.publishPrompt("refused", value: Self.verificationErrorName(error))
         }))
     }
 
@@ -1141,12 +1147,14 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
         }
     }
 
+    private static let expiredCode = "PHONE_CODE_EXPIRED"
+
     static func requestErrorName(_ error: AuthorizationCodeRequestError) -> String {
         switch error {
         case .invalidPhoneNumber: return "invalidPhoneNumber"
         case .limitExceeded: return "limitExceeded"
         case .phoneBanned: return "phoneBanned"
-        case .generic: return "generic"
+        case let .generic(info): return info?.1 == expiredCode ? "codeExpired" : "generic"
         case .phoneLimitExceeded: return "phoneLimitExceeded"
         case .timeout: return "timeout"
         case .appOutdated: return "appOutdated"
