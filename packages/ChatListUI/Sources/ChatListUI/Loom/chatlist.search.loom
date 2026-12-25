@@ -29,7 +29,6 @@ state channelsRevealed = false
 state excludedAds = []
 state excludeAllAds = false
 state showingPrevious = false
-state hasContent = false
 state smoothText = false
 state viewportWidth = 350
 state viewportHeight = 350
@@ -60,7 +59,6 @@ func rebuildResults(keepPreviousOnLoading) {
         return
     }
     showingPrevious = false
-    hasContent = count(built) > 0 && !isAllLoading(built)
     results = built
     if searchWriting { writingIds = writingIdsOf(built) }
 }
@@ -86,24 +84,23 @@ on applyRaw(snapshot) {
     rebuildResults(true)
 }
 
-func evalSnapshot(snapshot, keepPreviousOnLoading) {
+func evalSnapshot(snapshot, keepsRows) {
     var built = []
     if snapshot?.mode == "active" {
         built = sizedRows(logic.buildActiveRows(snapshot, revealed, excludedAds, excludeAllAds))
     } else {
         built = sizedRows(logic.buildRows(snapshot, revealed, channelsRevealed, excludedAds, excludeAllAds))
     }
-    if keepPreviousOnLoading && hasContent && isAllLoading(built) {
+    if keepsRows && isAllLoading(built) {
         emit("evalResult", true, [])
         return
     }
     showingPrevious = false
-    hasContent = count(built) > 0 && !isAllLoading(built)
     emit("evalResult", false, built)
 }
 
-on evalRaw(snapshot, keepPreviousOnLoading) {
-    evalSnapshot(snapshot, keepPreviousOnLoading)
+on evalRaw(snapshot, keepsRows) {
+    evalSnapshot(snapshot, keepsRows)
 }
 
 on invalidate(keepVisible) {
@@ -113,7 +110,6 @@ on invalidate(keepVisible) {
         raw = nil
         results = []
         selected = ""
-        hasContent = false
     }
 }
 
