@@ -157,6 +157,22 @@ final class ChatHistoryMediaModeTests: XCTestCase {
         }
     }
 
+    func testAVanishingPictureIsCalledThatWhereverItIsQuoted() throws {
+        applyMacEnglishStrings()
+        try cardContext { context, peer, interaction in
+            let timer = AutoclearTimeoutMessageAttribute(timeout: viewOnceTimeout, countdownBeginTime: nil)
+            for (media, line) in [(quotedPhoto as Media, "self-destructing photo"), (TelegramMediaExpiredContent(data: .image), "Expired photo")] {
+                let picture = cardMessage(chat: peer, media: [media]).withUpdatedText("Hello").withUpdatedAttributes([timer]).withUpdatedAuthor(peer)
+                let pinned = cardMessage(id: 2, chat: peer, media: [TelegramMediaAction(action: .pinnedMessageUpdated)], replyTo: picture)
+                let texts = shortTexts(of: picture, pinned: pinned, context: context)
+                XCTAssertEqual(Array(texts.dropLast()), Array(repeating: line, count: 3))
+                XCTAssertFalse(texts[3].contains("Hello"), texts[3])
+                XCTAssertTrue(ChatLoomHistoryServiceItem.handles(cardEntry(picture)))
+                XCTAssertFalse(chatHistoryCanSelect(picture))
+            }
+        }
+    }
+
     func testABlockedMessageShowsItsReasonWhereverItIsQuoted() throws {
         applyMacEnglishStrings()
         try cardContext { context, peer, _ in

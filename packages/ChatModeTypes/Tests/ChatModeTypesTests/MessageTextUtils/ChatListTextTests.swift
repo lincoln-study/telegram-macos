@@ -148,6 +148,25 @@ final class ChatListTextTests: XCTestCase {
         XCTAssertEqual(preview.marks.map { (preview.text as NSString).substring(with: NSRange(location: $0.location, length: $0.length)) }, ["Ada"])
     }
 
+    func testAVanishingPictureIsCalledThatWithoutItsText() {
+        let timer = AutoclearTimeoutMessageAttribute(timeout: viewOnceTimeout, countdownBeginTime: nil)
+        let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 1), representations: [], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
+        func file(_ flags: TelegramMediaVideoFlags) -> TelegramMediaFile {
+            TelegramMediaFile(fileId: MediaId(namespace: 0, id: 2), partialReference: nil, resource: LocalFileMediaResource(fileId: 2), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: nil,
+                              attributes: [.Video(duration: 1, size: .init(width: 10, height: 10), flags: flags, preloadSize: nil, coverTime: nil, videoCodec: nil)], alternativeRepresentations: [])
+        }
+        func texts(_ message: Message) -> [String] {
+            [chatListPreviewText(accountPeerId: peerId, for: message).text, chatListPreviewText(accountPeerId: peerId, for: message, applyUserName: true, notifications: true).text, pullText(from: message).string as String]
+        }
+        let opened: [(TelegramMediaExpiredContentData, String)] = [(.image, L.serviceMessage.expiredPhoto), (.file, L.serviceMessage.expiredVideo), (.voiceMessage, L.serviceMessage.expiredVoiceMessage), (.videoMessage, L.serviceMessage.expiredVideoMessage)]
+        let waiting: [(Media, String)] = [(photo, L.chatList.serviceDestructingPhoto), (file([]), L.chatList.serviceDestructingVideo)]
+        for (media, line) in waiting + opened.map({ (TelegramMediaExpiredContent(data: $0.0), $0.1) }) {
+            XCTAssertEqual(texts(message("Hello", [.init(range: 0 ..< 5, type: .Italic)], attributes: [timer], media: [media])), Array(repeating: line, count: 3))
+        }
+        XCTAssertEqual(texts(message("Hello", media: [photo])).filter { $0.contains("Hello") }.count, 3)
+        XCTAssertFalse(message(attributes: [timer], media: [file(.instantRoundVideo)]).hasVanishingMedia)
+    }
+
     func testStylesAndDatesFollowCustomEmojiOfAnyLength() {
         let clown = ChatListPreviewText.clown
         for emoji in ["\u{2705}", "\u{1F525}", "1\u{FE0F}\u{20E3}", "\u{1F1FA}\u{1F1F8}"] {

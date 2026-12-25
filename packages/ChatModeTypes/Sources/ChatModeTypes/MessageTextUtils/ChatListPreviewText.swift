@@ -370,13 +370,6 @@ private func chatListPreviewBody(accountPeerId: PeerId, context: (any AccountCon
             break
         }
         result.embedEmoji(service.1, associatedMedia: service.2)
-    } else if let media = message.anyMedia as? TelegramMediaExpiredContent {
-        switch media.data {
-        case .image: result = ChatListPreviewText(L.serviceMessage.expiredPhoto)
-        case .file: result = ChatListPreviewText(L.serviceMessage.expiredVideo)
-        case .voiceMessage: result = ChatListPreviewText(L.serviceMessage.expiredVoiceMessage)
-        case .videoMessage: result = ChatListPreviewText(L.serviceMessage.expiredVideoMessage)
-        }
     }
 
     guard !applyUserName else { return result }
