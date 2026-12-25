@@ -81,9 +81,11 @@ VStack(spacing: 0) {
             TextInput(text: $first, placeholder: l10n("Contacts.FirstName.Placeholder"))
                 .allow("[^\\n\\r]").frame(width: 260, height: 16).margin(leading: 10, top: 15)
                 .id("first").accessibility(l10n("Contacts.FirstName.Placeholder"))
+                .onChange { auth.clearError("signup") }
             TextInput(text: $last, placeholder: l10n("Contacts.LastName.Placeholder"))
                 .allow("[^\\n\\r]").frame(width: 260, height: 16).margin(leading: 10, top: 49)
                 .id("last").accessibility(l10n("Contacts.LastName.Placeholder"))
+                .onChange { auth.clearError("signup") }
         }.margin(top: 20)
         ZStack(alignment: .top) {
             ErrorLabel(text: errorText(lastError), shown: data.error != nil)

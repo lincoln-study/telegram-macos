@@ -1,0 +1,7 @@
+test "editing a name clears the error" {
+    set(data: ["ready": true, "locked": false, "error": "invalidFirstName"])
+    type("first", "Ann")
+    expectCall("auth.clearError", args: ["signup"], count: 1)
+    type("last", "Example")
+    expectCall("auth.clearError", args: ["signup"], count: 2)
+}

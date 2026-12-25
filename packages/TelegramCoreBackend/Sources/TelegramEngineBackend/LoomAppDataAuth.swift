@@ -575,6 +575,8 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
 
     private func clearError(step: String) {
         switch step {
+        case "phone": updateState { $0.error = nil }
+        case "signup": updateState { $0.signError = nil }
         case "emailSetup": updateState { $0.emailSetupError = nil }
         case "email": updateState { $0.emailError = nil }
         case "password": if !stateValue.with({ $0.locked }) { updateState { $0.locked = false; $0.passwordError = nil } }

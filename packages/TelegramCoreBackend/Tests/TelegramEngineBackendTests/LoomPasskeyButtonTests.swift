@@ -167,8 +167,16 @@ final class LoomPasskeyButtonTests: XCTestCase {
         try XCTUnwrap(isDone() ? true : nil, "nothing happened", line: line)
     }
 
-    private func perform(_ action: LoomAppDataAction) throws {
-        backend.perform(try XCTUnwrap(LoomActionRequest(action, [])), LoomCall { _, _ in })
+    private func perform(_ action: LoomAppDataAction, _ arguments: [Value] = []) throws {
+        backend.perform(try XCTUnwrap(LoomActionRequest(action, arguments)), LoomCall { _, _ in })
+    }
+
+    func testTheErrorOfARefusedNumberGoesWithTheNextEdit() throws {
+        try perform(.authCancelQr)
+        backend.receiveSendCodeError(.invalidPhoneNumber, phoneNumber: "+12025550123")
+        try wait { self.steps["phone"]?["error"] == "invalidPhoneNumber" }
+        try perform(.authClearError, [.string("phone")])
+        try wait { self.steps["phone"]?["error"] == "" }
     }
 
     func testAnUnreachableServerIsAQuestionAndNotAnError() throws {
