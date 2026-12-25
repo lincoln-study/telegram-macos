@@ -46,6 +46,7 @@ let deps: [(String, String)] = [
     ("ChatModeTypes", "../ChatModeTypes"),
     ("ChatHistoryModel", "../ChatHistoryModel"),
     ("AppAnalytics", "../AppAnalytics"),
+    ("HTMLBubbles", "../HTMLBubbles"),
 ]
 
 package = Package(
