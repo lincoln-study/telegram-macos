@@ -366,7 +366,7 @@ ZStack(alignment: .bottom) {
                 if data.segments {
                     VStack(spacing: 0, alignment: .center) {
                         ChatsAndMediaPane(tabs: data.tabs ?? [], height: max(1, viewport - 64), width: width)
-                    }.frame(height: max(1, viewport - 64)).fillWidth().accessibility(l10n("VoiceOver.StorageUsage.ChatsAndMedia"), role: "group").id("segments")
+                    }.frame(height: max(1, viewport - 64)).fillWidth().accessibility(l10n("VoiceOver.StorageUsage.ChatsAndMedia"), role: "groupWithChildren").id("segments")
                 } else {
                     SectionGap()
                 }

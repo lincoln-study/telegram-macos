@@ -662,7 +662,7 @@ component DetailsTable() {
                 }
             }.fillWidth()
         }.fillWidth()
-            .accessibility(l10n("VoiceOver.Wallet.Details"), role: "group")
+            .accessibility(l10n("VoiceOver.Wallet.Details"), role: "groupWithChildren")
     }.padding(h: pageInset).fillWidth().id("collectible_details")
 }
 

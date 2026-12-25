@@ -1052,7 +1052,7 @@ component ThemeStrip(themes, selected) {
                 slot card(t) { ThemeCard(id: t.id, title: t.title, image: t.image, selected: t.id == selected, loading: t.loading == true, platform: t.platform == true, isNew: t.isNew == true) }
             }
             Spacer().frame(width: 10)
-        }.accessibility(l10n("VoiceOver.Common.Theme"), role: "group")
+        }.accessibility(l10n("VoiceOver.Common.Theme"), role: "groupWithChildren")
     }.padding(v: 12).fillWidth()
 }
 component ColorStrip(colors, selected, hex, add = true, id = "colors", transparent = false, band = "surface", line = "separator", ring = "surface", field = "card", fieldLine = "separator") {
@@ -1102,11 +1102,11 @@ component Slideshow(page, count, dir = "fade", width, height, on = "white", off 
     ZStack(alignment: .topLeading) {
         ZStack(alignment: .topLeading) { ZStack(alignment: .topLeading) { content }.frame(width: width, height: height).contentTransition(dir) }.frame(width: width, height: height).clip()
         HStack(spacing: 0) {
-            Rect().background("clear").frame(width: width / 2, height: height - tapTop).onTap { emit("prev", id, page) }
-            Rect().background("clear").frame(width: width - width / 2, height: height - tapTop).onTap { emit("next", id, page) }
+            Rect().background("clear").frame(width: width / 2, height: height - tapTop).onTap { emit("prev", id, page) }.accessibility(role: "none")
+            Rect().background("clear").frame(width: width - width / 2, height: height - tapTop).onTap { emit("next", id, page) }.accessibility(role: "none")
         }.offset(y: tapTop)
         PageDots(count: count, page: page, width: width, height: height, on: on, off: off, id: id)
-    }.frame(width: width, height: height).onSwipe { if direction > 0 { emit("next", id, page) } else { emit("prev", id, page) } }.accessibility(count > 1 ? l10n("VoiceOver.Common.PageOf", page + 1, count) : "", role: "group").accessibilityAction(count > 1 ? [l10n("VoiceOver.Common.Previous"), l10n("VoiceOver.Common.Next")] : []) { if action == 0 { emit("prev", id, page) } else { emit("next", id, page) } }
+    }.frame(width: width, height: height).onSwipe { if direction > 0 { emit("next", id, page) } else { emit("prev", id, page) } }.accessibility(count > 1 ? l10n("VoiceOver.Common.PageOf", page + 1, count) : "", role: "groupWithChildren").accessibilityAction(count > 1 ? [l10n("VoiceOver.Common.Previous"), l10n("VoiceOver.Common.Next")] : []) { if action == 0 { emit("prev", id, page) } else { emit("next", id, page) } }
 }
 component DatePicker(title, width = 124, height = 30, glass = true, label = "") {
     if glass { DatePickerLabel(title: title, width: width, height: height, label: label).glass(radius: 16) } else { DatePickerLabel(title: title, width: width, height: height, label: label) }
@@ -1394,7 +1394,7 @@ component MenuToneRow(variants = [], pick = -1, label = "") {
             }.frame(width: 30, height: 30).pressColor("grayForeground").pressOpacity(1).cornerRadius(5).onTap { emit("menuRow", pick, "tone", v.modifier) }.accessibility(v.title, role: "button")
         }
         Spacer()
-    }.spacing(0).padding(leading: 8, trailing: 2, top: 1).frame(height: 30).fillWidth().accessibility(label, role: "group")
+    }.spacing(0).padding(leading: 8, trailing: 2, top: 1).frame(height: 30).fillWidth().accessibility(label, role: "groupWithChildren")
 }
 component MenuMediaRow(media, label = "") {
     VStack(spacing: 0) {
@@ -1413,7 +1413,7 @@ component MenuStripRow(tiles = [], pick = -1, label = "") {
             }.frame(width: (t.size ?? 26) + 8, height: (t.size ?? 26) + 8).hoverColor("grayIcon@0.15").pressColor("grayIcon@0.15").pressScale(1.08).pressOpacity(1).cornerRadius(7, curve: "continuous").onTap { emit("menuRow", pick, "strip", t.id) }.accessibility(t.label ?? "", role: "button").id("menu.strip." + str(t.id))
         }
         Spacer()
-    }.spacing(2).padding(leading: 6, trailing: 6, top: 1, bottom: 1).fillWidth().accessibility(label, role: "group")
+    }.spacing(2).padding(leading: 6, trailing: 6, top: 1, bottom: 1).fillWidth().accessibility(label, role: "groupWithChildren")
 }
 component MenuReserve(reserve) {
     ZStack(alignment: .leading) {
@@ -1956,7 +1956,7 @@ component WalletDetailsTable(table, receipt = false, label = "", intro = ["phase
             }.fillWidth()
             Rect().fill(.clear).border(line, 1).cornerRadius(20, curve: "continuous").fillWidth().fillHeight()
         }.font(size: 13).cornerRadius(20, curve: "path").clip().fillWidth()
-            .accessibility(label, value: spoken ?? t.spoken, role: "group")
+            .accessibility(label, value: spoken ?? t.spoken, role: "groupWithChildren")
     }.padding(h: pageInset).id(id)
 }
 component TrimTimeline(t, id = "timeline", label = l10n("VoiceOver.Media.TrimmedRange")) {

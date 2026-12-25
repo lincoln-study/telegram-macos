@@ -61,7 +61,7 @@ component StreamMessage(raw, w) {
             .margin(leading: 10, top: 3, bottom: 3, trailing: max(0, w - 10 - r.bw))
             .keyframes(scale: r.d > 0 ? [0.01, 0.01, 1] : [0.01, 1], times: r.d > 0 ? [0, r.d / (r.d + 0.6), 1] : [0, 1], duration: r.d + 0.6, curve: "easeOut", since: r.t0)
             .onMenu { emit("menu", r.id) }
-            .accessibility(r.label, role: "staticText", value: r.value)
+            .accessibility(r.label, role: "groupWithChildren", value: r.value)
             .id(r.id)
     } else {
         StreamMessageContent(r: r)
@@ -69,7 +69,7 @@ component StreamMessage(raw, w) {
             .clip()
             .margin(leading: 10, top: 3, bottom: 3, trailing: max(0, w - 10 - r.bw))
             .onMenu { emit("menu", r.id) }
-            .accessibility(r.label, role: "staticText", value: r.value)
+            .accessibility(r.label, role: "groupWithChildren", value: r.value)
             .id(r.id)
     }
 }
@@ -80,7 +80,7 @@ component StreamPreview(raw) {
         StreamMessageContent(r: r)
             .frame(width: r.bw, height: r.bh)
             .clip()
-            .accessibility(r.label, role: "staticText", value: r.value)
+            .accessibility(r.label, role: "groupWithChildren", value: r.value)
     }.fillWidth().frame(height: r.h).id("preview")
 }
 
