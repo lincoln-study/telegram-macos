@@ -2792,10 +2792,10 @@
     },
     "WalletActionButton": {
       "family": "wallet", "version": 1, "protected": true,
-      "summary": "A wide action button on the wallet home (Add Funds, Send): the title on accent glass, dimmed when disabled, a spinner while loading. The transition follows the capsule radius. The caller handles the tap.",
-      "parameters": ["title", "enabled = true", "loading = false"],
+      "summary": "A wide action button on the wallet home (Add Funds, Send): the title on accent glass, dimmed when disabled, a spinner while loading; darkInk sets black text for light accents. The transition follows the capsule radius. The caller handles the tap.",
+      "parameters": ["title", "enabled = true", "loading = false", "darkInk = false"],
       "events": {}, "ids": [], "roles": ["button"], "sizes": {},
-      "sample": "title: \"Send\", enabled: true, loading: false"
+      "sample": "title: \"Send\", enabled: true, loading: false, darkInk: false"
     },
     "WalletActionsGlare": {
       "family": "wallet", "version": 1, "protected": true,

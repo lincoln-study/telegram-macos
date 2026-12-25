@@ -1711,13 +1711,13 @@ component ModalButtons(accept, cancel = "", layout = "single", cancelStyle = "gl
                 if cancelLeft { TextButton(title: cancel, size: 13, weight: "medium", color: "accent", height: height - 10, scale: 1.03).onTap { emit("cancel") } }
                 Spacer()
                 if !cancelLeft { TextButton(title: cancel, size: 13, weight: "medium", color: "accent", height: height - 10, scale: 1.03).onTap { emit("cancel") } }
-                if !hidden { TextButton(title: accept, size: 13, weight: "medium", color: "accent", background: destructive ? "red" : "", height: height - 10, scale: 1.03, enabled: enabled && !loading).onTap { emit("done") } }
+                if !hidden { TextButton(title: accept, size: 13, weight: "medium", color: plainInk(destructive), background: destructive ? "red" : "", height: height - 10, scale: 1.03, enabled: enabled && !loading).onTap { emit("done") } }
             }.padding(leading: cancelLeft ? 20 : 0, trailing: 30).frame(height: height).fillWidth()
         }.frame(height: height).fillWidth()
     } else {
         ZStack(alignment: .topLeading) {
             ModalEventCatcher(height: height, eventless: eventless)
-            if !hidden { ModalWideButton(title: accept, color: "accent", height: height, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, capsule: false) }
+            if !hidden { ModalWideButton(title: accept, color: plainInk(destructive), height: height, enabled: enabled, background: destructive ? "red" : "", action: "done", loading: loading, capsule: false) }
         }.frame(height: height).fillWidth()
     }
 }
@@ -2894,6 +2894,7 @@ component ModalChromeHeader(header, height, titleOpacity) {
     }.frame(height: height).fillWidth().id("modal.header")
 }
 func acceptInk(destructive) = destructive == true ? "redText" : "accentText"
+func plainInk(destructive) = destructive == true ? "redText" : "accent"
 
 component ModalChromeFooter(f, width, cancel = "") {
     ZStack(alignment: .topLeading) {
@@ -2940,7 +2941,7 @@ component ModalChromeFooter(f, width, cancel = "") {
                 if !f.hidden { ModalChromePlainAccept(f: f) }
             }.pixelCenter("round").padding(leading: f.cancelLeft ? 20 : 0, trailing: 30).frame(height: f.height).fillWidth()
         } else if !f.hidden {
-            ModalChromeWideButton(f: f, color: "accent", height: f.height, background: f.destructive ? "red" : "", capsule: false)
+            ModalChromeWideButton(f: f, color: plainInk(f.destructive), height: f.height, background: f.destructive ? "red" : "", capsule: false)
         }
         if f.border && !f.flowsBehind { Rect().background("border").frame(height: 1).fillWidth().accessibility(role: "none") }
     }.frame(height: f.height).fillWidth().id("modal.footer")
@@ -3492,7 +3493,7 @@ component ActionButton(title = "", width = 0, height = 0, inset = 0, labelWidth 
     } else if variant == "sheet" || variant == "sheetPrimary" {
         Button {
             HStack {
-                Text(title).font(size: 13, weight: "medium").color(enabled ? "white" : "#ffffff80").lineLimit(1).textAlign(.center)
+                Text(title).font(size: 13, weight: "medium").color(variant == "sheetPrimary" ? "accentText" : "white").opacity(enabled ? 1 : 0.5).lineLimit(1).textAlign(.center)
             }.fillWidth().pixelCenter("round")
         }.frame(width: 100, height: 30).glass(radius: 15, tint: variant == "sheetPrimary" ? "accent" : nil, interactive: true)
     } else if variant == "dialog" {

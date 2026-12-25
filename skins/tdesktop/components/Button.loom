@@ -21,7 +21,7 @@ component Button(title = "", width = 0, height = 0, inset = 0, labelWidth = 0, l
     } else if variant == "sheet" || variant == "sheetPrimary" {
         Button {
             HStack {
-                Text(title).font(size: 13, weight: "medium").color(enabled ? "white" : "#ffffff80").lineLimit(1).textAlign(.center)
+                Text(title).font(size: 13, weight: "medium").color(variant == "sheetPrimary" ? "accentText" : "white").opacity(enabled ? 1 : 0.5).lineLimit(1).textAlign(.center)
             }.fillWidth().pixelCenter("round")
         }.frame(width: 100, height: 30).glass(radius: 15, tint: variant == "sheetPrimary" ? "accent" : nil, interactive: true)
     } else if variant == "dialog" {
