@@ -62,6 +62,8 @@ final class NewsReaderPreparerTests: XCTestCase {
         let compact = newsPostText(Self.post(1, text: "Live at noon, Ada", entities))
         XCTAssertEqual(compact.text, "Live at \(time), Ada")
         XCTAssertEqual(compact.entities.last?.range, 10 + time.utf16.count ..< 13 + time.utf16.count)
+        let long = newsPostText(Self.post(1, text: String(repeating: "a", count: 1200), [MessageTextEntityType.Spoiler, .CustomEmoji(stickerPack: nil, fileId: 1)].map { .init(range: 990 ..< 1100, type: $0) }))
+        XCTAssertEqual(long.entities, [.init(range: 990 ..< 1000, type: .Spoiler)])
     }
 
     func testAPostLeavesOutThePicturesThatTheChatCovers() throws {

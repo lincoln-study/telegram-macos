@@ -4,8 +4,7 @@ import TelegramCore
 
 public extension Message {
     var shownText: (text: String, entities: [MessageTextEntity]) {
-        let marks = attributes.lazy.compactMap { $0 as? TextEntitiesMessageAttribute }.first?.entities ?? []
-        return resolveFormattedDateEntities(text, entities: marks)
+        resolveFormattedDateEntities(text, entities: attributes.flatMap { ($0 as? TextEntitiesMessageAttribute)?.entities ?? [] })
     }
 }
 

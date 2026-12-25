@@ -182,9 +182,13 @@ final class ChatListTextTests: XCTestCase {
 
     func testADateUnderASpoilerStaysHidden() {
         for format in [nil, MessageTextEntityType.DateTimeFormat.relative] {
-            let preview = chatListPreviewText(accountPeerId: peerId, for: message("See you at 18:00", [.init(range: 8..<16, type: .Spoiler), .init(range: 11..<16, type: .FormattedDate(format: format, date: 1_700_000_000))]))
-            XCTAssertTrue(preview.marks.isEmpty)
-            XCTAssertTrue(preview.text.hasPrefix("See you ") && !preview.text.contains(where: { $0.isASCII && $0.isNumber }), preview.text)
+            let date = MessageTextEntity(range: 11..<16, type: .FormattedDate(format: format, date: 1_700_000_000)), shown = message("See you at 18:00", [date]).shownText.text
+            let covered = pullText(from: message(shown, [.init(range: 8..<shown.utf16.count, type: .Spoiler)])).string as String
+            for text in [message("See you at 18:00", [.init(range: 8..<16, type: .Spoiler), date]), message("See you at 18:00", [date], attributes: [TextEntitiesMessageAttribute(entities: [.init(range: 8..<16, type: .Spoiler)])])] {
+                let preview = chatListPreviewText(accountPeerId: peerId, for: text)
+                XCTAssertTrue(preview.marks.isEmpty)
+                XCTAssertEqual(preview.text, covered)
+            }
         }
     }
 

@@ -103,16 +103,13 @@ func newsPostText(_ post: NewsPost) -> NewsCompactText {
         default:
             return nil
         }
-        var lower = entity.range.lowerBound + shift
-        let upper = entity.range.upperBound + shift
-        guard upper > firstKept, upper <= cut.length else { return nil }
-        if lower < firstKept {
-            switch entity.type {
-            case .CustomEmoji, .FormattedDate:
-                return nil
-            default:
-                lower = firstKept
-            }
+        let lower = max(entity.range.lowerBound + shift, firstKept), upper = min(entity.range.upperBound + shift, cut.length)
+        guard lower < upper else { return nil }
+        switch entity.type {
+        case .CustomEmoji, .FormattedDate:
+            if upper - lower < entity.range.count { return nil }
+        default:
+            break
         }
         return MessageTextEntity(range: lower ..< upper, type: entity.type)
     }
