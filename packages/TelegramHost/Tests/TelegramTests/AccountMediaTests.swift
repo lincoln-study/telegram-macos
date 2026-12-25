@@ -99,6 +99,8 @@ final class AccountMediaTests: XCTestCase {
         usual = Platform.current
         Platform.install(Platform.headless(isolatedHelpers: ProcessIsolatedBackend(directory: programs), capturePermissions: HeadlessCapturePermissions(statuses: [.audio: .granted])))
         MediaBox.migrationDelay = 0
+        setenv("TG_OFFLINE_SEED_MESSAGES", "1", 1)
+        defer { unsetenv("TG_OFFLINE_SEED_MESSAGES") }
         do {
             let left = [leftFilm, note, copiesOfACrash.appendingPathComponent("1/opened.txt"), copiesOfARunningProcess.appendingPathComponent("1/opened.txt")]
             for (file, bytes) in left.map({ ($0, Data("left".utf8)) }) + [(earlierPicture, photo), (folder.appendingPathComponent("photo.jpg"), photo)] {
@@ -233,6 +235,24 @@ final class AccountMediaTests: XCTestCase {
         XCTAssertTrue(peers.contains { $0.id == Self.friend })
         XCTAssertTrue(peers.contains { $0 is TelegramChannel })
         for peer in peers { XCTAssertNotNil(PeerReference(peer), peer.debugDisplayTitle) }
+    }
+
+    func testTheMessageGroupOfTheSampleHasEveryKindOfMessage() throws {
+        let group = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(7_770_300))
+        let lab = try XCTUnwrap(Self.outcome(Self.account.postbox.transaction { transaction in
+            (1 ... 22).compactMap { transaction.getMessage(MessageId(peerId: group, namespace: Namespaces.Message.Cloud, id: $0)) }
+        }).value)
+        XCTAssertEqual(lab.count, 21)
+        let marked = lab.flatMap { message in (message.textEntitiesAttribute?.entities ?? []).map { (message.text as NSString).substring(with: NSRange(location: $0.range.lowerBound, length: $0.range.count)) } }
+        XCTAssertEqual(marked, ["Bold", "italic", "struck", "under", "mono", "secret word", "https://example.org", "our page", "lab@example.org", "+1 555 0100", "@alice_lab", "#samples", lab[2].text,
+                                (1 ... 6).map { "Line \($0) of a long quote" }.joined(separator: "\n"), "tomorrow at noon", "Bob", "https://example.org/rig"])
+        XCTAssertEqual(lab.filter { $0.groupingKey != nil }.count, 3)
+        XCTAssertEqual(lab.filter { $0.tags.contains(.pinned) }.map(\.text), ["The first pinned note about the samples", "The second pinned note about the rig"])
+        XCTAssertEqual(lab.filter { message in message.attributes.contains { $0 is ReactionsMessageAttribute } }.count, 2)
+        XCTAssertEqual(lab.compactMap { message in message.attributes.compactMap { ($0 as? ReplyMessageAttribute)?.messageId }.first.flatMap { message.associatedMessages[$0]?.text } },
+                       [lab[1].text, "The second pinned note about the rig", "The first pinned note about the samples"])
+        let media = lab.flatMap(\.media)
+        XCTAssertEqual([media.filter { $0 is TelegramMediaPoll }.count, media.filter { $0 is TelegramMediaMap }.count, media.filter { $0 is TelegramMediaWebpage }.count, media.filter { $0 is TelegramMediaTodo }.count], [2, 1, 1, 1])
     }
 
     func testMediaThatWaitsToBeSentIsKnownAgainAfterItWasStored() throws {

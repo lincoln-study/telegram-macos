@@ -51,12 +51,12 @@ public enum OfflineAccountSeed {
         }
     }
 
-    private struct Item {
+    struct Item {
         let id: Int64
         let fixture: String
     }
 
-    private static let items: [Item] = [
+    static let items: [Item] = [
         Item(id: 9_001, fixture: "photo.jpg"),
         Item(id: 9_002, fixture: "photo.png"),
         Item(id: 9_003, fixture: "video.mp4"),
@@ -66,7 +66,7 @@ public enum OfflineAccountSeed {
         Item(id: 9_007, fixture: "sticker.tgs")
     ]
 
-    private static func resource(_ item: Item) -> LocalFileMediaResource { LocalFileMediaResource(fileId: item.id) }
+    static func resource(_ item: Item) -> LocalFileMediaResource { LocalFileMediaResource(fileId: item.id) }
 
     private static func storeMedia(account: UnauthorizedAccount, fixtures: String) {
         for item in items {
@@ -80,7 +80,7 @@ public enum OfflineAccountSeed {
         return TelegramUser(id: id, accessHash: .personal(id.toInt64()), firstName: firstName, lastName: lastName, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: storiesHidden, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil, verificationIconFileId: nil)
     }
 
-    private static func file(_ item: Item, mimeType: String, size: Int, attributes: [TelegramMediaFileAttribute]) -> TelegramMediaFile {
+    static func file(_ item: Item, mimeType: String, size: Int, attributes: [TelegramMediaFileAttribute]) -> TelegramMediaFile {
         return TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: item.id), partialReference: nil, resource: resource(item), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: mimeType, size: Int64(size), attributes: attributes, alternativeRepresentations: [])
     }
 
@@ -160,6 +160,9 @@ public enum OfflineAccountSeed {
         }
         populateGroup(transaction: transaction, timestamp: now)
         populateChannel(transaction: transaction, timestamp: now)
+        if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_MESSAGES"] == "1" {
+            populateMessageGroup(transaction: transaction, timestamp: now)
+        }
         if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_STORIES"] == "1" {
             populateStoryChats(transaction: transaction, timestamp: now)
         }
