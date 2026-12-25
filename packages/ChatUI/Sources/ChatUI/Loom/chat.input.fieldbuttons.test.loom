@@ -56,6 +56,12 @@ test "The timer icon retains its own duration boundaries" {
     expect(fieldButtonTimerIcon(31536000) == "12M")
 }
 
+test "the timer says the same length to the eye and to the ear" {
+    expect(fieldButtonTimerIcon(864000) == "10d" && contains(fieldButtonLabel("secretTimer", ["timerDuration": 864000]), "10 days"))
+    expect(fieldButtonTimerIcon(1209600) == "2w" && contains(fieldButtonLabel("secretTimer", ["timerDuration": 1209600]), "2 weeks"))
+    expect(fieldButtonTimerIcon(2678400) == "1M" && contains(fieldButtonLabel("secretTimer", ["timerDuration": 2678400]), "1 month"))
+}
+
 test "Emoji picker popover preserves window limits and suppresses hover over the sidebar" {
     expect(fieldButtonPopover(["hover": true, "hidden": true, "custom": true]) == nil)
     expect(fieldButtonPopover(["hover": true, "custom": false, "sidebar": true]) == nil)

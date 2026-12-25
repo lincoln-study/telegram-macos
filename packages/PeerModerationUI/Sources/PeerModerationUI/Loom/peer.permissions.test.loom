@@ -250,3 +250,14 @@ test "slow mode interval boundaries and deferred media sub-rights stay intact" {
     expect(element("perm.4").text == "Send Media 9/10")
     expectCall("peers.setDefaultRights", count: 0)
 }
+
+test "a step that was chosen stays on the slider when the chat gets another value" {
+    set(deferChanges: true, data: ["ready": true, "kind": "channel", "slowMode": 5, "defaultFlags": 0, "maxStars": 10000])
+    handle("select", args: ["slowMode", 2])
+    handle("select", args: ["slowMode", 1])
+    expect(slowSeconds() == 5)
+    set(data: ["ready": true, "kind": "channel", "slowMode": 0, "defaultFlags": 0, "maxStars": 10000])
+    expect(slowSeconds() == 5 && slowValues() == [0, 5, 10, 30, 60, 300, 900, 3600])
+    handle("primary")
+    expectCall("peers.setSlowMode", args: ["42", 5], count: 1)
+}

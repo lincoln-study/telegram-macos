@@ -37,20 +37,21 @@ state editedUntil = nil
 state mediaExpanded = false
 state durationChoices = profileFieldLayout == 1
 state finished = false
-state now = 0 from time.now(60000)
+state now = 0 from time.now(1000)
 
 let forever = 2147483647
 let intervals = [86400, 604800, 2592000, 2147483647]
 func available() = chat == nil || member == nil ? false : chat.defaults != nil
 func attribution() = author == nil || bannedAt == nil ? nil : ["author": peerInfo.title(author), "date": bannedAt]
 func initialFlags() = banFlags ?? chat.defaults
-func initialUntil() = banUntil ?? forever
+func initialUntil() = banUntil > 0 ? banUntil : forever
 func hasException() = banFlags != nil
 func submitsUnedited(participant, isChannel, banFlags) = participant == "member" ? banFlags == nil : participant == "" && isChannel == true
 func flags() = editedFlags ?? initialFlags()
-func clock() = max(reference, floor(now + timeDifference))
-func ended(moment) = moment < clock() + 30
-func until() = ended(editedUntil ?? initialUntil()) ? forever : editedUntil ?? initialUntil()
+func clock() = now > 0 ? floor(now + timeDifference) : reference
+func ended(moment) = moment < clock() + 60
+func until() = editedUntil ?? initialUntil()
+func nextDate() = until() == forever || ended(until()) ? clock() + 86400 : until()
 func allowed(bit) = isRightOn(flags(), bit, chat.defaults)
 
 func attributionDate(timestamp) = dates.sameDay(dateParts(timestamp), dateParts(reference))
@@ -58,9 +59,16 @@ func attributionDate(timestamp) = dates.sameDay(dateParts(timestamp), dateParts(
     : dates.fullDate(timestamp)
 func memberStatus(peer) = dates.userPresence(peerInfo.presence(peer, true), now, timeDifference) ?? l10n(peer.kind == "bot" ? "Presence.bot" : "Peer.Status.recently")
 func memberOnline(peer) = dates.userOnline(peerInfo.presence(peer, true), now, timeDifference)
-func duration(expiry) = expiry == forever ? l10n("Timer.Forever") : timer.periodTitle(expiry - clock())
+func duration(expiry) = expiry == forever ? l10n("Timer.Forever") : timer.periodTitle(max(0, expiry - clock()))
 
-func selectedInterval() = until() == forever ? forever : first([86400, 604800], seconds => seconds == timer.wholePeriod(until() - clock())) ?? until() - clock()
+func selectedInterval() = until() == forever ? forever : first([86400, 604800], seconds => abs(until() - clock() - seconds) < 1800) ?? until() - clock()
+func edited() = available() && (editedFlags != nil || editedUntil != nil || submitsUnedited(participant, chat.isChannel, banFlags))
+func restriction() {
+    let completed = completeRights(flags())
+    let effective = unionFlags(completed, chat.defaults)
+    let changed = hasException() ? (editedFlags != nil && completed != initialFlags()) || until() != initialUntil() : effective != 0
+    return changed ? ["flags": effective, "until": until()] : nil
+}
 
 on customUntil(timestamp) {
     if timestamp != nil && !ended(timestamp) && timestamp < forever { editedUntil = timestamp }
@@ -90,20 +98,16 @@ on durationPicked(seconds) {
     }
 }
 
+on pickEnd() { ui.pickDate("customUntil", nextDate(), l10n("GroupPermission.Duration"), l10n("Modal.Apply")) }
+
 on primary() {
     if !finished {
-        finished = true
-        if available() && (editedFlags != nil || editedUntil != nil || submitsUnedited(participant, chat.isChannel, banFlags)) {
-            let completed = completeRights(flags())
-            let effective = unionFlags(completed, chat.defaults)
-            let expiry = until()
-            if (hasException() && (completed != initialFlags() || (editedUntil != nil && expiry != initialUntil()))) || (!hasException() && effective != 0) {
-                ui.done(["flags": effective, "until": expiry])
-            } else {
-                ui.done()
-            }
+        let result = edited() ? restriction() : nil
+        if result != nil && ended(until()) {
+            emit("pickEnd")
         } else {
-            ui.done()
+            finished = true
+            if result == nil { ui.done() } else { ui.done(result) }
         }
     }
 }
@@ -145,7 +149,7 @@ FormPage(ready: available(), sections: [
                     Spacer().frame(width: 13)
                     FlatSettingsLabel(text: custom ? attributionDate(until()) : l10n("NewPoll.Custom"))
                     Spacer()
-                }.onTap { ui.pickDate("customUntil", custom ? until() : clock() + 86400, l10n("GroupPermission.Duration"), l10n("Modal.Apply")) }
+                }.onTap { emit("pickEnd") }
             }
         } else {
                 let rights = displayRights(groupRights(chat.isForum == true), durationChoices)

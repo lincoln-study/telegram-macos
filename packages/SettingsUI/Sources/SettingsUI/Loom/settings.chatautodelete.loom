@@ -34,7 +34,7 @@ func userTitle(user) = user.deleted ? l10n("Peer.DeletedUser") :
     !isEmpty(user.title) ? user.title : !isEmpty(user.phone) ? user.phone : " "
 
 func chatTitle() = isUser() ? userTitle(peer) : peer.title
-func durations() = timer.offered(timer.autoDeleteChoices(), currentTimeout())
+func durations() = timer.offered(timer.offered(timer.autoDeleteChoices(), currentTimeout()), pickedTimeout)
 func timeoutTitle(seconds) = seconds == 0 ? l10n("AutoremoveMessages.Never") : timer.periodTitle(seconds)
 
 func confirmText() = peer.isSelf ? l10n("peerInfo.Confirm.ClearHistory.SavedMesssages") :

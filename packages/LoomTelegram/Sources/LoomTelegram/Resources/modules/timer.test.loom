@@ -11,6 +11,7 @@ test "days that fill no week, month or year stay days" {
     expect(periodTitle(8 * 86400) == "8 days" && periodTitle(10 * 86400) == "10 days" && periodTitle(29 * 86400) == "29 days")
     expect(periodTitle(32 * 86400) == "32 days" && periodTitle(35 * 86400) == "35 days" && periodTitle(100 * 86400) == "100 days")
     expect(periodTitle(360 * 86400) == "360 days" && periodTitle(364 * 86400) == "364 days" && periodTitle(366 * 86400) == "366 days")
+    expect(periodTitle(367 * 86400) == "367 days" && periodTitle(729 * 86400) == "729 days" && periodTitle(731 * 86400) == "731 days" && periodTitle(3649 * 86400) == "3649 days" && periodTitle(2147483647) == "68 years")
 }
 
 test "what is left of a length keeps its name until half a unit has passed" {
@@ -40,5 +41,5 @@ test "auto-delete has one month of thirty-one days in both lists" {
 
 test "a short length fits a step or an icon" {
     expect(shortPeriod(0) == "1s" && shortPeriod(5) == "5s" && shortPeriod(59) == "59s" && shortPeriod(60) == "1m" && shortPeriod(900) == "15m")
-    expect(shortPeriod(3600) == "1h" && shortPeriod(86400) == "1d" && shortPeriod(604800) == "7d" && shortPeriod(1209600) == "2w" && shortPeriod(2678400) == "1M" && shortPeriod(31536000) == "12M")
+    expect(shortPeriod(3600) == "1h" && shortPeriod(86400) == "1d" && shortPeriod(604800) == "7d" && shortPeriod(864000) == "10d" && shortPeriod(1209600) == "2w" && shortPeriod(23 * 86400) == "23d" && shortPeriod(2678400) == "1M" && shortPeriod(31536000) == "12M")
 }

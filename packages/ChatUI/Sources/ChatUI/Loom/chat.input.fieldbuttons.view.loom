@@ -55,7 +55,7 @@ func fieldButtonLabel(id, s) = id == "entertainments" ? (s.emoji ? l10n("VoiceOv
     : id == "gift" ? l10n("VoiceOver.Common.Gift")
     : id == "suggestPost" ? l10n("VoiceOver.SuggestPost")
     : id == "scheduled" ? l10n("VoiceOver.ScheduledMessages")
-    : id == "secretTimer" ? (s.timerDuration == nil ? l10n("VoiceOver.SelfDestructTimerOff") : l10n("VoiceOver.SelfDestructTimerOn", timer.timerPeriod(s.timerDuration)))
+    : id == "secretTimer" ? (s.timerDuration == nil ? l10n("VoiceOver.SelfDestructTimerOff") : l10n("VoiceOver.SelfDestructTimerOn", timer.periodTitle(s.timerDuration)))
     : ""
 func fieldButtonHelp(id, s) = id == "shortcuts" ? (s.shortcuts ? l10n("Chat.InputActionsView.HideShortcuts") : l10n("Chat.InputActionsView.ShowShortcuts")) : ""
 func fieldButtonIcon(id, s) = id == "entertainments" ? (s.emoji ? "icon.chatEntertainment" : "icon.chatEntertainmentSticker")

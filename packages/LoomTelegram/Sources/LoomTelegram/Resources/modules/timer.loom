@@ -14,12 +14,12 @@ func periodTitle(seconds) {
     let length = wholePeriod(seconds)
     let days = length / 86400
     let unit = days < 7 ? 1 : days < 30 ? 7 : days < 360 ? 30 : 365
-    return days < 1 || days % unit == 0 || days > 366 ? timerPeriod(length) : l10nPlural("Timer.Days", days)
+    return days < 1 || days % unit == 0 || days > 3650 ? timerPeriod(length) : l10nPlural("Timer.Days", days)
 }
 func shortPeriod(seconds) = seconds < 60 ? l10n("MessageTimer.ShortSeconds", "\(max(1, seconds))")
     : seconds < 3600 ? l10n("MessageTimer.ShortMinutes", "\(floor(seconds / 60))")
     : seconds < 86400 ? l10n("MessageTimer.ShortHours", "\(floor(seconds / 3600))")
-    : seconds <= 604800 ? l10n("MessageTimer.ShortDays", "\(floor(seconds / 86400))")
+    : seconds <= 604800 || (seconds < 2419200 && seconds % 86400 == 0 && seconds % 604800 != 0) ? l10n("MessageTimer.ShortDays", "\(floor(seconds / 86400))")
     : seconds < 2419200 ? l10n("MessageTimer.ShortWeeks", "\(floor(seconds / 604800))")
     : l10n("MessageTimer.ShortMonths", "\(floor(seconds / (seconds < 31104000 ? 2419200 : 2592000)))")
 func offered(choices, current) = current == nil || contains(choices, current) ? choices

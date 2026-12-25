@@ -62,3 +62,10 @@ test "ten days stand between one week and one month under their own name" {
     expect(durations() == [0, 86400, 604800, 864000, 2678400])
     expect(timeoutTitle(864000) == "10 days")
 }
+
+test "a chosen month stays on the slider when the chat gets thirty days meanwhile" {
+    set(chat: ["autoremoveTimeout": 0, "canSetAutoremove": true, "canClearHistory": true, "canClearForEveryone": true])
+    handle("select", args: ["timeout", 3])
+    set(chat: ["autoremoveTimeout": 2592000, "canSetAutoremove": true, "canClearHistory": true, "canClearForEveryone": true])
+    expect(selectedTimeout() == 2678400 && durations() == [0, 86400, 604800, 2678400])
+}
