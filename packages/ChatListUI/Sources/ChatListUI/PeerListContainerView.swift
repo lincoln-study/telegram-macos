@@ -232,7 +232,7 @@ public final class PeerListPane: LoomScreenLibrary {
                 let value = element.style.value
                 searchView?.searchView.isHidden = value == 0
                 searchView?.embeddedInPill = value == 2
-                searchView?.place(value)
+                searchView?.place(value, element.style.embedState.asString ?? "")
             }
         case "chatlist.header.stories":
             return storiesStrip.map { LoomHostedControl($0.view, opacity: true, keepsSize: true) }
