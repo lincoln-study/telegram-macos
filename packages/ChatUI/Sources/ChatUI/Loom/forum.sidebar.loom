@@ -5,7 +5,9 @@ meta barHeight = 0
 meta host = "ChatUI.ForumSidebarPage"
 requires account
 
+import app
 import ui
+import shortcuts from "telegram:shortcuts"
 
 state directory = false
 state compact = false
@@ -17,6 +19,7 @@ state canCreate = false
 state query = ""
 state searching = false
 state newTopicRequested = false
+state shortcutKeys = nil from app.shortcuts()
 
 func savedProfile() = directory || (savedCount >= 0 && profileMediaList == 1)
 
@@ -92,7 +95,7 @@ SidebarPanel {
             ZStack {
                 Label(text: title, role: .heading).lineLimit(1).textAlign(.center).fillWidth()
             }.padding(h: 10).frame(height: 50).fillWidth().id("title")
-            PanelSearchField(placeholder: keyLabel(l10n("ChatList.Search.Placeholder")), text: $query, id: "search").onChange {
+            PanelSearchField(placeholder: shortcuts.hint(l10n("ChatList.Search.Placeholder"), "quick_search", shortcutKeys), text: $query, id: "search").onChange {
                 searching = newValue != ""
                 emit("search", newValue)
             }.margin(h: 10)

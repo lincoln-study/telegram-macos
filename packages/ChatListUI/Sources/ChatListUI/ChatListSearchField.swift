@@ -53,8 +53,9 @@ public final class ChatListSearchField {
 
     public var searchView: LoomView { chrome }
 
-    func place(_ placement: Double) {
+    func place(_ placement: Double, _ placeholder: String) {
         _ = chrome.handle("searchPlacement", [.double(placement)])
+        if loom.style.placeholder != placeholder { loom.style.placeholder = placeholder }
     }
 
     func attach(_ environment: LoomUIEnvironment) {
@@ -87,13 +88,13 @@ public final class ChatListSearchField {
         }
     }
 
-    private static func currentStyle() -> LoomSearchField.Style {
-        style(SearchTheme(theme.colors.background, theme.search.iconColor, { LoomKeyNames.label(L.chatList.searchPlaceholder) }, theme.search.textColor, theme.search.placeholderColor),
+    private static func currentStyle(_ placeholder: String = "") -> LoomSearchField.Style {
+        style(SearchTheme(theme.colors.background, theme.search.iconColor, { placeholder }, theme.search.textColor, theme.search.placeholderColor),
               imageScale: theme.scaleFactor)
     }
 
     func refreshSearchStyle() {
-        var style = Self.currentStyle()
+        var style = Self.currentStyle(loom.style.placeholder)
         if embeddedInPill { style.background = PlatformColor.clear.cgColor }
         loom.style = style
     }

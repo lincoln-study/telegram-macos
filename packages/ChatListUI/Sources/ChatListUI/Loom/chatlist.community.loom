@@ -8,6 +8,7 @@ meta barHeight = 0
 meta host = "ChatListUI.CommunityDialogs"
 requires account
 
+import app
 import chats
 import savedMessages
 import navigate
@@ -15,6 +16,7 @@ import text
 import previews from "telegram:preview"
 import ui
 import names from "telegram:names"
+import shortcuts from "telegram:shortcuts"
 import "./chatlist.header-button.view.loom"
 import "./chatlist.saved-peer.view.loom"
 import "./chatlist.shared.loom"
@@ -35,6 +37,7 @@ state messageSource = "all"
 state page = 0
 state matches = ["peers": [], "messages": [], "loading": false, "completed": nil] from chats.searchCommunity(searching, query, externalPeer, tagged, page, filter, messageSource)
 state target = ""
+state shortcutKeys = nil from app.shortcuts()
 state unlinking = ""
 
 func searchSources() = [
@@ -266,7 +269,7 @@ component CommunityHeader() {
             }.frame(height: 50).fillWidth()
             HStack(spacing: 10) {
                 if !searching && backWidth == 0 { CommunityBack() }
-                BorderedSearchInput(text: $query, placeholder: keyLabel(l10n("ChatList.Search.Placeholder"))).frame(height: 30).fillWidth()
+                BorderedSearchInput(text: $query, placeholder: shortcuts.hint(l10n("ChatList.Search.Placeholder"), "quick_search", shortcutKeys)).frame(height: 30).fillWidth()
                     .id("search")
                     .onChange { emit("search", newValue) }.onFocus { emit("searchFocus", focused && (responder || query != "")) }
             }.frame(height: 30).margin(leading: 10, bottom: 10, trailing: 10).fillWidth()

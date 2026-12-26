@@ -1,0 +1,34 @@
+let modifierSymbols = ["ctrl": "⌃", "opt": "⌥", "shift": "⇧", "cmd": "⌘"]
+
+let keySymbols = [
+    "UpArrow": "↑", "DownArrow": "↓", "LeftArrow": "←", "RightArrow": "→",
+    "Return": "↩", "KeypadEnter": "⌅", "Tab": "⇥", "Space": "Space", "Delete": "⌫", "ForwardDelete": "⌦", "Escape": "⎋",
+    "Home": "↖", "End": "↘", "PageUp": "⇞", "PageDown": "⇟",
+    "Zero": "0", "One": "1", "Two": "2", "Three": "3", "Four": "4", "Five": "5", "Six": "6", "Seven": "7", "Eight": "8", "Nine": "9",
+    "Minus": "-", "Equal": "=", "LeftBracket": "[", "RightBracket": "]", "Semicolon": ";", "Quote": "'", "Comma": ",", "Period": ".",
+    "Slash": "/", "Backslash": "\\", "Grave": "`", "SectionSign": "§",
+    "Keypad0": "Num0", "Keypad1": "Num1", "Keypad2": "Num2", "Keypad3": "Num3", "Keypad4": "Num4", "Keypad5": "Num5", "Keypad6": "Num6",
+    "Keypad7": "Num7", "Keypad8": "Num8", "Keypad9": "Num9", "KeypadDecimal": "Num.", "KeypadMultiply": "Num*", "KeypadPlus": "Num+",
+    "KeypadDivide": "Num/", "KeypadMinus": "Num-", "KeypadEquals": "Num=", "KeypadClear": "⌧"
+]
+
+func keyOf(text) = last(split(text, "+")) ?? ""
+
+func modifiersOf(text) {
+    let parts = split(text, "+")
+    return slice(parts, 0, count(parts) - 1)
+}
+
+func label(text) {
+    let symbols = map(modifiersOf(text), m => modifierSymbols[m] ?? "")
+    return keyLabel(join(symbols, "") + (keySymbols[keyOf(text)] ?? keyOf(text)))
+}
+
+func labels(keys) = join(map(keys, k => label(k)), " / ")
+
+func hint(text, id, stored) {
+    let own = find(stored?.overrides ?? [], o => o.id == id)
+    let brackets = own == nil ? nil : regexExtract(text, "\\s*[(（][^()（）]*⌘[^()（）]*[)）]")
+    if brackets == nil { return keyLabel(text) }
+    return replace(text, brackets, own.key == "" ? "" : replace(brackets, regexExtract(brackets, "[^\\s(（][^)）]*"), label(own.key)))
+}

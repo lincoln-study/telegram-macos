@@ -1,0 +1,12 @@
+test "A hint names the key that an action has now, and none for an action without one" {
+    expect(hint("Search (⌘K)", "quick_search", nil) == keyLabel("Search (⌘K)"))
+    expect(hint("Search (⌘K)", "quick_search", ["overrides": [["id": "global_search", "key": ""]]]) == keyLabel("Search (⌘K)"))
+    expect(hint("Search (⌘K)", "quick_search", ["overrides": [["id": "quick_search", "key": "opt+cmd+J"]]]) == "Search (" + keyLabel("⌥⌘J") + ")")
+    expect(hint("Search (⌘K)", "quick_search", ["overrides": [["id": "quick_search", "key": ""]]]) == "Search")
+}
+
+test "A hint keeps the brackets of a translation, and words without a key stay as they are" {
+    expect(hint("搜尋（⌘K）", "quick_search", ["overrides": [["id": "quick_search", "key": "ctrl+Slash"]]]) == "搜尋（" + keyLabel("⌃/") + "）")
+    expect(hint("搜尋（⌘K）", "quick_search", ["overrides": [["id": "quick_search", "key": ""]]]) == "搜尋")
+    expect(hint("Zoeken", "quick_search", ["overrides": [["id": "quick_search", "key": ""]]]) == "Zoeken")
+}

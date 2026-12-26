@@ -9,6 +9,7 @@ meta shortcuts = ["actions": catalog.actions, "commands": catalog.commands, "res
 import app
 import ui
 import catalog from "./shortcuts.catalog.loom"
+import shortcuts from "telegram:shortcuts"
 import names from "telegram:names"
 
 state stored = ["overrides": [], "custom": [], "commands": []] from app.shortcuts()
@@ -49,7 +50,7 @@ func sectionTitle(id) {
 func customHolderOf(text, scope, except) = find(stored.custom, c => c.command != except && c.key == text && catalog.scopesOverlap(scopeOfCommand(c.command), scope))
 func pickable() = filter(stored.commands, c => customOf(c.id) == nil && actionById(c.id) == nil)
 func matches(command, typed) = names.fits(l10n(command.title) + "\n" + sectionTitle(command.section), typed)
-func refusal(text) = text == "" ? l10n("ShortcutsController.Notice.Unsupported") : (catalog.isSystem(text) ? l10n("ShortcutsController.Notice.System", catalog.label(text)) : (catalog.isTaken(text) ? l10n("ShortcutsController.Notice.Taken", catalog.label(text)) : (catalog.needsModifier(text) ? keyLabel(l10n("ShortcutsController.Notice.NeedsModifier")) : "")))
+func refusal(text) = text == "" ? l10n("ShortcutsController.Notice.Unsupported") : (catalog.isSystem(text) ? l10n("ShortcutsController.Notice.System", shortcuts.label(text)) : (catalog.isTaken(text) ? l10n("ShortcutsController.Notice.Taken", shortcuts.label(text)) : (catalog.needsModifier(text) ? keyLabel(l10n("ShortcutsController.Notice.NeedsModifier")) : "")))
 
 func startRecording(id) {
     recording = id
@@ -70,7 +71,7 @@ func stopRecording() {
 }
 
 func askToReplace(text, holderTitle, title) {
-    ui.confirm("replaceConfirmed", l10n("ShortcutsController.Conflict.Title"), l10n("ShortcutsController.Conflict.ReplaceText", catalog.label(text), holderTitle, title), l10n("ShortcutsController.Conflict.Replace"), false)
+    ui.confirm("replaceConfirmed", l10n("ShortcutsController.Conflict.Title"), l10n("ShortcutsController.Conflict.ReplaceText", shortcuts.label(text), holderTitle, title), l10n("ShortcutsController.Conflict.Replace"), false)
 }
 
 func assign(action, key) {
@@ -85,7 +86,7 @@ func requestKey(action, text) {
         stopRecording()
         assign(action, text)
     } else if other != nil && !other.editable {
-        notice = l10n("ShortcutsController.Notice.Fixed", catalog.label(text), l10n(other.title))
+        notice = l10n("ShortcutsController.Notice.Fixed", shortcuts.label(text), l10n(other.title))
     } else if other != nil && (previous == nil || holderOf(previous, other.scope, action.id) != nil || customHolderOf(previous, other.scope, "") != nil) {
         stopRecording()
         conflict = ["target": "action", "id": action.id, "holder": "action", "holderId": other.id, "key": text]
@@ -93,7 +94,7 @@ func requestKey(action, text) {
     } else if other != nil {
         stopRecording()
         conflict = ["id": action.id, "other": other.id, "key": text]
-        ui.choose("conflictChosen", l10n("ShortcutsController.Conflict.Text", catalog.label(text), l10n(other.title)), l10n("ShortcutsController.Conflict.Swap"), l10n("ShortcutsController.Conflict.Title"), l10n("ShortcutsController.Conflict.Replace"))
+        ui.choose("conflictChosen", l10n("ShortcutsController.Conflict.Text", shortcuts.label(text), l10n(other.title)), l10n("ShortcutsController.Conflict.Swap"), l10n("ShortcutsController.Conflict.Title"), l10n("ShortcutsController.Conflict.Replace"))
     } else {
         stopRecording()
         conflict = ["target": "action", "id": action.id, "holder": "custom", "holderId": otherCustom.command, "key": text]
@@ -178,8 +179,8 @@ on change(name) {
 func recorded(text) {
     if recording != "" {
         let action = actionById(recording)
-        let key = catalog.keyOf(text)
-        let plain = count(catalog.modifiersOf(text)) == 0
+        let key = shortcuts.keyOf(text)
+        let plain = count(shortcuts.modifiersOf(text)) == 0
         if text == "" {
             notice = l10n("ShortcutsController.Notice.Unsupported")
         } else if plain && key == "Escape" {
@@ -188,9 +189,9 @@ func recorded(text) {
             stopRecording()
             assign(action, "")
         } else if catalog.isSystem(text) {
-            notice = l10n("ShortcutsController.Notice.System", catalog.label(text))
+            notice = l10n("ShortcutsController.Notice.System", shortcuts.label(text))
         } else if catalog.isTaken(text) {
-            notice = l10n("ShortcutsController.Notice.Taken", catalog.label(text))
+            notice = l10n("ShortcutsController.Notice.Taken", shortcuts.label(text))
         } else if catalog.needsModifier(text) {
             notice = keyLabel(l10n("ShortcutsController.Notice.NeedsModifier"))
         } else if contains(keysOf(action), text) {
@@ -201,8 +202,8 @@ func recorded(text) {
     } else if recordingCustom != "" {
         let id = recordingCustom
         let scope = scopeOfCommand(id)
-        let plain = count(catalog.modifiersOf(text)) == 0
-        let key = catalog.keyOf(text)
+        let plain = count(shortcuts.modifiersOf(text)) == 0
+        let key = shortcuts.keyOf(text)
         let reason = refusal(text)
         let other = holderOf(text, scope, "")
         let otherCustom = customHolderOf(text, scope, id)
@@ -218,7 +219,7 @@ func recorded(text) {
         } else if customOf(id)?.key == text {
             stopRecording()
         } else if other != nil && !other.editable {
-            notice = l10n("ShortcutsController.Notice.Fixed", catalog.label(text), l10n(other.title))
+            notice = l10n("ShortcutsController.Notice.Fixed", shortcuts.label(text), l10n(other.title))
         } else if other != nil {
             stopRecording()
             conflict = ["target": "custom", "id": id, "holder": "action", "holderId": other.id, "key": text]
@@ -266,7 +267,7 @@ component ShortcutValue(action, keys, changed, isRecording) {
         Label(l10n("ShortcutsController.NotSet"), role: .rowValue).padding(bottom: 1).id("value:" + action.id)
     } else {
         let syntax = action.syntax ?? ""
-        ListRowTitle(text: catalog.labels(keys) + (syntax == "" ? "" : " / " + syntax), role: changed ? "accent" : "secondary").id("value:" + action.id)
+        ListRowTitle(text: shortcuts.labels(keys) + (syntax == "" ? "" : " / " + syntax), role: changed ? "accent" : "secondary").id("value:" + action.id)
     }
 }
 
@@ -304,7 +305,7 @@ component CustomRow(entry, isRecording, rowNotice) {
         if isRecording {
             ListRowTitle(text: l10n("ShortcutsController.Recording"), role: .accent).id("value:" + entry.command)
         } else {
-            ListRowTitle(text: catalog.label(entry.key), role: .accent).id("value:" + entry.command)
+            ListRowTitle(text: shortcuts.label(entry.key), role: .accent).id("value:" + entry.command)
         }
     }
 }
