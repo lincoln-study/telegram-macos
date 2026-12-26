@@ -166,6 +166,7 @@ final class ChatSearchController {
             }
         }))
 
+        searchView.onClose = { [weak self] in self?.cancelSearch() }
         searchView.searchInteractions = SearchInteractions({ [weak self] state, _ in
             if state.state == .None {
                 self?.parentInteractions.loadingMessage.set(.single(false))

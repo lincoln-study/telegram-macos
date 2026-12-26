@@ -22,6 +22,7 @@ final class ChatSearchView {
     let field: LoomSearchField
     let startTextInset: CGFloat = 25
     var searchInteractions: SearchInteractions?
+    var onClose: (() -> Void)?
     private weak var handlersWindow: HandlerWindow?
     private var policyRuntime: LoomRuntime?
     private(set) var tokens = Value.list([])
@@ -74,7 +75,7 @@ final class ChatSearchView {
         }
         field.onEditCommand = { [weak self] edit in
             guard let self else { return false }
-            if edit == .cancel { return self.escape() }
+            if edit == .cancel { self.cancelSearch(); return true }
             guard edit == .deleteBackward else { return false }
             let command = self.searchPolicy("fieldCommand", [.bool(true), .string(self.query), .string(self.tokenMode)])?.asString
             if command == "cancel" { self.cancelSearch() }
@@ -88,17 +89,11 @@ final class ChatSearchView {
     func change(state: SearchFieldState, _ animated: Bool) { field.change(state: state == .Focus ? .focus : .none, animated: animated) }
     func setString(_ string: String) { _ = field.textInput; field.setString(string) }
 
-    private func escape() -> Bool {
-        setString("")
-        if state == .Focus { cancelSearch() } else { change(state: .Focus, true) }
-        return true
-    }
-
     private func installHandlers() {
         guard let window = field.window as? HandlerWindow else { return }
         removeHandlers()
         handlersWindow = window
-        window.set(.Escape, nil, with: field, priority: .modal) { [weak self] _ in self?.escape() == true ? .invoked : .rejected }
+        window.set(.Escape, nil, with: field, priority: .modal) { [weak self] _ in self?.cancelSearch(); return .invoked }
         for key in [KeyboardKey.RightArrow, .LeftArrow] { window.set(key, nil, with: field, priority: .modal) { [weak self] _ in self?.state == .Focus ? .invokeNext : .rejected } }
         window.set(responder: { [weak self] in self?.field.textInput }, with: field, priority: .modal, ignoreKeys: [])
     }
@@ -157,7 +152,7 @@ final class ChatSearchView {
         case "clearSender": setString(""); tokenState = .from(query: "", complete: false)
         case "sender": tokenState = .from(query: "", complete: false)
         case "remove": tokenState = .none
-        default: field.cancelSearch(); return
+        default: if query.isEmpty { onClose?() } else { field.cancelSearch() }; return
         }
         searchInteractions?.textModified(.init(state: state, request: query, responder: true))
     }
