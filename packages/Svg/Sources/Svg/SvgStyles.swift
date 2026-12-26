@@ -38,7 +38,7 @@ final class SvgStyles {
         if name == "g", patternDepth > 0 || value("id") == "GiftPatterns" { patternDepth += 1 }
         guard patternDepth > 0, name == "rect", let fill = value("fill") ?? value("style").flatMap(Self.fill),
               ["#ff00ff", "#f0f"].contains(where: { fill.range(of: $0, options: .caseInsensitive) != nil }) else { return }
-        func side(_ name: String) -> Double { value(name).map { ($0 as NSString).doubleValue } ?? 0 }
+        func side(_ name: String) -> Double { NSString(string: String((value(name) ?? "").unicodeScalars.prefix { $0.value <= 0xFFFF })).doubleValue }
         slots.append(CGRect(x: side("x"), y: side("y"), width: side("width"), height: side("height")))
     }
 

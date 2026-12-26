@@ -159,6 +159,8 @@ final class SvgTests: XCTestCase {
         let picture = try XCTUnwrap(createSvgImage(svg("<rect width=\"100\" height=\"100\"/>"), CGSize(width: 8, height: 8), nil, color(1, 0, 0), 1, false))
         let places = try XCTUnwrap(svgSlotsDataFromSVG(data, size)), neat = try XCTUnwrap(places["neatSpot"] as? Int), first = try XCTUnwrap((places["slots"] as? [[String: Any]])?.first?["pixel"] as? [String: Double])
         XCTAssertEqual(first, ["x": 10, "y": 70, "w": 20, "h": 20])
+        let other = try XCTUnwrap(svgSlotsDataFromSVG(svg("<g id=\"GiftPatterns\"><rect fill=\"#f0f\" height=\"9\" width=\"\u{1D7D8}\"/></g>"), size))
+        XCTAssertEqual(((other["slots"] as? [[String: Any]])?.first?["pixel"] as? [String: Double])?["w"], 0)
         XCTAssertTrue((0 ... 6).contains(neat))
         XCTAssertNil(svgSlotsDataFromSVG(svg("<rect fill=\"#f0f\" width=\"5\" height=\"5\"/>"), size))
         XCTAssertEqual(try drawn(createSvgImageNano(data, size, nil)), .zero)
