@@ -807,7 +807,7 @@ public class PeerListSession<Context: AccountContextProtocol> {
         let field = pane.searchView
         switch commands.decide("escapeSearch", .bool(context.layout == .minimisize), .bool(field.state == .Focus),
                                .string(field.query), .bool(state?.peerTag != nil || state?.hashtag != nil)).text {
-        case "focus": return field.changeResponder() ? .invoked : .rejected
+        case "focus": field.changeResponder()
         case "close": field.change(state: .None, true)
         case "clear": callbacks?.selectSearchTag(.chats)
         case "ignore": break

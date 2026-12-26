@@ -1,3 +1,4 @@
+import InputDataUI
 import XCTest
 import FoundationUtils; import Colors
 import ColorPalette
@@ -7,11 +8,11 @@ import TelegramTheme
 @testable import ChatListUI
 
 final class ChatListSearchFieldTests: XCTestCase {
+    private lazy var field = ChatListSearchField(frame: CGRect(x: 0, y: 0, width: 280, height: 30))
     override func setUp() { super.setUp(); TestTheme.scaledOnce }
 
     func testTheHeaderSlotIsTheLoomDrawnFieldAroundTheNativeEditor() {
         let field = ChatListSearchField(frame: CGRect(x: 10, y: 0, width: 280, height: 30))
-        XCTAssertTrue(field.searchView is LoomView)
         #if canImport(AppKit)
         XCTAssertNil(field.loom.host)
         #endif
@@ -21,7 +22,6 @@ final class ChatListSearchFieldTests: XCTestCase {
     }
 
     func testEmbeddingTheFieldPreservesTheQueryAndRestoresTheStyle() throws {
-        let field = ChatListSearchField(frame: CGRect(x: 0, y: 0, width: 280, height: 30))
         let view = field.loom
         let background = view.style.background
         field.setString("hello")
@@ -35,7 +35,6 @@ final class ChatListSearchFieldTests: XCTestCase {
     }
 
     func testTheFieldReportsQueryAndFocusThroughLoom() {
-        let field = ChatListSearchField(frame: CGRect(x: 0, y: 0, width: 280, height: 30))
         field.setString("hello")
         XCTAssertEqual(field.query, "hello")
         XCTAssertFalse(field.isEmpty)
@@ -47,12 +46,22 @@ final class ChatListSearchFieldTests: XCTestCase {
         XCTAssertEqual(field.state, .None)
     }
 
-    func testTheBoxPlacementReachesTheChromeDocument() throws {
-        let field = ChatListSearchField(frame: CGRect(x: 0, y: 0, width: 280, height: 30))
-        let chrome = try XCTUnwrap(field.searchView as? LoomView)
-        field.place(3)
-        XCTAssertEqual(chrome.runtime.value(of: "placement"), .double(3))
-        field.place(1)
-        XCTAssertEqual(chrome.runtime.value(of: "placement"), .double(1))
+    func testTheBoxPlacementReachesTheChromeDocument() {
+        for placement in [3.0, 1] {
+            field.place(placement)
+            XCTAssertEqual(field.searchView.runtime.value(of: "placement"), .double(placement))
+        }
+    }
+
+    func testASkinWaitsWithItsPageUntilTheCaretHasLeft() {
+        var page = field.searchView.runtime.document
+        page.nodes.append(Node(kind: .spacer))
+        LoomScreenResolver.activeSkin = { .init(prelude: nil, source: URL(fileURLWithPath: "/skin"), isLocked: { _ in false }, replacement: { _ in page }, failed: { _ in false }) }
+        defer { LoomScreenResolver.activeSkin = nil }
+        for state in [SearchFieldState.Focus, .None] {
+            field.change(state: state, false)
+            field.attach(LoomUIEnvironment(overrides: nil) { LoomUIContext(theme: .light, localize: { $0 }) })
+            XCTAssertEqual(field.searchView.runtime.document == page, state == .None)
+        }
     }
 }
