@@ -47,9 +47,7 @@ open class MainShellCore<Context: AccountContextProtocol>: MainShell {
     public weak var settingsReturnController: LoomScreenHost?
 
     private var attached = false
-    private var skinSidebarWidth: CGFloat?
-    private var navigationTabHeight: CGFloat?
-    private var skinObserver: NSObjectProtocol?
+    private var skinObserver: PlatformObservation?
     private var connectingChrome: MainShellOverlay?
     private var updateChrome: MainShellOverlay?
     private weak var settingsReturnTab: LoomScreenHost?
@@ -69,7 +67,6 @@ open class MainShellCore<Context: AccountContextProtocol>: MainShell {
     }
 
     deinit {
-        if let skinObserver { NotificationCenter.default.removeObserver(skinObserver) }
         subscriptions.dispose()
         settingsMenu.dispose()
     }
@@ -172,9 +169,6 @@ open class MainShellCore<Context: AccountContextProtocol>: MainShell {
             PeerListSession.openSearch(in: navigation, context: context, source: page, query: args[0].text, peerId: args[1].asString, isSuperTag: args[2].isTruthy, cached: cached)
         case "search": focusSearch(animated: true, text: args.first?.asString)
         case "labels": applyTabLabels(args.first?.asList ?? [])
-        case "sidebar":
-            guard let width = args.first?.asDouble, let split = LoomSplit.owning(page) else { return }
-            split.updateStartSize(size: CGSize(width: width, height: width), pane: page)
         default: break
         }
     }
@@ -219,16 +213,13 @@ open class MainShellCore<Context: AccountContextProtocol>: MainShell {
             updateTabAccessibility()
         }))
 
-        skinObserver = NotificationCenter.default.addObserver(forName: LoomSkinHost.changed, object: nil, queue: nil) { [weak self] _ in
+        skinObserver = NotificationCenter.default.observe([LoomSkinHost.changed]) { [weak self] in
             guard let self else { return }
-            refreshSplitLayout()
             updateTabBarVisibility()
             LoomSkinHost.rebuildPresentation(in: self.context.window, navigation: self.context.bindings.rootNavigation(), host: presentationHost)
         }
-        refreshSplitLayout()
         subscriptions.add(context.layoutValue.start(next: { [weak self] state in
             guard let self else { return }
-            if state == .dual, let width = self.skinSidebarWidth { self.applySidebarWidth(width) }
             self.tabController.hideTabView(self.tabBarHidden(state))
             if state == .minimisize { self.tabController.select(index: self.chatIndex) }
             self.layoutChanged()
@@ -261,7 +252,8 @@ open class MainShellCore<Context: AccountContextProtocol>: MainShell {
     }
 
     private func tabBarHidden(_ state: SplitViewState) -> Bool {
-        shell?.handle("split", [.bool(state == .minimisize), .bool(state == .single), navigationTabHeight.map { .double(Double($0)) } ?? .null])
+        let tabHeight = LoomSkinHost.split == nil ? nil : MainSplitLoomLayout.current.navigationTabHeight
+        shell?.handle("split", [.bool(state == .minimisize), .bool(state == .single), tabHeight.map { .double(Double($0)) } ?? .null])
         return shell?.currentState["tabHidden"]?.isTruthy == true
     }
 
@@ -270,20 +262,6 @@ open class MainShellCore<Context: AccountContextProtocol>: MainShell {
         guard hidden != tabController.tabBarHidden else { return }
         tabController.hideTabView(hidden)
         updateChatListBottomOverlays()
-    }
-
-    private func refreshSplitLayout() {
-        let split = LoomSkinHost.split == nil ? nil : MainSplitLoomLayout.current
-        navigationTabHeight = split?.navigationTabHeight
-        let width = split?.sidebarWidth
-        guard width != skinSidebarWidth else { return }
-        skinSidebarWidth = width
-        if context.layout == .dual { applySidebarWidth(width ?? FastSettings.leftColumnWidth) }
-    }
-
-    private func applySidebarWidth(_ width: CGFloat) {
-        guard root.isLoaded(), let split = LoomSplit.owning(root) else { return }
-        shell?.handle("sidebar", [.double(Double(width)), .double(Double(split.bounds.width - split.fixedLeadingWidth))])
     }
 
     private func placeOverlays(listBottom: CGFloat? = nil) -> CGRect? {

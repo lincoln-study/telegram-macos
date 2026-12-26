@@ -65,6 +65,12 @@ public final class WindowColumns: LoomSplitDelegate {
         didChange?(state)
     }
 
+    public func resizeList() {
+        guard split.state == .dual else { return }
+        let width = settings.width()
+        split.updateStartSize(size: CGSize(width: width, height: width), pane: list())
+    }
+
     public func splitViewIsCanMinimisize() -> Bool { canFold() }
 
     public func splitViewShouldResize(at point: CGPoint) {

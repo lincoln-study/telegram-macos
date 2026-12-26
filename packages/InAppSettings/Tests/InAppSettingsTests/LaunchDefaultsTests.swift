@@ -54,15 +54,15 @@ final class LaunchDefaultsTests: XCTestCase {
         let original = defaults.object(forKey: key)
         defer { defaults.set(original, forKey: key) }
         defaults.removeObject(forKey: key)
-        XCTAssertEqual(FastSettings.leftColumnWidth, 300)
+        XCTAssertNil(FastSettings.leftColumnWidth)
         for value in [Double.nan, .infinity, -.infinity, .greatestFiniteMagnitude, -1, 0, 0.4] {
             defaults.set(value, forKey: key)
-            XCTAssertEqual(FastSettings.leftColumnWidth, 300)
+            XCTAssertNil(FastSettings.leftColumnWidth)
         }
         defaults.set(Int.max, forKey: key)
-        XCTAssertEqual(FastSettings.leftColumnWidth, 300)
+        XCTAssertNil(FastSettings.leftColumnWidth)
         defaults.set("444", forKey: key)
-        XCTAssertEqual(FastSettings.leftColumnWidth, 300)
+        XCTAssertNil(FastSettings.leftColumnWidth)
         defaults.set(326.5, forKey: key)
         XCTAssertEqual(FastSettings.leftColumnWidth, 327)
         FastSettings.updateLeftColumnWidth(421.4)

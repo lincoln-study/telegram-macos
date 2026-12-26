@@ -584,10 +584,7 @@ public class FastSettings {
         defaults.synchronize()
     }
 
-    public static var leftColumnWidth: CGFloat {
-        guard let stored = UserDefaults.settings.object(forKey: kLeftColumnWidth) as? NSNumber else { return 300 }
-        return validLeftColumnWidth(CGFloat(stored.doubleValue)) ?? 300
-    }
+    public static var leftColumnWidth: CGFloat? { (UserDefaults.settings.object(forKey: kLeftColumnWidth) as? NSNumber).flatMap { validLeftColumnWidth(CGFloat($0.doubleValue)) } }
     
     private static func dismissedRequestIds(_ defaults: UserDefaults, key: String) -> [Int64]? {
         guard let stored = defaults.object(forKey: key) as? NSArray else { return nil }

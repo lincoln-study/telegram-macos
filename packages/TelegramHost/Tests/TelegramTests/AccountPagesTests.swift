@@ -3,6 +3,7 @@ import AppWiring
 import FeatureNavigation
 import Foundation
 import HiddenChats
+import InAppSettings
 import InputDataUI
 import LoomCore
 import LoomNavigation
@@ -294,6 +295,22 @@ final class AccountPagesTests: AccountPageTestCase {
         XCTAssertTrue(binding.saved == new && !binding.deleted)
         scope.result(nil)
         XCTAssertTrue(binding.saved == nil && binding.deleted)
+    }
+
+    func testAPersonsWidthOfTheListWinsOverTheWidthOfTheLook() throws {
+        let window = Self.start.window, look = LoomSkinHost.split, shell = try XCTUnwrap(MainShellCore<StartContext>.owner(of: try context.bindings.mainController()))
+        func width(in size: CGSize, _ split: LoomRecord? = LoomRecord(["sidebarWidth": .int(328)])) -> CGFloat {
+            LoomSkinHost.split = split
+            NotificationCenter.default.post(name: LoomSkinHost.changed, object: nil)
+            window.setFrame(CGRect(origin: .zero, size: size), display: true)
+            window.root.layoutSubtreeIfNeeded()
+            return shell.bounds.width
+        }
+        defer { UserDefaults.settings.removeObject(forKey: "kLeftColumnWidth"); _ = width(in: TelegramStart.size, look) }
+        XCTAssertEqual(width(in: TelegramStart.size), 328)
+        FastSettings.updateLeftColumnWidth(460)
+        XCTAssertEqual(width(in: CGSize(width: 500, height: 600)), 500)
+        XCTAssertEqual(width(in: TelegramStart.size), 460)
     }
 
     func testTheMenuOfTheSettingsTabTurnsDarkModeOn() throws {
