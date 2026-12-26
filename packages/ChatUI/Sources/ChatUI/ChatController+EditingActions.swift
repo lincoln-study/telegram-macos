@@ -129,7 +129,7 @@ extension ChatController {
             }
             
             if let editState = self?.chatInteraction.presentation.interfaceState.editState, let window = self?.window, let _ = message,
-               editState.inputState.inputText != editState.message.text {
+               editState.hasInputChanges {
                 LoomAppUI.ask(L.chat.editCancelText, ok: L.alert.discard, for: window) { answer in
                     guard answer.ok else { return }
                     process()

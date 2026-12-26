@@ -170,6 +170,11 @@ public final class ChatEditState: ValueEquatable {
         self.disableUrlPreview = disableUrlPreview
     }
 
+    public var hasInputChanges: Bool {
+        let original = ChatEditState(message: message).inputState, entities = inputState.messageTextEntities([])
+        return inputState.inputText != original.inputText || [original, original.withoutAnimatedEmoji].allSatisfy { $0.messageTextEntities([]) != entities }
+    }
+
     public var canEditMedia: Bool {
         !message.media.isEmpty && (message.media[0] is TelegramMediaImage || message.media[0] is TelegramMediaFile) && message.pendingProcessingAttribute == nil
     }

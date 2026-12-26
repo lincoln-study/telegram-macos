@@ -40,6 +40,15 @@ final class RefusedEditsTests: XCTestCase {
         XCTAssertEqual(edits.refuse(submitted), false)
     }
 
+    func testOnlyNewTextOrFormattingCountsAsAChange() {
+        let entities = TextEntitiesMessageAttribute(entities: [.init(range: 0 ..< 2, type: .Bold), .init(range: 2 ..< 4, type: .CustomEmoji(stickerPack: nil, fileId: 9))])
+        let opened = ChatEditState(message: message(7).withUpdatedAttributes([entities])), input = opened.inputState
+        for same in [input, input.withUpdatedRange(0 ..< 2), input.withoutAnimatedEmoji] { XCTAssertFalse(opened.withUpdated(state: same).hasInputChanges) }
+        for new in [input.attributes + [.url(0 ..< 4, "https://example.org")], []] {
+            XCTAssertTrue(opened.withUpdated(state: ChatTextInputState(inputText: "sent", selectionRange: 4 ..< 4, attributes: new)).hasInputChanges)
+        }
+    }
+
     func testTheEditComesBackWithItsTextAndMediaAndIsNoLongerLoading() {
         let photo = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 5), representations: [], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])
         let media = RequestEditMessageMedia.update(.standalone(media: photo))
