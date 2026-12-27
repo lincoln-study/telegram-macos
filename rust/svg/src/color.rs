@@ -15,6 +15,7 @@ mod marker;
 mod paint;
 mod painter;
 mod pattern;
+mod picture;
 mod pixels;
 mod recipe;
 mod region;
@@ -34,6 +35,7 @@ pub use frame::Frame;
 pub use letters::{Baseline, Family, LetterLook};
 pub use look::{Look, Own};
 pub use paint::{Ink, Paint, Reference};
+pub use picture::{PictureReader, PreparedTexture};
 pub use tint::Tint;
 pub use tree::{Declaration, Element, Span, Tree};
 pub use words::{Blend, Kind, Name};
@@ -51,11 +53,7 @@ pub struct ColorPicture {
 impl ColorPicture {
     pub fn read(file: Vec<u8>) -> Result<Self, Error> {
         let tree = Tree::read(file)?;
-        let side = |name| {
-            let value = tree.attribute(0, name).filter(|value| starts_number(byte(value, 0)) && !value.ends_with(b"%"));
-            value.map_or(0.0, |value| pixels(value, look::FONT_SIZE, Reach::NONE))
-        };
-        let [mut width, mut height] = [side(Name::Width), side(Name::Height)];
+        let [mut width, mut height] = root_size(&tree);
         let frame = tree.attribute(0, Name::ViewBox).and_then(Frame::parse);
         match &frame {
             None if width <= 0.0 || height <= 0.0 => return Ok(Self { tree, frame, size: None }),
@@ -86,6 +84,54 @@ impl ColorPicture {
 
     pub fn image_within(&self, scale: f64, limits: Limits) -> Result<Image, Error> {
         let size = self.size.ok_or(Error::LeftOut)?;
-        painter::Painter::image(&self.tree, self.frame.as_ref(), size, scale, limits)
+        painter::Painter::image(&self.tree, self.frame.as_ref(), size, scale, limits, None)
     }
+
+    pub fn with_picture_reader<'a>(
+        &'a self,
+        reader: &'a dyn PictureReader,
+    ) -> Result<ColorPictureWithReader<'a>, Error> {
+        let (frame, size) = if let Some(size) = self.size {
+            (self.frame, size)
+        } else {
+            if !self.tree.elements().iter().any(|element| element.kind == Kind::Image) {
+                return Err(Error::LeftOut);
+            }
+            let declared = root_size(&self.tree);
+            let bounds = painter::Painter::picture_extent(&self.tree, declared, reader)?.ok_or(Error::LeftOut)?;
+            let low = [bounds.left, bounds.top];
+            let high = [bounds.right, bounds.bottom];
+            let origin = [0, 1].map(|axis| if declared[axis] > 0.0 { 0.0 } else { low[axis] });
+            let size = [0, 1].map(|axis| if declared[axis] > 0.0 { declared[axis] } else { high[axis] - low[axis] });
+            if !size.iter().all(|side| *side > 0.0 && *side <= 8192.0) {
+                return Err(Error::LeftOut);
+            }
+            (Some(Frame { origin, size }), size)
+        };
+        Ok(ColorPictureWithReader { tree: &self.tree, frame, size, reader })
+    }
+}
+
+pub struct ColorPictureWithReader<'a> {
+    tree: &'a Tree,
+    frame: Option<Frame>,
+    pub size: [f32; 2],
+    reader: &'a dyn PictureReader,
+}
+
+impl ColorPictureWithReader<'_> {
+    pub fn image(&self, scale: f64) -> Result<Image, Error> {
+        self.image_within(scale, Limits::PICTURE)
+    }
+
+    pub fn image_within(&self, scale: f64, limits: Limits) -> Result<Image, Error> {
+        painter::Painter::image(self.tree, self.frame.as_ref(), self.size, scale, limits, Some(self.reader))
+    }
+}
+
+fn root_size(tree: &Tree) -> [f32; 2] {
+    [Name::Width, Name::Height].map(|name| {
+        let value = tree.attribute(0, name).filter(|value| starts_number(byte(value, 0)) && !value.ends_with(b"%"));
+        value.map_or(0.0, |value| pixels(value, look::FONT_SIZE, Reach::NONE))
+    })
 }
