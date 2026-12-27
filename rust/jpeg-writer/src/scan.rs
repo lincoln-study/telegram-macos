@@ -7,6 +7,52 @@ const RAW: u8 = 255;
 const LONGEST_RUN: usize = 0x7fff;
 const MOST_BITS: usize = 937;
 
+const CHUNK_BYTES: usize = 1 << 20;
+
+const fn inline_bits(run: usize) -> u8 {
+    match run {
+        0 => 6,
+        1 | 2 => 3,
+        _ => 2,
+    }
+}
+
+const SHORT: [(u8, u8); 256] = {
+    let mut entries = [(0, 0); 256];
+    let mut base = 0;
+    let mut symbol = 0;
+    while symbol < RAW as usize {
+        let lengths = inline_bits(symbol >> 4) + 1;
+        entries[symbol] = (base, if symbol & 15 == 0 { 1 } else { lengths });
+        if symbol & 15 == 15 {
+            base += (1 << lengths) - 1;
+        }
+        symbol += 1;
+    }
+    entries
+};
+
+fn short_codes(table: &[u32; 256], refinement: bool) -> [u32; 256] {
+    let mut codes = [0; 256];
+    for run in 0..16 {
+        for length in 0..=usize::from(inline_bits(run)) {
+            let category = if refinement { length.min(1) } else { length };
+            let symbol = (run << 4) | category;
+            let code = table[symbol];
+            if code == 0 {
+                continue;
+            }
+            let start = usize::from(SHORT[symbol].0) + (1 << length);
+            let bits = (code >> 8) << length;
+            let size = (code & 255) + length as u32;
+            for (value, entry) in codes[start..start + (1 << length)].iter_mut().enumerate() {
+                *entry = ((bits | value as u32) << 8) | size;
+            }
+        }
+    }
+    codes
+}
+
 #[derive(Clone, Copy)]
 struct Run {
     length: usize,
@@ -42,7 +88,8 @@ impl Run {
 }
 
 pub struct Scan {
-    tokens: Vec<u16>,
+    tokens: Vec<u8>,
+    chunks: Vec<Vec<u8>>,
     counts: [u32; 256],
     run: Run,
     first_run: Option<Run>,
@@ -50,11 +97,12 @@ pub struct Scan {
 
 impl Scan {
     pub fn new() -> Self {
-        Self { tokens: Vec::new(), counts: [0; 256], run: Run::EMPTY, first_run: Some(Run::EMPTY) }
+        Self { tokens: Vec::new(), chunks: Vec::new(), counts: [0; 256], run: Run::EMPTY, first_run: Some(Run::EMPTY) }
     }
 
     pub fn start_part(&mut self) {
         self.tokens.clear();
+        self.chunks.clear();
         self.counts.fill(0);
         self.run = Run::EMPTY;
         self.first_run = None;
@@ -76,22 +124,27 @@ impl Scan {
         self.run.grow(part.part_start());
         if part.first_run.is_some() || !part.tokens.is_empty() {
             self.finish_run();
+            if self.tokens.len() + part.tokens.len() > CHUNK_BYTES && !self.tokens.is_empty() {
+                self.chunks.push(std::mem::replace(&mut self.tokens, Vec::with_capacity(CHUNK_BYTES)));
+            }
             self.tokens.extend_from_slice(&part.tokens);
             self.counts.iter_mut().zip(&part.counts).for_each(|(count, more)| *count += more);
             self.run = part.run;
         }
     }
 
-    #[inline]
+    #[inline(always)]
     pub fn put(&mut self, symbol: u8, value: u32, length: u32) {
         debug_assert!(length <= 16 && value < (1 << length));
         self.counts[symbol as usize] += 1;
-        let head = u16::from(symbol) << 8;
-        if length <= 6 {
-            self.tokens.push(head | (1 << length) | value as u16)
+        let (base, lengths) = SHORT[symbol as usize];
+        if length < u32::from(lengths) {
+            self.tokens.push(base + ((1 << length) | value as u8));
+        } else if length <= 6 {
+            self.tokens.extend_from_slice(&[0, symbol, (1 << length) | value as u8]);
         } else {
-            self.tokens.push(head | 128 | length as u16);
-            self.tokens.push(value as u16)
+            let [lo, hi] = (value as u16).to_le_bytes();
+            self.tokens.extend_from_slice(&[0, symbol, 128 | length as u8, lo, hi]);
         }
     }
 
@@ -252,21 +305,36 @@ impl Scan {
             table = codes(&definition);
         }
         segment(file, 0xda, header);
-        file.reserve(self.tokens.len() / 2);
+        let bytes = self.chunks.iter().map(Vec::len).sum::<usize>() + self.tokens.len();
+        if bytes == 0 {
+            return;
+        }
+        file.reserve(bytes / 2);
+        let refinement = header.last().is_some_and(|approximation| approximation >> 4 != 0);
+        let short = short_codes(&table, refinement);
         let mut writer = Writer::default();
-        let mut index = 0;
-        while index < self.tokens.len() {
-            let head = self.tokens[index];
-            index += 1;
-            let payload = u32::from(head & 255);
-            let (length, value) = if payload < 128 {
-                let n = 31 - payload.leading_zeros();
-                (n, payload ^ (1 << n))
-            } else {
+        for tokens in self.chunks.into_iter().chain([self.tokens]) {
+            let mut index = 0;
+            while index < tokens.len() {
+                let head = tokens[index];
                 index += 1;
-                (payload & 31, u32::from(self.tokens[index - 1]))
-            };
-            writer.put(file, table[(head >> 8) as usize], value, length);
+                if head != 0 {
+                    writer.put(file, short[head as usize], 0, 0);
+                    continue;
+                }
+                let symbol = tokens[index];
+                let payload = u32::from(tokens[index + 1]);
+                index += 2;
+                let (length, value) = if payload < 128 {
+                    let n = 31 - payload.leading_zeros();
+                    (n, payload ^ (1 << n))
+                } else {
+                    let value = u16::from_le_bytes([tokens[index], tokens[index + 1]]);
+                    index += 2;
+                    (payload & 31, u32::from(value))
+                };
+                writer.put(file, table[symbol as usize], value, length);
+            }
         }
         writer.finish(file);
     }
@@ -325,7 +393,56 @@ pub fn huffman<T: Copy + Into<u64>>(counts: &[T], id: u8) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::{RAW, Scan, Writer};
+    use super::{CHUNK_BYTES, RAW, Scan, Writer, inline_bits, short_codes};
+
+    #[test]
+    fn short_tokens_include_the_right_code_and_extra_bits() {
+        let table = std::array::from_fn(|symbol| (symbol as u32) << 8 | 8);
+        for refinement in [false, true] {
+            let codes = short_codes(&table, refinement);
+            let mut scan = Scan::new();
+            for run in 0..16 {
+                for length in 0..=u32::from(inline_bits(run)) {
+                    let size = if refinement { length.min(1) } else { length };
+                    let symbol = (run as u32) << 4 | size;
+                    for value in 0..1 << length {
+                        scan.tokens.clear();
+                        scan.put(symbol as u8, value, length);
+                        assert_eq!(scan.tokens.len(), 1);
+                        let code = codes[scan.tokens[0] as usize];
+                        assert_eq!(code >> 8, (symbol << length) | value);
+                        assert_eq!(code & 255, 8 + length);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn joined_chunks_share_one_bit_stream() {
+        let mut scan = Scan::new();
+        let mut part = Scan::new();
+        part.start_part();
+        for _ in 0..4096 {
+            part.put(1, 1, 1);
+        }
+        part.put(RAW, 0x155, 9);
+        let mut single = Scan::new();
+        for _ in 0..=CHUNK_BYTES / part.tokens.len() {
+            scan.join(&part);
+            for _ in 0..4096 {
+                single.put(1, 1, 1);
+            }
+            single.put(RAW, 0x155, 9);
+        }
+        assert!(!scan.chunks.is_empty());
+        let mut expected = Vec::new();
+        let mut actual = Vec::new();
+        single.write(&mut expected, &[], 0x10);
+        scan.write(&mut actual, &[], 0x10);
+        assert!(expected == actual);
+    }
+
     #[test]
     fn packed_and_extended_tokens() {
         let mut scan = Scan::new();

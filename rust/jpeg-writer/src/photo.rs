@@ -93,6 +93,7 @@ pub fn encode_rows_on<B: AsRef<[u8]>>(
             }
         }
     }
+    drop(parts);
     let mut file = header();
     for (id, table) in tables.iter().enumerate() {
         let mut data = [0; 65];
@@ -203,7 +204,10 @@ impl Scans {
             Part::Levels(scan, header, id, file) => scan.write(file, &header, id),
             Part::Averages(values, first, second) => write_averages(&values, first, second),
         });
-        written.iter().for_each(|part| file.extend_from_slice(part));
+        file.reserve(written.iter().map(Vec::len).sum::<usize>() + 2);
+        for part in written {
+            file.extend_from_slice(&part);
+        }
     }
 }
 
