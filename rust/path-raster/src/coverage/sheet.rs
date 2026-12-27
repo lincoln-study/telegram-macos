@@ -4,6 +4,7 @@ use super::row::{Row, Stretch};
 use super::sorter::{Placed, Sorter, is_many};
 use super::tracks::{Columns, STEP, Track, Tracks};
 use super::wave::{Wave, cells, floors, parts};
+use crate::number::{least, most};
 
 const SHORT: usize = 8;
 const GROUP: usize = 16;
@@ -99,6 +100,39 @@ impl<const LINES: usize> Sheet<LINES> {
 
     pub fn row(&self, row: usize) -> Row<'_> {
         Row { row, start: self.left, end: self.right, stretches: &self.stretches, covers: &self.covers }
+    }
+
+    pub fn narrow(&mut self, row: usize, a: &Edge, b: &Edge) -> bool {
+        let offset = 0.5 / LINES as f64;
+        let (first, last) = (row as f64 + offset, (row + 1) as f64 - offset);
+        let (x, y) = (a.at(first), a.at(last));
+        let (u, v) = (b.at(first), b.at(last));
+        let (left, left_max) = if x < y { (x, y) } else { (y, x) };
+        let (right_min, right) = if u < v { (u, v) } else { (v, u) };
+        if !(left > 0.0 && right < (self.covers.len() - 1) as f64 && left_max < right_min) {
+            return false;
+        }
+        let column = left as usize;
+        if right as usize > column + 1 {
+            return false;
+        }
+        let boundary = (column + 1) as f64;
+        let (mut low, mut high) = (0.0f32, 0.0f32);
+        let separate = left_max < boundary && boundary <= right_min;
+        for height in &Tracks::<LINES>::HEIGHTS[..LINES] {
+            let y = row as f64 + height;
+            let (from, to) = (a.at(y), b.at(y));
+            let middle = if separate { boundary } else { most(from, least(to, boundary)) };
+            low += (middle - from) as f32;
+            high += (to - middle) as f32;
+        }
+        self.left = column;
+        self.right = right as usize + 1;
+        self.covers[column] = low * Self::SHARE;
+        self.covers[column + 1] = high * Self::SHARE;
+        self.stretches.clear();
+        self.stretches.push(Stretch { start: column, end: self.right, cover: None });
+        true
     }
 
     pub fn fill(&mut self, tracks: &mut Tracks<LINES>, chains: &Chains<LINES>, row: usize) -> bool {

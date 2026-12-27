@@ -91,7 +91,7 @@ pub struct Tracks<const LINES: usize> {
 
 impl<const LINES: usize> Tracks<LINES> {
     const TALL: usize = LINES.next_multiple_of(STEP) + STEP;
-    const HEIGHTS: [f64; LONGEST] = {
+    pub(super) const HEIGHTS: [f64; LONGEST] = {
         let (mut heights, mut line) = ([0.0; LONGEST], 0);
         while line < LONGEST {
             heights[line] = (line as f64 + 0.5) / LINES as f64;
@@ -114,6 +114,23 @@ impl<const LINES: usize> Tracks<LINES> {
     pub fn start(&mut self) {
         self.tracks.clear();
         (self.row, self.next) = (0, 0);
+    }
+
+    pub fn next_pair(
+        &mut self,
+        chains: &Chains<LINES>,
+        draw: impl FnOnce(usize, &Edge, &Edge) -> bool,
+    ) -> Option<usize> {
+        let [left, right] = &self.tracks[..] else { return None };
+        let row = self.row;
+        let end = ((row + 1) * LINES) as u32;
+        let a = &chains.edges[left.chain.edge as usize];
+        let b = &chains.edges[right.chain.edge as usize];
+        if a.last.min(b.last) < end || a.slope == 0.0 || b.slope == 0.0 || !draw(row, a, b) {
+            return None;
+        }
+        self.row += 1;
+        Some(row)
     }
 
     pub fn next_row(&mut self, chains: &Chains<LINES>) -> Option<usize> {

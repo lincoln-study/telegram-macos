@@ -13,8 +13,13 @@ pub struct Edge {
 
 impl Edge {
     #[inline(always)]
+    pub fn at(&self, y: f64) -> f64 {
+        self.x + (y - self.top) * self.slope
+    }
+
+    #[inline(always)]
     pub fn crossing(&self, y: f64, width: f64) -> f64 {
-        let x = self.x + (y - self.top) * self.slope;
+        let x = self.at(y);
         let x = if x < width { x } else { width };
         if x > 0.0 { x } else { 0.0 }
     }
@@ -39,6 +44,15 @@ pub struct Chains<const LINES: usize> {
 impl<const LINES: usize> Chains<LINES> {
     pub fn new(height: usize) -> Self {
         Self { height, lines: Vec::new(), edges: Vec::new(), chains: Vec::new() }
+    }
+
+    pub fn sloping_pair(&self) -> bool {
+        let [a, b] = &self.chains[..] else { return false };
+        a.winding != b.winding
+            && self
+                .edges
+                .iter()
+                .any(|edge| edge.last - edge.first >= LINES as u32 && edge.slope != 0.0 && edge.slope.abs() <= 1.0)
     }
 
     pub fn take(&mut self, contours: &Contours) -> usize {

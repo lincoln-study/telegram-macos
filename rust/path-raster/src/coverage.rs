@@ -43,7 +43,8 @@ impl<const LINES: usize> Coverage<LINES> {
 
     pub fn rows(&mut self) -> Rows<'_, LINES> {
         self.tracks.start();
-        Rows { coverage: self, repeated: 0..0 }
+        let pair = self.chains.sloping_pair();
+        Rows { coverage: self, repeated: 0..0, pair }
     }
 }
 
@@ -51,6 +52,7 @@ impl<const LINES: usize> Coverage<LINES> {
 pub struct Rows<'a, const LINES: usize> {
     coverage: &'a mut Coverage<LINES>,
     repeated: std::ops::Range<usize>,
+    pair: bool,
 }
 
 impl<const LINES: usize> Rows<'_, LINES> {
@@ -60,6 +62,11 @@ impl<const LINES: usize> Rows<'_, LINES> {
             return Some(sheet.row(row));
         }
         loop {
+            if self.pair
+                && let Some(row) = tracks.next_pair(chains, |row, a, b| sheet.narrow(row, a, b))
+            {
+                return Some(sheet.row(row));
+            }
             let row = tracks.next_row(chains)?;
             let repeated = tracks.repeated_rows(chains);
             if sheet.fill(tracks, chains, row) {
@@ -74,6 +81,41 @@ impl<const LINES: usize> Rows<'_, LINES> {
 mod tests {
     use super::{Coverage, Rule};
     use crate::path::Contours;
+
+    #[test]
+    fn narrow_strokes_match_the_general_sweep_across_column_boundaries() {
+        fn compare<const LINES: usize>(shape: &Contours, rule: Rule) {
+            let mut raster = Coverage::<LINES>::new(12, 32);
+            raster.take(shape, rule);
+            let mut reference = raster.clone();
+            let mut rows = raster.rows();
+            let Coverage { tracks, chains, sheet } = &mut reference;
+            tracks.start();
+            while let Some(y) = tracks.next_row(chains) {
+                if sheet.fill(tracks, chains, y) {
+                    let expected = sheet.row(y);
+                    let actual = rows.next_row().unwrap();
+                    assert_eq!((actual.row, actual.columns()), (y, expected.columns()));
+                    assert!(actual.parts().eq(expected.parts()));
+                }
+            }
+            assert!(rows.next_row().is_none());
+        }
+
+        for (x, end) in [(-0.25, 7.5), (11.75, 3.0), (0.5, 12.5)] {
+            for width in [0.375, 0.75, 1.0, 1.25] {
+                let mut points = [[x, 0.25], [x + width, 0.25], [end + width, 30.75], [end, 30.75]];
+                for rule in [Rule::EvenOdd, Rule::NonZero] {
+                    let mut shape = Contours::new();
+                    shape.push(points);
+                    compare::<1>(&shape, rule);
+                    compare::<16>(&shape, rule);
+                    compare::<64>(&shape, rule);
+                    points.reverse();
+                }
+            }
+        }
+    }
 
     #[test]
     fn a_tall_shape_needs_no_more_memory_than_a_low_one() {
