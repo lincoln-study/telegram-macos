@@ -108,6 +108,7 @@ ZStack(alignment: .topLeading) {
                                 emit("captionCopyCode", section.index, header.index)
                                 ui.toast(l10n("Share.Link.Copied"))
                             }
+                            .accessibility(l10n("Text.CopyText"), role: "button")
                             .id("\(section.id).code.\(header.index)")
                     }
                     if count(blocks) > 0 {
