@@ -17,6 +17,7 @@ import text
 import peers
 import channelAdmin
 import removals from "telegram:removals"
+import "telegram:refusals"
 import "./channel.admin.errors.loom"
 import "./channel.admin.labels.loom"
 
@@ -37,6 +38,7 @@ state updating = false
 state pending = nil
 state loaded = false
 state busy = ""
+state limit = nil
 state button = ["title": "Modal.Save", "enabled": false, "loading": false]
 state unsaved = false from ui.unsaved(hasDraft())
 
@@ -228,6 +230,7 @@ on open(id) {
         let answer = await ui.ask(removals.admin())
         if answer.ok && canDismiss() && !updating && busy == "" {
             updating = true
+            giveUpLater()
             if info.kind == "group" { channelAdmin.removeGroupAdmin(peerId, adminId, "dismissed") } else { channelAdmin.update(peerId, adminId, "dismissed", nil, rank, false) }
         }
     }
@@ -237,6 +240,7 @@ on open(id) {
 }
 
 on dismissed(e) {
+    limit.cancel()
     if e == "" { ui.done() } else {
         updating = false
         ui.info(e == "failed" ? l10n("UnknownError") : adminRightsError(e, isGroup()))
@@ -255,7 +259,10 @@ on transferConfirmed() {
     }
 }
 
-func beginSave() { updating = true; busy = "save"; button = primaryButton() }
+func giveUpLater() {
+    limit = after(saveReplyTimeout / 1000) { if busy == "save" { emit("saved", "failed") } else { emit("dismissed", "failed") } }
+}
+func beginSave() { updating = true; busy = "save"; button = primaryButton(); giveUpLater() }
 func startTransfer() { channelAdmin.transfer(peerId, adminId, "transferred", l10n("Channel.Admin.TransferOwnership.Password.Title"), l10n("Channel.Admin.TransferOwnership.Password.Desc"), transferErrors()) }
 
 on transferChecked(e) {
@@ -323,6 +330,7 @@ on saveChannel() {
 }
 
 on memberAdded(e) {
+    if busy != "save" { return }
     if e == "" { channelAdmin.update(peerId, adminId, "saved", pending, rank, guardBotOn()) } else {
         busy = ""
         button = primaryButton()
@@ -338,6 +346,7 @@ on saveGroup() {
         channelAdmin.addGroupAdmin(peerId, adminId, "saved")
     } else if guardBotOn() || !isDefault || rank != initialRank {
         beginSave()
+        limit.cancel()
         channelAdmin.upgrade(peerId, adminId, "saved", flags, rank, guardBotOn())
     } else {
         ui.done()
@@ -345,7 +354,8 @@ on saveGroup() {
 }
 
 on saved(e) {
-    if e == "" { ui.done() } else {
+    limit.cancel()
+    if e == "" { if busy == "save" { ui.done() } } else {
         updating = false
         busy = ""
         button = primaryButton()

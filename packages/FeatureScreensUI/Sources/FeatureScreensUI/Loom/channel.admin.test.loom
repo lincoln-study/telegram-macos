@@ -165,3 +165,40 @@ test "return in the title of an admin saves as Save does" {
     expect(updating)
     expectCall("channelAdmin.upgrade", count: 1)
 }
+
+test "the rights of an admin that get no answer can be saved again after 30 seconds" {
+    handle("right", args: ["postMessages"])
+    handle("primary")
+    advance(29999)
+    expect(updating && button.loading)
+    advance(1)
+    expect(!updating && !button.loading && hasDraft())
+    expectCall("ui.info", args: ["An error occurred, please try again later."], count: 1)
+    handle("saved", args: [""])
+    expectCall("ui.done", count: 0)
+    handle("primary")
+    expectCall("channelAdmin.update", count: 2)
+    handle("saved", args: [""])
+    expectCall("ui.done", count: 1)
+    advance(30000)
+    expectCall("ui.info", count: 1)
+}
+
+test "a dismissal that gets no answer lets the rights be changed again after 30 seconds" {
+    scenario("confirmed")
+    handle("open", args: ["dismiss"])
+    expect(updating)
+    advance(30000)
+    expect(!updating)
+    expectCall("ui.info", args: ["An error occurred, please try again later."], count: 1)
+}
+
+test "a small group that becomes a big one for the rights of an admin is waited for" {
+    set(info: ["kind": "group", "creator": true, "mask": ["changeInfo", "addAdmins"], "admin": ["id": "77", "guardBot": false, "bot": false, "me": false]], participant: ["kind": "none", "admin": false], rank: nil, initialRank: nil)
+    handle("input", args: ["rank", "Editor"])
+    handle("primary")
+    expectCall("channelAdmin.upgrade", count: 1)
+    advance(60000)
+    expect(updating && busy == "save")
+    expectCall("ui.info", count: 0)
+}
