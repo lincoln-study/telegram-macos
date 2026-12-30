@@ -49,6 +49,8 @@ fn a_bad_second_clip_never_publishes_the_first() {
     assert!(block.write(&[(clip(), &[1.0]), (clip(), &[])], &mut bytes).is_none());
     assert_eq!(bytes, [3; 2]);
     assert!(block.input(&Clip { source: i64::MAX, ..clip() }).is_none());
+    let shifted = 100_000_001 * SECOND;
+    assert!(block.input(&Clip { span: shifted..shifted + SECOND, ..clip() }).is_none());
     assert!(MovieBlock { rate: 44100, ..block }.input(&clip()).is_none());
     assert!(MovieBlock { channels: 2, ..block }.input(&clip()).is_none());
     assert!(MovieBlock { start: usize::MAX, ..block }.input(&clip()).is_none());

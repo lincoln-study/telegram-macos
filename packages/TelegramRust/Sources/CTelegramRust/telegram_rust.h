@@ -248,10 +248,9 @@ TelegramRustAnswer telegram_media_mix_resample_open(uint64_t id, const void *_No
 uint32_t telegram_media_mix_resample_write(uint64_t id, const void *_Nonnull input, size_t count, void *_Nonnull output, size_t length);
 uint32_t telegram_media_mix_resample_finish(uint64_t id, const void *_Nonnull input, size_t count, void *_Nonnull output, size_t length);
 uint32_t telegram_media_mix_resample_read(uint64_t id, const void *_Nonnull input, size_t count, void *_Nonnull output, size_t length);
-TelegramRustAnswer telegram_media_mix_track_open(uint64_t id, const void *_Nonnull input, size_t count);
 TelegramRustAnswer telegram_media_mix_buffer_open(uint64_t id, const void *_Nonnull input, size_t count);
 uint32_t telegram_media_mix_reset(uint64_t id, const void *_Nonnull input, size_t count, uint8_t *_Nonnull output, size_t length);
-uint32_t telegram_media_mix_prepare(uint64_t id, const void *_Nonnull input, size_t count, uint8_t *_Nonnull output, size_t length);
+uint32_t telegram_media_mix_prepare(uint64_t id, const void *_Nonnull input, size_t count, void *_Nonnull output, size_t length);
 uint32_t telegram_media_mix_add(uint64_t id, const void *_Nonnull input, size_t count, uint8_t *_Nonnull output, size_t length);
 uint32_t telegram_media_mix_take(uint64_t id, const void *_Nonnull input, size_t count, void *_Nonnull output, size_t length);
 TelegramRustAnswer telegram_media_mix_place_open(uint64_t id, const void *_Nonnull input, size_t count);

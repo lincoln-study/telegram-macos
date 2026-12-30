@@ -53,8 +53,10 @@ impl Track {
         Some(Self { input, output, source, channels, step, half, weights })
     }
 
-    pub fn half(&self) -> usize {
-        self.half
+    fn scale_into(samples: impl Iterator<Item = f32>, volume: f32, output: &mut [f32]) {
+        for (to, v) in output.iter_mut().zip(samples) {
+            *to += v * volume;
+        }
     }
 
     pub fn add(&self, samples: &[f32], first: i64, start: usize, offset: f64, volume: f32, mixed: &mut [f32]) -> bool {
@@ -80,9 +82,7 @@ impl Track {
                 *sample += 0.0 * volume;
             }
             if self.source == self.channels {
-                for (to, &v) in output.iter_mut().zip(input) {
-                    *to += v * volume;
-                }
+                Self::scale_into(input.iter().copied(), volume, output);
             } else {
                 for (to, v) in output.chunks_exact_mut(self.channels).zip(input.chunks_exact(self.source)) {
                     self.emit(to, v[0], v[self.source - 1], volume);
@@ -278,7 +278,7 @@ fn mono(taps: &[Taps; TOGETHER]) -> [[f32; 2]; TOGETHER] {
 }
 
 mod movie;
-pub use movie::{Clip, MovieBlock};
+pub use movie::{Clip, MovieBlock, MovieMixer};
 
 #[cfg(test)]
 mod tests {

@@ -1,22 +1,10 @@
 use loom_bridge::{LoomBridgeAnswer, find, keep};
 use std::sync::Mutex;
-use telegram_media_mix::{Resampler, Size, Track, Transform, place_into};
+use telegram_media_mix::{MovieBlock, MovieMixer, Resampler, Size, Transform, place_into};
 
 type KeptResampler = Mutex<(Option<Resampler>, Vec<[f32; 2]>)>;
 
-struct MixState {
-    mixed: Vec<f32>,
-    scratch: Vec<f32>,
-    track: u64,
-    target_offset: usize,
-    target_len: usize,
-    first: i64,
-    start: usize,
-    offset: f64,
-    volume: f32,
-}
-
-type KeptMix = Mutex<MixState>;
+type KeptMix = Mutex<MovieMixer>;
 
 struct PlaceRequest {
     src: Size,
@@ -134,148 +122,84 @@ fn resample_read(id: u64, input: &[u8], output: &mut [u8]) -> bool {
     true
 }
 
-fn track_open(id: u64, input: &[u8]) -> LoomBridgeAnswer {
-    keep(Track::half, || {
-        if id != 0 {
-            return None;
-        }
-        let [input_rate, output_rate, source, channels] = u32s::<4>(input)?;
-        Track::new(input_rate, output_rate, source as usize, channels as usize)
-    })
+fn buffer_open(id: u64, input: &[u8]) -> LoomBridgeAnswer {
+    keep(
+        |_| 0,
+        || (id == 0 && input.is_empty()).then(KeptMix::default),
+    )
 }
 
-fn buffer_open(id: u64, input: &[u8]) -> LoomBridgeAnswer {
-    keep(|_| 0, || {
-        if id != 0 || !input.is_empty() {
-            return None;
-        }
-        Some(Mutex::new(MixState {
-            mixed: Vec::new(),
-            scratch: Vec::new(),
-            track: 0,
-            target_offset: 0,
-            target_len: 0,
-            first: 0,
-            start: 0,
-            offset: 0.0,
-            volume: 0.0,
-        }))
-    })
+fn with_mix(id: u64, run: impl FnOnce(&mut MovieMixer) -> Option<()>) -> bool {
+    let Some(kept) = find::<KeptMix>(id) else {
+        return false;
+    };
+    let Ok(mut mix) = kept.lock() else {
+        return false;
+    };
+    if run(&mut mix).is_none() {
+        *mix = MovieMixer::default();
+        return false;
+    }
+    true
 }
 
 fn mix_reset(id: u64, input: &[u8], output: &mut [u8]) -> bool {
-    if output.len() != 1 {
-        return false;
-    }
-    let Some([count]) = u64s::<1>(input) else {
-        return false;
-    };
-    let Ok(count) = usize::try_from(count) else {
-        return false;
-    };
-    if count > 64 * 1024 * 1024 {
-        return false;
-    }
-    let Some(kept) = find::<KeptMix>(id) else {
-        return false;
-    };
-    let Ok(mut state) = kept.lock() else {
-        return false;
-    };
-    state.mixed.clear();
-    state.mixed.resize(count, 0.0);
-    state.track = 0;
-    state.target_offset = 0;
-    state.target_len = 0;
-    output[0] = 1;
-    true
+    with_mix(id, |mix| {
+        let [ok] = output else { return None };
+        let [start, frames, rate, channels] = u64s(input)?;
+        mix.reset(MovieBlock {
+            start: start.try_into().ok()?,
+            frames: frames.try_into().ok()?,
+            rate: rate.try_into().ok()?,
+            channels: channels.try_into().ok()?,
+        })?;
+        *ok = 1;
+        Some(())
+    })
 }
 
 fn mix_prepare(id: u64, input: &[u8], output: &mut [u8]) -> bool {
-    if output.len() != 1 {
-        return false;
-    }
-    let Some([track, target_offset, target_len, first, start, offset_bits, volume_bits]) = u64s::<7>(input) else {
-        return false;
-    };
-    let (Ok(target_offset), Ok(target_len), Ok(start)) =
-        (usize::try_from(target_offset), usize::try_from(target_len), usize::try_from(start))
-    else {
-        return false;
-    };
-    let Some(kept) = find::<KeptMix>(id) else {
-        return false;
-    };
-    let Ok(mut state) = kept.lock() else {
-        return false;
-    };
-    let Some(end) = target_offset.checked_add(target_len) else {
-        return false;
-    };
-    if end > state.mixed.len() {
-        return false;
-    }
-    state.track = track;
-    state.target_offset = target_offset;
-    state.target_len = target_len;
-    state.first = first as i64;
-    state.start = start;
-    state.offset = f64::from_bits(offset_bits);
-    state.volume = f32::from_bits(volume_bits as u32);
-    output[0] = 1;
-    true
+    with_mix(id, |mix| {
+        let ([low, high], []) = output.as_chunks_mut::<8>() else {
+            return None;
+        };
+        let [rate, channels, source, tick, start, end, volume] = u64s(input)?;
+        let range = mix.prepare(
+            rate.try_into().ok()?,
+            channels.try_into().ok()?,
+            source as i64,
+            tick as i64,
+            start.try_into().ok()?..end.try_into().ok()?,
+            f32::from_bits(volume.try_into().ok()?),
+        )?;
+        *low = range.start.to_le_bytes();
+        *high = range.end.to_le_bytes();
+        Some(())
+    })
 }
 
 fn mix_add(id: u64, input: &[u8], output: &mut [u8]) -> bool {
-    if output.len() != 1 {
-        return false;
-    }
-    let (samples, []) = input.as_chunks::<4>() else {
-        return false;
-    };
-    let Some(kept) = find::<KeptMix>(id) else {
-        return false;
-    };
-    let Ok(mut state) = kept.lock() else {
-        return false;
-    };
-    let Some(track) = find::<Track>(state.track) else {
-        return false;
-    };
-    let MixState { mixed, scratch, target_offset, target_len, first, start, offset, volume, .. } = &mut *state;
-    let Some(target) = mixed.get_mut(*target_offset..(*target_offset + *target_len)) else {
-        return false;
-    };
-    scratch.clear();
-    scratch.reserve(samples.len());
-    scratch.extend(samples.iter().map(|raw| f32::from_le_bytes(*raw)));
-    if !track.add(scratch, *first, *start, *offset, *volume, target) {
-        return false;
-    }
-    output[0] = 1;
-    true
+    with_mix(id, |mix| {
+        let [ok] = output else { return None };
+        let (samples, []) = input.as_chunks::<4>() else {
+            return None;
+        };
+        mix.add(samples)?;
+        *ok = 1;
+        Some(())
+    })
 }
 
 fn mix_take(id: u64, input: &[u8], output: &mut [u8]) -> bool {
-    if !input.is_empty() {
-        return false;
-    }
-    let (slots, []) = output.as_chunks_mut::<4>() else {
-        return false;
-    };
-    let Some(kept) = find::<KeptMix>(id) else {
-        return false;
-    };
-    let Ok(state) = kept.lock() else {
-        return false;
-    };
-    if slots.len() != state.mixed.len() {
-        return false;
-    }
-    for (dst, &sample) in slots.iter_mut().zip(&state.mixed) {
-        *dst = sample.to_le_bytes();
-    }
-    true
+    with_mix(id, |mix| {
+        let (slots, []) = output.as_chunks_mut::<4>() else {
+            return None;
+        };
+        if !input.is_empty() {
+            return None;
+        }
+        mix.take(slots)
+    })
 }
 
 fn place_open(id: u64, input: &[u8]) -> LoomBridgeAnswer {
@@ -303,7 +227,6 @@ fn place_run(id: u64, input: &[u8], output: &mut [u8]) -> bool {
 
 loom_bridge::border! {
     answer telegram_media_mix_resample_open = resample_open;
-    answer telegram_media_mix_track_open = track_open;
     answer telegram_media_mix_buffer_open = buffer_open;
     answer telegram_media_mix_place_open = place_open;
 }
@@ -344,19 +267,17 @@ mod tests {
         assert!(resample_read(resampler, &[], &mut pcm));
         assert!(resample_finish(resampler, &[], &mut count_out));
 
-        let track_args: Vec<u8> = [44100u32, 48000, 2, 2].into_iter().flat_map(u32::to_le_bytes).collect();
-        let track = id(track_open(0, &track_args)).unwrap();
         let buf = id(buffer_open(0, &[])).unwrap();
         let mut ok = [0u8; 1];
-        assert!(mix_reset(buf, &16u64.to_le_bytes(), &mut ok));
-        let prep: Vec<u8> = [track, 0, 16, 0, 0, 0.0f64.to_bits(), u64::from(0.5f32.to_bits())]
-            .into_iter()
-            .flat_map(u64::to_le_bytes)
-            .collect();
-        assert!(mix_prepare(buf, &prep, &mut ok));
-        assert!(mix_add(buf, &[0u8; 64], &mut ok));
-        let mut mixed = [0u8; 64];
+        assert!(mix_reset(buf, &words([0, 8, 48000, 2]), &mut ok));
+        let mut range = [0; 16];
+        let prep = words([44100, 2, 0, 0, 0, 8, u64::from(0.5f32.to_bits())]);
+        assert!(mix_prepare(buf, &prep, &mut range));
+        assert_eq!(range.as_slice(), words([(-15i64) as u64, 23]));
+        assert!(mix_add(buf, &[0; 38 * 8], &mut ok));
+        let mut mixed = [1u8; 64];
         assert!(mix_take(buf, &[], &mut mixed));
+        assert_eq!(mixed, [0; 64]);
 
         let req_args: Vec<u8> = [
             4u64,
@@ -378,5 +299,142 @@ mod tests {
         let mut dst = vec![0u8; 2 * 2 + 1 * 1 * 2];
         assert!(place_run(req, &src, &mut dst));
         assert!(!place_run(req, &src[..4], &mut dst));
+    }
+
+    fn words<const N: usize>(values: [u64; N]) -> Vec<u8> {
+        values.into_iter().flat_map(u64::to_le_bytes).collect()
+    }
+
+    #[test]
+    fn mix_uses_the_selected_frames_and_rejects_stale_samples() {
+        let buf = id(buffer_open(0, &[])).unwrap();
+        let mut ok = [0];
+        let reset = words([5, 4, 48000, 2]);
+        let request = words([
+            48000,
+            1,
+            14700,
+            4 * 14700,
+            6,
+            8,
+            u64::from(0.5f32.to_bits()),
+        ]);
+        let mut bounds = [0; 16];
+        let input: Vec<_> = [0.25f32, -0.5]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        let mut output = [7; 32];
+        assert!(!mix_prepare(buf, &request, &mut bounds));
+        for broken in [&input[..3], &input[..4], &input[..0]] {
+            assert!(mix_reset(buf, &reset, &mut ok));
+            assert!(mix_prepare(buf, &request, &mut bounds));
+            assert_eq!(bounds.as_slice(), words([3, 5]));
+            assert!(!mix_add(buf, broken, &mut ok));
+            assert!(!mix_add(buf, &input, &mut ok));
+            assert!(!mix_take(buf, &[], &mut output));
+            assert_eq!(output, [7; 32]);
+        }
+        assert!(mix_reset(buf, &reset, &mut ok));
+        assert!(mix_prepare(buf, &request, &mut bounds));
+        assert!(mix_reset(buf, &reset, &mut ok));
+        assert!(!mix_add(buf, &input, &mut ok));
+        assert!(mix_reset(buf, &reset, &mut ok));
+        assert!(mix_prepare(buf, &request, &mut bounds));
+        assert!(mix_add(buf, &input, &mut ok));
+        assert!(mix_take(buf, &[], &mut output));
+        assert_eq!(
+            output
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|x| f32::from_le_bytes(*x))
+                .collect::<Vec<_>>(),
+            [0.0, 0.0, 0.125, 0.125, -0.25, -0.25, 0.0, 0.0]
+        );
+        assert!(!mix_take(buf, &[], &mut output));
+    }
+
+    #[test]
+    fn mix_changes_format_and_discards_an_incomplete_block() {
+        let buf = id(buffer_open(0, &[])).unwrap();
+        let mut ok = [0];
+        let mut bounds = [0; 16];
+        let mut output = [7; 8];
+        let reset = words([0, 1, 48000, 2]);
+        let request = |channels| words([48000, channels, 0, 0, 0, 1, u64::from(0.5f32.to_bits())]);
+        let stereo = [0.5f32.to_le_bytes(), (-1.0f32).to_le_bytes()].concat();
+        for bad in [
+            request(3),
+            words([3999, 2, 0, 0, 0, 1, 0]),
+            words([48000, 2, 0, 0, 0, 2, 0]),
+        ] {
+            assert!(mix_reset(buf, &reset, &mut ok));
+            assert!(mix_prepare(buf, &request(2), &mut bounds));
+            assert!(mix_add(buf, &stereo, &mut ok));
+            assert!(!mix_prepare(buf, &bad, &mut bounds));
+            assert!(!mix_take(buf, &[], &mut output));
+            assert_eq!(output, [7; 8]);
+        }
+        assert!(mix_reset(buf, &reset, &mut ok));
+        assert!(mix_prepare(buf, &request(2), &mut bounds));
+        assert!(mix_add(buf, &stereo, &mut ok));
+        assert!(mix_prepare(buf, &request(1), &mut bounds));
+        assert!(mix_add(buf, &0.25f32.to_le_bytes(), &mut ok));
+        assert!(mix_take(buf, &[], &mut output));
+        assert_eq!(
+            output,
+            [0.375f32.to_le_bytes(), (-0.375f32).to_le_bytes()]
+                .concat()
+                .as_slice()
+        );
+        assert!(mix_reset(buf, &reset, &mut ok));
+        assert!(mix_take(buf, &[], &mut output));
+        assert_eq!(output, [0; 8]);
+    }
+
+    #[test]
+    fn mix_reads_a_clip_shifted_past_the_edit_limit() {
+        let buf = id(buffer_open(0, &[])).unwrap();
+        let second = 705_600_000;
+        let limit = 100_000_000;
+        let gain = u64::from(1.0f32.to_bits());
+        let mut ok = [0];
+        let mut bounds = [0; 16];
+        let mut start = limit * 48000;
+        for i in 0..6 {
+            let frame = i * 8000;
+            let block = words([start, 8000, 48000, 1]);
+            let clip = words([48000, 1, 0, limit * second, start, start + 8000, gain]);
+            assert!(mix_reset(buf, &block, &mut ok));
+            assert!(mix_prepare(buf, &clip, &mut bounds));
+            assert_eq!(bounds.as_slice(), words([frame, frame + 8000]));
+            assert!(mix_add(buf, &[0; 32000], &mut ok));
+            assert!(mix_take(buf, &[], &mut [0; 32000]));
+            start += 8000;
+        }
+        let block = words([start, 1, 48000, 1]);
+        let tick = (limit + 1) * second;
+        let clip = |rate, source, tick| words([rate, 1, source, tick, start, start + 1, gain]);
+        assert!(mix_reset(buf, &block, &mut ok));
+        assert!(mix_prepare(buf, &clip(48000, 0, tick), &mut bounds));
+        assert_eq!(bounds.as_slice(), words([0, 1]));
+        let first = (-2023.0f32 / 2048.0).to_le_bytes();
+        assert!(mix_add(buf, &first, &mut ok));
+        let mut output = [0; 4];
+        assert!(mix_take(buf, &[], &mut output));
+        assert_eq!(output, first);
+
+        assert!(mix_reset(buf, &block, &mut ok));
+        assert!(mix_prepare(buf, &clip(44100, 0, tick), &mut bounds));
+        assert_eq!(bounds.as_slice(), words([(-15i64) as u64, 17]));
+        assert!(mix_add(buf, &[0; 32 * 4], &mut ok));
+        assert!(mix_take(buf, &[], &mut output));
+        assert_eq!(output, [0; 4]);
+
+        assert!(mix_reset(buf, &block, &mut ok));
+        let overflow = clip(44100, i64::MIN as u64, tick);
+        assert!(!mix_prepare(buf, &overflow, &mut bounds));
+        assert!(!mix_take(buf, &[], &mut output));
     }
 }
