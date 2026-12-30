@@ -127,8 +127,8 @@ public extension TelegramEngine {
         account.viewTracker.refreshStoryStatsForPeerIds(peerIds: peerIds)
     }
     func shareBotContact(_ bot: EnginePeer.Id, unblock: Bool, blocked: @escaping () -> BlockedPeersContext?) -> Signal<Bool, NoError> {
-        account.postbox.loadedPeerWithId(account.peerId) |> deliverOnMainQueue |> mapToSignal { [account] peer -> Signal<Bool, NoError> in
-            guard let peer = peer as? TelegramUser, let phone = peer.phone, !phone.isEmpty else { return .complete() }
+        peers.loadedPeer(id: account.peerId) |> deliverOnMainQueue |> mapToSignal { [account] peer -> Signal<Bool, NoError> in
+            guard case let .user(peer) = peer, let phone = peer.phone, !phone.isEmpty else { return .complete() }
             let contact = TelegramMediaContact(firstName: peer.firstName ?? "", lastName: peer.lastName ?? "", phoneNumber: phone, peerId: peer.id, vCardData: nil)
             let send = enqueueMessages(account: account, peerId: bot, messages: [
                 .message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: contact), threadId: nil,

@@ -833,7 +833,7 @@ public final class LoomAppDataAccountBackend: LoomAppDataBackend {
         case .developerSet(let key, let on):
             guard let host = hooks.host("developer.settings", call) else { return }
             if key == "downloads" {
-                _ = updateNetworkSettingsInteractively(postbox: engine.account.postbox, network: engine.account.network) { value in
+                _ = engine.updateNetworkSettingsInteractively { value in
                     var value = value
                     value.useExperimentalDownload = on
                     return value

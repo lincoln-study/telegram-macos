@@ -64,7 +64,7 @@ let package = Package(
     ]
 )
 
-let engineModules = ["NetworkPrimitives", "Postbox", "SwiftSignalKit", "TelegramCore"]
+let engineModules = ["NetworkPrimitives", "SwiftSignalKit", "TelegramCore"]
 let portableModules = ["FoundationUtils", "InAppSettings", "Localization", "PlatformServices", "Strings", "TelegramLinks", "TelegramMediaResources", "ThemeSettings"]
 let portableDependencies: [Target.Dependency] = engineModules.map { .product(name: $0, package: "TelegramEngine") }
     + portableModules.map { .product(name: $0, package: $0) }
@@ -101,7 +101,7 @@ if portableOnly {
             .product(name: "HiddenChats", package: "HiddenChats"),
         ] + securityKeys + portableDependencies),
         .testTarget(name: "TelegramScreenBackendTests", dependencies: ["TelegramEngineBackend", "TelegramScreenBackend"] + screenDependencies
-            + ["Postbox", "TelegramCore"].map { .product(name: $0, package: "TelegramEngine") }
+            + [.product(name: "TelegramCore", package: "TelegramEngine")]
             + ["InAppSettings", "Strings", "ThemeSettings"].map { .product(name: $0, package: $0) }),
     ]
 }
