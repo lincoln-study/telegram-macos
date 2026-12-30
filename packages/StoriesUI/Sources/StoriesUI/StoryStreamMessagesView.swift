@@ -70,7 +70,7 @@ final class StoryStreamMessages {
         let context = arguments.context
         guard let environment = (context as? LoomUIContextProviding)?.loomUI else { return nil }
         let session = StoryStreamSession(context: context)
-        guard let screen = LoomEmbeddedScreen(.bundled(id: "stories.stream.messages", bundle: .module), environment: environment, account: context as AnyObject, frame: frame, libraries: LoomLibraries([]), images: session.images.source, hostTextRegistry: session.registry) else { return nil }
+        guard let screen = LoomEmbeddedScreen(.bundled(id: "stories.stream.messages", bundle: .module), environment: environment, account: context as AnyObject, frame: frame, libraries: LoomLibraries([]), images: session.factory.avatars, hostTextRegistry: session.factory.registry) else { return nil }
         self.arguments = arguments
         self.screen = screen
         self.session = session

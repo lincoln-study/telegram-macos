@@ -39,13 +39,15 @@ final class StoryStreamRowFactory {
     static let bodyWidth: CGFloat = 200
 
     private let context: any AccountContextProtocol
-    private let registry: LoomHostText
-    private let images: StoryStreamImages
+    let registry: LoomHostText
+    let avatars: any LoomPeerAvatarSource
+    private let images: StoryStreamOwnImages
 
-    init(context: any AccountContextProtocol, registry: LoomHostText, images: StoryStreamImages) {
+    init(context: any AccountContextProtocol, registry: LoomHostText = LoomHostText(limit: .max, costLimit: .max, keepsTextForRegistration: true)) {
         self.context = context
         self.registry = registry
-        self.images = images
+        images = StoryStreamOwnImages(context: context, fallback: (context as? LoomUIContextProviding)?.loomImages)
+        avatars = LoomPeerAvatars.make(account: context.account, fallback: images, placeholderFont: { $0.width <= 14 ? .avatar(9) : .avatar(13) })
     }
 
     private func avatar(_ message: GroupCallMessagesContext.Message) -> Value {
@@ -107,13 +109,13 @@ final class StoryStreamRowFactory {
             fields["stars"] = stars(paidStars)
             let alone = message.text.isEmpty
             fields["price"] = .record(["alone": .bool(alone), "text": .string(alone ? String(paidStars) : paidStars.prettyNumber),
-                                       "star": .string(StoryStreamImages.starName(alone ? .white : .white.withAlphaComponent(0.6)))])
+                                       "star": .string(StoryStreamOwnImages.starName(alone ? .white : .white.withAlphaComponent(0.6)))])
         }
         if isAdmin {
-            fields["live"] = icon("live", StoryStreamImages.liveName, storyStreamLiveBadgeSize)
+            fields["live"] = icon("live", StoryStreamOwnImages.live, storyStreamLiveBadgeSize)
         }
         if let position {
-            fields["crown"] = icon("crown", StoryStreamImages.crownName, storyStreamCrownSize)
+            fields["crown"] = icon("crown", StoryStreamOwnImages.crown, storyStreamCrownSize)
             fields["rank"] = .string(String(position))
         }
         return StoryStreamRow(id: rowId, message: message, position: position, copyText: value, fields: fields, stickerNames: stickerNames)

@@ -11,39 +11,6 @@ import LoomCore
 import LoomUI
 import PlatformServices
 
-final class StoryStreamImages {
-    let source: LoomImageSource
-    private let own: StoryStreamOwnImages
-    private let peers: any LoomPeerAvatarSource
-
-    init(context: any AccountContextProtocol) {
-        let own = StoryStreamOwnImages(context: context, fallback: (context as? LoomUIContextProviding)?.loomImages)
-        let peers = LoomPeerAvatars.make(account: context.account, fallback: own, placeholderFont: { $0.width <= 14 ? .avatar(9) : .avatar(13) })
-        self.own = own
-        self.peers = peers
-        source = peers
-    }
-
-    func replace(peers authors: [EnginePeer]) {
-        peers.replacePeers(authors.map { $0._asPeer() })
-    }
-
-    func putSticker(_ key: String, item: InlineStickerItem, color: PlatformColor) -> String {
-        own.putSticker(key, item: item, color: color)
-    }
-
-    func removeStickers(_ names: [String]) {
-        own.removeStickers(names)
-    }
-
-    static func starName(_ color: PlatformColor) -> String {
-        StoryStreamOwnImages.starPrefix + StoryStreamHex.argb(color)
-    }
-
-    static let crownName = StoryStreamOwnImages.crown
-    static let liveName = StoryStreamOwnImages.live
-}
-
 enum StoryStreamHex {
     static func components(_ color: PlatformColor) -> (red: Int, green: Int, blue: Int, alpha: Int) {
         let converted = color.sRGB
@@ -71,6 +38,10 @@ final class StoryStreamOwnImages: LoomLayeredImageSource {
     static let stickerPrefix = prefix + "sticker:"
     static let crown = prefix + "crown"
     static let live = prefix + "live"
+
+    static func starName(_ color: PlatformColor) -> String {
+        starPrefix + StoryStreamHex.argb(color)
+    }
 
     private weak var context: (any AccountContextProtocol)?
     let fallback: LoomImageSource?

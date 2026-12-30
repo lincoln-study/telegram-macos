@@ -4,11 +4,9 @@ import ChatCore
 import ChatListUI
 import ChatModeTypes
 import ColorPalette
-import Colors
 import EntertainmentUI
 import FeatureNavigation
 @testable import FeatureScreensUI
-import Foundation
 import GroupCallScreenUI
 import HiddenChats
 import InlineStickerLayer
@@ -23,7 +21,6 @@ import LoomCompiler
 import LoomCore
 import LoomTelegramAPI
 import LoomUI
-import LottiePlayer
 import NetworkPrimitives
 import PlatformServices
 import PollResultsUI
@@ -36,11 +33,8 @@ import TelegramContext
 import TelegramEngineBackend
 import TelegramHelpers
 import TelegramMedia
-import TelegramMediaResources
-import TelegramScreenBackend
 import TelegramTheme
 import TelegramUtils
-import ThemeSettings
 import XCTest
 
 final class PageWiringTests: WiringTestCase {
@@ -139,10 +133,6 @@ final class PageWiringTests: WiringTestCase {
         if let sends { waitUntil(sends.step, file: file, line: line) { NSCountedSet(array: server.pending.with { $0.map(\.payload) }) == NSCountedSet(array: sends.requests) } }
     }
 
-    private func setPremium(_ on: Bool, _ context: WiredAccount) {
-        _ = context.engine.messages.debugApplySampleUpdates { $0.updatePeersInternal([wiringUser(OfflineAccount.ownId, "Owner", "One", flags: on ? .isPremium : [])]) { _, new in new } }.start()
-    }
-
     func testWithoutPremiumTheContactsSwitchLeavesMessagesAlone() throws {
         let server = PendingPageServer("rivacy", "TTL"), context = try channelAccount(EnginePeer.Id(2), server: server)
         defer { LockdownPreviousPrivacy.clear(account: context.peerId) }
@@ -163,7 +153,7 @@ final class PageWiringTests: WiringTestCase {
         answerPrivacy(server, [.privacyValueAllowContacts])
         answerPrivacy(server, [.privacyValueAllowContacts], after: "The settings are read again")
         waitUntil("It's finished") { replies == 1 && shown == record(false, needPremium: true) }
-        setPremium(true, context)
+        _ = context.engine.messages.debugApplySampleUpdates { $0.updatePeersInternal([wiringUser(OfflineAccount.ownId, "Owner", "One", flags: .isPremium)]) { _, new in new } }.start()
         waitUntil("Now messages can be limited, too") { shown == record(false, needPremium: false) }
         try set(false)
         answerPrivacy(server, [.privacyValueDisallowAll])
@@ -1018,7 +1008,6 @@ private final class StubBundleResources: LocalBundleRemoteSource {
 
 private final class RecordingLottieBridge: LottieRendererBridge {
     var hasTerminalFailure: Bool { false }
-    var terminalFailureCheck: () -> Bool { { false } }
     private(set) var renderedFrames: [Int32] = []
     private(set) var coloredKeyPaths: [String] = []
     private(set) var colors: [PlatformColor] = []

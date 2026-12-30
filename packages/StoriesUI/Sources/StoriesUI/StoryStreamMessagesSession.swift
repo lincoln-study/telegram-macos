@@ -14,15 +14,12 @@ import LoomUI
 
 final class StoryStreamSession {
     private typealias Message = GroupCallMessagesContext.Message
-    let registry = LoomHostText(limit: .max, costLimit: .max, keepsTextForRegistration: true)
-    let images: StoryStreamImages
-    private let factory: StoryStreamRowFactory
+    let factory: StoryStreamRowFactory
     private var rows: [String: StoryStreamRow] = [:]
     private var fixedRows: [String: (message: Message, value: Value)] = [:]
 
     init(context: any AccountContextProtocol) {
-        images = StoryStreamImages(context: context)
-        factory = StoryStreamRowFactory(context: context, registry: registry, images: images)
+        factory = StoryStreamRowFactory(context: context)
     }
 
     private func facts(_ messages: [Message], prefix: String) -> Value {
@@ -75,11 +72,11 @@ final class StoryStreamSession {
             return value
         }
         fixedRows = pinned
-        images.replace(peers: (rows.values.map(\.message) + pinned.values.map(\.message)).compactMap(\.author))
+        factory.avatars.replacePeers((rows.values.map(\.message) + pinned.values.map(\.message)).compactMap { $0.author?._asPeer() })
         let size = screen.view.frame.size
         _ = screen.handle("commitStream", [.record([
             "w": .double(size.width), "h": .double(size.height), "hidden": .bool(hidden), "animated": .bool(animated),
-            "rows": .list(values), "fixed": .list(fixed), "star": .string(StoryStreamImages.starName(.white))
+            "rows": .list(values), "fixed": .list(fixed), "star": .string(StoryStreamOwnImages.starName(.white))
         ])])
         screen.view.updateNow()
         return plan["scroll"]?.isTruthy == true
@@ -101,8 +98,7 @@ final class StoryStreamSession {
 }
 
 final class StoryStreamPreview: LoomScreenLibrary {
-    private let registry = LoomHostText(limit: .max, costLimit: .max, keepsTextForRegistration: true)
-    private let context: any AccountContextProtocol, images: StoryStreamImages
+    private let context: any AccountContextProtocol
     private let factory: StoryStreamRowFactory
     private let myPeer: EnginePeer
     private let text: String
@@ -114,14 +110,13 @@ final class StoryStreamPreview: LoomScreenLibrary {
         self.myPeer = myPeer
         self.text = text
         self.entities = entities
-        images = StoryStreamImages(context: context)
-        factory = StoryStreamRowFactory(context: context, registry: registry, images: images)
-        images.replace(peers: [myPeer])
+        factory = StoryStreamRowFactory(context: context)
+        factory.avatars.replacePeers([myPeer._asPeer()])
     }
 
-    private func row(stars: Int64) -> StoryStreamRow {
+    private func record(stars: Int64) -> Value {
         if let cached, cached.stars == stars {
-            return cached.row
+            return cached.row.value
         }
         if let cached {
             factory.release(cached.row)
@@ -129,13 +124,13 @@ final class StoryStreamPreview: LoomScreenLibrary {
         let message = GroupCallMessagesContext.Message(id: .init(space: .local, id: 0), stableId: 0, isIncoming: false, author: myPeer, isFromAdmin: false, text: text, entities: entities, date: 0, lifetime: 10, paidStars: stars)
         let row = factory.makeRow(message, id: "ssm.0", position: nil, preview: true)
         cached = (stars, row)
-        return row
+        return row.value
     }
 
     func bind(_ screen: inout LoomScreenConfiguration) {
         let presentation = darkAppearance, tiers = StoryLiveStreamStarConfig.tiers + [(Int64.min, StoryLiveStreamStarConfig.fallback)]
         screen.environment = InputDataUIHooks.loomEnvironment(presentation) ?? screen.environment
-        (screen.images, screen.hostTextRegistry, screen.presentation) = (images.source, registry, presentation)
+        (screen.images, screen.hostTextRegistry, screen.presentation) = (factory.avatars, factory.registry, presentation)
         screen.buttonTheme = { .init(text: presentation.colors.text, background: presentation.colors.background, listBackground: presentation.colors.background) }
         screen.state["preview"] = record(stars: Int64(screen.state["amount"]?.asInt ?? 10))
         screen.state["perkTiers"] = .list(tiers.map { threshold, config in
@@ -155,9 +150,5 @@ final class StoryStreamPreview: LoomScreenLibrary {
     func finish(_ result: Value) {
         guard case let .record(fields) = result, fields["topUp"]?.isTruthy == true, let amount = fields["amount"]?.asInt else { return }
         context.showStars(.purchase(myPeer, Int64(amount)))
-    }
-
-    private func record(stars: Int64) -> Value {
-        row(stars: stars).value
     }
 }
