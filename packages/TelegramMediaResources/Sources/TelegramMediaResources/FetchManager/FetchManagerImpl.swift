@@ -4,7 +4,7 @@ import SwiftSignalKit
 
 public struct FetchManagerLocationEntryId: Hashable {
     public let location: FetchManagerLocation
-    public let resourceId: EngineRawMediaResourceId
+    public let resourceId: EngineMediaResource.Id
     public let locationKey: FetchManagerLocationKey
 }
 
@@ -73,11 +73,11 @@ private final class FetchManagerActiveContext {
 }
 
 struct FetchManagerStatus: Equatable {
-    let resourceStatus: EngineMediaResourceStatus
+    let resourceStatus: EngineMediaResource.FetchStatus
     let hasEntry: Bool
     let isPaused: Bool
 
-    func mediaResourceStatus(reportExternalFetches: Bool) -> EngineMediaResourceStatus {
+    func mediaResourceStatus(reportExternalFetches: Bool) -> EngineMediaResource.FetchStatus {
         if reportExternalFetches {
             if case let .Remote(progress) = resourceStatus, hasEntry {
                 return isPaused ? .Paused(progress: progress) : .Fetching(isActive: false, progress: progress)
@@ -103,8 +103,8 @@ struct FetchManagerStatus: Equatable {
 
 private final class FetchManagerStatusContext {
     private let observation = MetaDisposable()
-    private var fileStatus: Signal<EngineMediaResourceStatus, NoError>?
-    private var originalStatus: EngineMediaResourceStatus?
+    private var fileStatus: Signal<EngineMediaResource.FetchStatus, NoError>?
+    private var originalStatus: EngineMediaResource.FetchStatus?
     var subscribers = Bag<(FetchManagerStatus) -> Void>()
 
     private(set) var hasEntry = false
@@ -118,7 +118,7 @@ private final class FetchManagerStatusContext {
         return self.originalStatus.map { FetchManagerStatus(resourceStatus: $0, hasEntry: self.hasEntry, isPaused: self.isPaused) }
     }
 
-    func follow(_ fileStatus: Signal<EngineMediaResourceStatus, NoError>) {
+    func follow(_ fileStatus: Signal<EngineMediaResource.FetchStatus, NoError>) {
         guard self.fileStatus == nil || self.originalStatus == .Local else { return }
         self.fileStatus = fileStatus
         self.observation.set((fileStatus |> deliverOnMainQueue).start(next: { [weak self] status in
@@ -153,9 +153,8 @@ private final class FetchManagerStatusContext {
 }
 
 private final class FetchManagerCategoryContext {
-    private let mediaBox: EngineRawMediaBox
+    private let resources: TelegramEngine.Resources
     private let storeManager: DownloadedMediaStoreManager?
-    private let addRecentDownload: ((RecentDownloadItem) -> Signal<Never, NoError>)?
     private let entryFinished: (FetchManagerLocationEntryId, _ isCompleted: Bool) -> Void
     private let activeEntriesUpdated: () -> Void
     
@@ -165,15 +164,14 @@ private final class FetchManagerCategoryContext {
     private var activeContexts: [FetchManagerLocationEntryId: FetchManagerActiveContext] = [:]
     private var statusContexts: [FetchManagerLocationEntryId: FetchManagerStatusContext] = [:]
     
-    init(mediaBox: EngineRawMediaBox, storeManager: DownloadedMediaStoreManager?, addRecentDownload: ((RecentDownloadItem) -> Signal<Never, NoError>)?, entryFinished: @escaping (FetchManagerLocationEntryId, _ isCompleted: Bool) -> Void, activeEntriesUpdated: @escaping () -> Void) {
-        self.mediaBox = mediaBox
+    init(resources: TelegramEngine.Resources, storeManager: DownloadedMediaStoreManager?, entryFinished: @escaping (FetchManagerLocationEntryId, _ isCompleted: Bool) -> Void, activeEntriesUpdated: @escaping () -> Void) {
+        self.resources = resources
         self.storeManager = storeManager
-        self.addRecentDownload = addRecentDownload
         self.entryFinished = entryFinished
         self.activeEntriesUpdated = activeEntriesUpdated
     }
     
-    private func fetch(_ entry: FetchManagerLocationEntry, ranges: IndexSet) -> Signal<EngineFetchResourceSourceType, EngineFetchResourceError> {
+    private func startFetch(_ entry: FetchManagerLocationEntry, ranges: IndexSet) -> Disposable {
         let rangeView = ranges.rangeView
         let parsedRanges: [(Range<Int64>, EngineMediaBoxFetchPriority)]?
         if rangeView.first == 0 ..< Int(Int32.max), rangeView.count == 1 {
@@ -183,26 +181,27 @@ private final class FetchManagerCategoryContext {
                 (Int64(range.lowerBound) ..< Int64(range.upperBound), .default)
             }
         }
-        let mediaBox = self.mediaBox
-        let storeManager = self.storeManager
-        let addRecentDownload = self.addRecentDownload
-        return fetchedMediaResource(mediaBox: mediaBox, userLocation: fetchUserLocation(entry.id.location), userContentType: fetchUserContentType(entry.statsCategory), reference: entry.resourceReference, ranges: parsedRanges, statsCategory: entry.statsCategory, reportResultStatus: true, continueInBackground: entry.userInitiated)
-        |> mapToSignal { type -> Signal<EngineFetchResourceSourceType, EngineFetchResourceError> in
-            if filterDownloadStatsEntry(entry: entry), case let .message(message, _) = entry.mediaReference, let messageId = message.id, case .remote = type, let addRecentDownload = addRecentDownload {
-                let _ = addRecentDownload(RecentDownloadItem(messageId: messageId, resourceId: entry.resourceReference.resource.id.stringRepresentation, timestamp: Int32(Date().timeIntervalSince1970), isSeen: false)).start()
+        let id = entry.id
+        let fetch = resources.fetch(reference: entry.resourceReference, userLocation: fetchUserLocation(id.location),
+                                    userContentType: fetchUserContentType(entry.statsCategory), ranges: parsedRanges,
+                                    statsCategory: entry.statsCategory, reportResultStatus: true, continueInBackground: entry.userInitiated)
+        |> beforeNext { [resources, storeManager] source in
+            guard case .remote = source, let media = entry.mediaReference, case let .message(message, _) = media else { return }
+            if filterDownloadStatsEntry(entry: entry), let messageId = message.id {
+                let item = RecentDownloadItem(messageId: messageId, resourceId: id.resourceId.stringRepresentation,
+                                              timestamp: Int32(Date().timeIntervalSince1970), isSeen: false)
+                _ = resources.addRecentDownloadItem(item).start()
             }
-            
-            if let storeManager = storeManager, let mediaReference = entry.mediaReference, case .remote = type {
-                return storeDownloadedMedia(storeManager: storeManager, media: mediaReference)
-                |> castError(EngineFetchResourceError.self)
-                |> mapToSignal { _ -> Signal<EngineFetchResourceSourceType, EngineFetchResourceError> in
-                }
-                |> then(.single(type))
-            }
-            return .single(type)
+            if message.timestamp != nil { storeManager?.store(media) }
         }
+        let entryFinished = self.entryFinished
+        return (fetch |> deliverOnMainQueue).start(next: { _ in
+            entryFinished(id, true)
+        }, error: { _ in
+            entryFinished(id, false)
+        })
     }
-    
+
     func getActiveEntries() -> [FetchManagerLocationEntry] {
         return Array(self.entries.values)
     }
@@ -225,52 +224,27 @@ private final class FetchManagerCategoryContext {
         
         f(entry)
         
-        var removedEntries = false
-        
         let updatedPriorityKey = entry.priorityKey
         if previousPriorityKey != updatedPriorityKey {
-            self.topEntryIdAndPriority = fetchTopEntry(afterUpdating: entry.id, priority: updatedPriorityKey, isPaused: entry.isPaused, currentTop: self.topEntryIdAndPriority)
+            self.topEntryIdAndPriority = fetchTopEntry(afterUpdating: id, priority: updatedPriorityKey, isPaused: entry.isPaused, currentTop: self.topEntryIdAndPriority)
             if updatedPriorityKey == nil {
                 self.entries.removeValue(forKey: id)
-                removedEntries = true
             }
         }
-        
+
         self.maybeFindAndActivateNewTopEntry()
-        
-        if removedEntries {
-            var removedIds: [FetchManagerLocationEntryId] = []
-            for (entryId, activeContext) in self.activeContexts {
-                if self.entries[entryId] == nil {
-                    removedIds.append(entryId)
-                    activeContext.disposable?.dispose()
-                }
-            }
-            for entryId in removedIds {
-                self.activeContexts.removeValue(forKey: entryId)
+
+        if self.entries[id] == nil {
+            self.activeContexts.removeValue(forKey: id)?.disposable?.dispose()
+        } else if let active = self.activeContexts[id] {
+            let ranges = entry.combinedRanges
+            if active.disposable == nil || active.ranges != ranges {
+                active.ranges = ranges
+                active.disposable?.dispose()
+                active.disposable = self.startFetch(entry, ranges: ranges)
             }
         }
-        
-        let ranges = entry.combinedRanges
-        
-        if let activeContext = self.activeContexts[id] {
-            if activeContext.disposable == nil || activeContext.ranges != ranges {
-                if let entry = self.entries[id] {
-                    activeContext.ranges = ranges
-                    let entryFinished = self.entryFinished
-                    activeContext.disposable?.dispose()
-                    activeContext.disposable = (self.fetch(entry, ranges: ranges)
-                    |> deliverOnMainQueue).start(next: { _ in
-                        entryFinished(id, true)
-                    }, error: { _ in
-                        entryFinished(id, false)
-                    })
-                } else {
-                    assertionFailure()
-                }
-            }
-        }
-        
+
         self.statusContexts[id]?.updateEntry(self.entries[id])
         
         self.activeEntriesUpdated()
@@ -283,44 +257,27 @@ private final class FetchManagerCategoryContext {
                 .min { $0.1 < $1.1 }
         }
         
-        if let topEntryId = self.topEntryIdAndPriority?.0 {
-            if let entry = self.entries[topEntryId] {
-                let ranges = entry.combinedRanges
-                
-                let activeContext: FetchManagerActiveContext
-                var restart = false
-                if let current = self.activeContexts[topEntryId] {
-                    activeContext = current
-                    restart = activeContext.ranges != ranges
-                } else {
-                    activeContext = FetchManagerActiveContext()
-                    self.activeContexts[topEntryId] = activeContext
-                    restart = true
-                }
-                
-                if restart {
-                    activeContext.ranges = ranges
-                    
-                    let entryFinished = self.entryFinished
-                    activeContext.disposable?.dispose()
-                    if ranges.rangeView.first == 0 ..< 2 * 1024 * 1024, ranges.rangeView.count == 2 {
-                        entryFinished(topEntryId, true)
-                    } else if ranges.isEmpty {
-                    } else {
-                        activeContext.disposable = (self.fetch(entry, ranges: ranges)
-                        |> deliverOnMainQueue).start(next: { _ in
-                            entryFinished(topEntryId, true)
-                        }, error: { _ in
-                            entryFinished(topEntryId, false)
-                        })
-                    }
-                }
-            } else {
-                assertionFailure()
-            }
+        guard let id = self.topEntryIdAndPriority?.0 else { return }
+        guard let entry = self.entries[id] else { return assertionFailure() }
+        let ranges = entry.combinedRanges
+        let active: FetchManagerActiveContext
+        if let current = self.activeContexts[id] {
+            guard current.ranges != ranges else { return }
+            active = current
+        } else {
+            active = FetchManagerActiveContext()
+            self.activeContexts[id] = active
+        }
+
+        active.ranges = ranges
+        active.disposable?.dispose()
+        if ranges.rangeView.first == 0 ..< 2 * 1024 * 1024, ranges.rangeView.count == 2 {
+            self.entryFinished(id, true)
+        } else if !ranges.isEmpty {
+            active.disposable = self.startFetch(entry, ranges: ranges)
         }
     }
-    
+
     func entryIds(resourceId: String) -> [FetchManagerLocationEntryId] {
         let ids = self.entries.keys.filter { $0.resourceId.stringRepresentation == resourceId }
         let topId = self.topEntryIdAndPriority?.0
@@ -338,12 +295,8 @@ private final class FetchManagerCategoryContext {
             statusContext.updateEntry(nil, isCompleted: isCompleted)
         }
         
-        if let activeContext = self.activeContexts[id] {
-            activeContext.disposable?.dispose()
-            activeContext.disposable = nil
-            self.activeContexts.removeValue(forKey: id)
-        }
-        
+        self.activeContexts.removeValue(forKey: id)?.disposable?.dispose()
+
         if self.topEntryIdAndPriority?.0 == id {
             self.topEntryIdAndPriority = nil
         }
@@ -366,11 +319,7 @@ private final class FetchManagerCategoryContext {
                     self.topEntryIdAndPriority = nil
                 }
                 
-                if let activeContext = self.activeContexts[id] {
-                    activeContext.disposable?.dispose()
-                    activeContext.disposable = nil
-                    self.activeContexts.removeValue(forKey: id)
-                }
+                self.activeContexts.removeValue(forKey: id)?.disposable?.dispose()
             }
             
             self.statusContexts[id]?.updateEntry(entry)
@@ -439,9 +388,8 @@ private func filterDownloadStatsEntry(entry: FetchManagerLocationEntry) -> Bool 
 
 public final class FetchManagerImpl: FetchManager {
     public let queue = Queue.mainQueue()
-    private let mediaBox: EngineRawMediaBox
+    private let resources: TelegramEngine.Resources
     private let storeManager: DownloadedMediaStoreManager?
-    private let addRecentDownload: ((RecentDownloadItem) -> Signal<Never, NoError>)?
     private var nextEpisodeId: Int32 = 0
     private var nextUserInitiatedIndex: Int32 = 0
     
@@ -453,17 +401,12 @@ public final class FetchManagerImpl: FetchManager {
         return self.entriesSummaryValue.get()
     }
     
-    public init(mediaBox: EngineRawMediaBox, storeManager: DownloadedMediaStoreManager?, addRecentDownload: ((RecentDownloadItem) -> Signal<Never, NoError>)? = nil) {
-        self.mediaBox = mediaBox
+    public init(engine: TelegramEngine, storeManager: DownloadedMediaStoreManager?) {
+        self.resources = engine.resources
         self.storeManager = storeManager
-        self.addRecentDownload = addRecentDownload
-        self.removals.set((mediaBox.didRemoveResources |> deliverOnMainQueue).start(next: { [weak self] in
+        self.removals.set((resources.didRemoveResources |> deliverOnMainQueue).start(next: { [weak self] in
             self?.categoryContexts.values.forEach { $0.filesRemoved() }
         }))
-    }
-
-    public convenience init(engine: TelegramEngine, storeManager: DownloadedMediaStoreManager?) {
-        self.init(mediaBox: engine.account.postbox.mediaBox, storeManager: storeManager, addRecentDownload: { engine.resources.addRecentDownloadItem($0) })
     }
 
     deinit {
@@ -489,7 +432,7 @@ public final class FetchManagerImpl: FetchManager {
             context = current
         } else {
             let queue = self.queue
-            context = FetchManagerCategoryContext(mediaBox: self.mediaBox, storeManager: self.storeManager, addRecentDownload: self.addRecentDownload, entryFinished: { [weak self] id, isCompleted in
+            context = FetchManagerCategoryContext(resources: self.resources, storeManager: self.storeManager, entryFinished: { [weak self] id, isCompleted in
                 queue.async {
                     self?.withCategoryContext(key) { $0.cancelEntry(id, isCompleted: isCompleted) }
                 }
@@ -518,6 +461,7 @@ public final class FetchManagerImpl: FetchManager {
     
     public func interactivelyFetched(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, mediaReference: AnyMediaReference?, resourceReference: MediaResourceReference, ranges: IndexSet, statsCategory: MediaResourceStatsCategory, elevatedPriority: Bool, userInitiated: Bool, priority: FetchManagerPriority = .userInitiated) -> Signal<Void, NoError> {
         let queue = self.queue
+        let entryId = FetchManagerLocationEntryId(location: location, resourceId: EngineMediaResource.Id(resourceReference.resource.id), locationKey: locationKey)
         return Signal { [weak self] subscriber in
             if let strongSelf = self {
                 var assignedEpisode: Int32?
@@ -526,7 +470,7 @@ public final class FetchManagerImpl: FetchManager {
                 var assignedRangeIndex: Int?
                 
                 strongSelf.withCategoryContext(category, { context in
-                    context.withEntry(id: FetchManagerLocationEntryId(location: location, resourceId: resourceReference.resource.id, locationKey: locationKey), takeNew: { return (mediaReference, resourceReference, statsCategory, strongSelf.takeNextEpisodeId()) }, { entry in
+                    context.withEntry(id: entryId, takeNew: { return (mediaReference, resourceReference, statsCategory, strongSelf.takeNextEpisodeId()) }, { entry in
                         assignedEpisode = entry.episode
                         if userInitiated {
                             entry.userInitiated = true
@@ -551,7 +495,7 @@ public final class FetchManagerImpl: FetchManager {
                     queue.async {
                         if let strongSelf = self {
                             strongSelf.withCategoryContext(category, { context in
-                                context.withEntry(id: FetchManagerLocationEntryId(location: location, resourceId: resourceReference.resource.id, locationKey: locationKey), takeNew: nil, { entry in
+                                context.withEntry(id: entryId, takeNew: nil, { entry in
                                     if entry.episode == assignedEpisode {
                                         if let assignedReferenceIndex = assignedReferenceIndex {
                                             let previousCount = entry.references.copyItems().count
@@ -579,7 +523,7 @@ public final class FetchManagerImpl: FetchManager {
         } |> runOn(self.queue)
     }
     
-    public func cancelInteractiveFetches(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineRawMediaResource) {
+    public func cancelInteractiveFetches(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineMediaResource) {
         self.cancelInteractiveFetches(resourceId: resource.id.stringRepresentation)
     }
     
@@ -599,7 +543,7 @@ public final class FetchManagerImpl: FetchManager {
                 self.categoryContexts.removeValue(forKey: category)
             }
             
-            self.mediaBox.cancelInteractiveResourceFetch(resourceId: EngineRawMediaResourceId(resourceId))
+            self.resources.cancelInteractiveResourceFetch(id: EngineMediaResource.Id(resourceId))
         }
     }
     
@@ -608,18 +552,18 @@ public final class FetchManagerImpl: FetchManager {
             for (_, categoryContext) in self.categoryContexts {
                 for id in categoryContext.entryIds(resourceId: resourceId) {
                     if categoryContext.toggleEntryPaused(id, isPaused: isPaused) {
-                        self.mediaBox.cancelInteractiveResourceFetch(resourceId: EngineRawMediaResourceId(resourceId))
+                        self.resources.cancelInteractiveResourceFetch(id: id.resourceId)
                     }
                 }
             }
         }
     }
     
-    public func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineRawMediaResource) -> Signal<EngineMediaResourceStatus, NoError> {
+    public func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineMediaResource) -> Signal<EngineMediaResourceStatus, NoError> {
         return self.fetchStatus(category: category, location: location, locationKey: locationKey, resource: resource, reportExternalFetches: true)
     }
 
-    public func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineRawMediaResource, reportExternalFetches: Bool) -> Signal<EngineMediaResourceStatus, NoError> {
+    public func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineMediaResource, reportExternalFetches: Bool) -> Signal<EngineMediaResourceStatus, NoError> {
         let queue = self.queue
         return Signal { [weak self] subscriber in
             guard let self else { return EmptyDisposable }
@@ -627,10 +571,10 @@ public final class FetchManagerImpl: FetchManager {
             var assignedIndex: Int?
             self.withCategoryContext(category) { context in
                 context.withFetchStatusContext(entryId) { statusContext in
-                    let notify: (FetchManagerStatus) -> Void = { subscriber.putNext($0.mediaResourceStatus(reportExternalFetches: reportExternalFetches)) }
+                    let notify: (FetchManagerStatus) -> Void = { subscriber.putNext($0.mediaResourceStatus(reportExternalFetches: reportExternalFetches)._asStatus()) }
                     assignedIndex = statusContext.subscribers.add(notify)
                     if let status = statusContext.combinedStatus { notify(status) }
-                    statusContext.follow(self.mediaBox.resourceStatus(resource))
+                    statusContext.follow(self.resources.status(resource: resource))
                 }
             }
             return ActionDisposable { [weak self] in

@@ -32,11 +32,11 @@ private struct ModelFiles: FetchManager {
         load()
         return .never()
     }
-    func cancelInteractiveFetches(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineRawMediaResource) {}
+    func cancelInteractiveFetches(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineMediaResource) {}
     func cancelInteractiveFetches(resourceId: String) {}
     func toggleInteractiveFetchPaused(resourceId: String, isPaused: Bool) {}
-    func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineRawMediaResource) -> Signal<EngineMediaResourceStatus, NoError> { status }
-    func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineRawMediaResource, reportExternalFetches: Bool) -> Signal<EngineMediaResourceStatus, NoError> { status }
+    func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineMediaResource) -> Signal<EngineMediaResourceStatus, NoError> { status }
+    func fetchStatus(category: FetchManagerCategory, location: FetchManagerLocation, locationKey: FetchManagerLocationKey, resource: EngineMediaResource, reportExternalFetches: Bool) -> Signal<EngineMediaResourceStatus, NoError> { status }
 }
 
 extension ChatHistoryMediaModeTests {

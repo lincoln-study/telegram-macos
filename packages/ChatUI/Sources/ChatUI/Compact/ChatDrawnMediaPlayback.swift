@@ -59,6 +59,6 @@ func chatMusicFetchStatus(context: any AccountContextProtocol, message: EngineRa
     guard let fetchManager = accountFetchManager(for: context), !(file.resource is LocalFileReferenceMediaResource) else {
         return .single(.Local)
     }
-    return fetchManager.fetchStatus(category: .file, location: .chat(message.id.peerId), locationKey: .messageId(message.id), resource: file.resource,
+    return fetchManager.fetchStatus(category: .file, location: .chat(message.id.peerId), locationKey: .messageId(message.id), resource: EngineMediaResource(file.resource),
                                     reportExternalFetches: false)
 }

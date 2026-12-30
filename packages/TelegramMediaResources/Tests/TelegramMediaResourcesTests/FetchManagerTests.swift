@@ -1,6 +1,7 @@
+import AccountTestSupport
 import Foundation
 import SwiftSignalKit
-@_spi(Testing) import TelegramCore
+import TelegramCore
 import XCTest
 @testable import TelegramMediaResources
 
@@ -51,12 +52,41 @@ final class FetchManagerTests: XCTestCase {
             downloads.finish(1)
             XCTAssertTrue(waitUntil { second.status == .Local && downloads.queued.isEmpty })
             XCTAssertEqual(first.status, .Remote(progress: 0))
+            let recent = try downloads.recent()
+            XCTAssertEqual(recent.map { $0.messageId.id }, [2])
+            XCTAssertEqual(recent.map(\.resourceId), [makeTestFile(id: 2).resource.id.stringRepresentation])
+            XCTAssertEqual(recent.map(\.isSeen), [false])
             XCTAssertEqual(downloads.requested, [1, 2])
 
             let again = downloads.start(file: 1, message: 1)
             XCTAssertTrue(waitUntil { downloads.requested == [1, 2, 1] })
             downloads.finish(2)
             XCTAssertTrue(waitUntil { again.status == .Local && first.status == .Local && downloads.queued.isEmpty })
+        }
+    }
+
+    func testAutomaticDownloadIsStoredOnceAndOpeningTheCachedFileDoesNotAddItToHistory() throws {
+        try withDownloads { downloads in
+            let automatic = downloads.start(file: 1, message: 1, userInitiated: false)
+            XCTAssertTrue(waitUntil { downloads.requested == [1] })
+            downloads.finish(0)
+            XCTAssertTrue(waitUntil { automatic.status == .Local && downloads.store.messages == [1] })
+            let cached = downloads.start(file: 1, message: 2)
+            XCTAssertTrue(waitUntil { cached.status == .Local && downloads.queued.isEmpty })
+            XCTAssertEqual(downloads.requested, [1])
+            XCTAssertEqual(downloads.store.messages, [1])
+            XCTAssertTrue(try downloads.recent().isEmpty)
+        }
+    }
+
+    func testAFileWithoutAUsableMessageReferenceIsNotSavedOrListed() throws {
+        try withDownloads { downloads in
+            let row = downloads.start(file: 1, message: 1, accessHash: nil)
+            XCTAssertTrue(waitUntil { downloads.requested == [1] })
+            downloads.finish(0)
+            XCTAssertTrue(waitUntil { row.status == .Local && downloads.queued.isEmpty })
+            XCTAssertTrue(downloads.store.messages.isEmpty)
+            XCTAssertTrue(try downloads.recent().isEmpty)
         }
     }
 
@@ -103,6 +133,8 @@ final class FetchManagerTests: XCTestCase {
             XCTAssertFalse(waitUntil(timeout: 0.5) { downloads.queued != [3] || downloads.requested.count != 3 })
             downloads.finish(2)
             XCTAssertTrue(waitUntil { third.status == .Local && downloads.queued.isEmpty })
+            XCTAssertEqual(try downloads.recent().map { $0.messageId.id }, [3, 1])
+            XCTAssertEqual(downloads.store.messages, [1, 3])
         }
     }
 
@@ -207,24 +239,10 @@ final class FetchManagerTests: XCTestCase {
         }
     }
 
-    private static var openDatabases: [EngineTestDatabase] = []
-
     private func withDownloads(_ body: (Downloads) throws -> Void) throws {
-        initializeAccountManagement()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { EngineTestDatabase.sharedQueue.sync { try? FileManager.default.removeItem(at: root) } }
-        let encryption = EngineValueBoxEncryptionParameters(forceEncryptionIfNoSet: false, key: try XCTUnwrap(.init(data: Data(repeating: 7, count: 32))), salt: try XCTUnwrap(.init(data: Data(repeating: 9, count: 16))))
-        var storage: EngineTestDatabase?
-        let opening = (TelegramEngine.openTestDatabase(path: root.path, isTemporary: true, encryptionParameters: encryption) |> deliverOnMainQueue).start(next: { storage = $0 })
-        defer { opening.dispose() }
-        XCTAssertTrue(waitUntil(timeout: 15) { storage != nil })
-        let database = try XCTUnwrap(storage)
-        Self.openDatabases.append(database)
-        var indexed = false
-        let indexes = (combineLatest(database.mediaBox.storageBox.totalSize(), database.mediaBox.cacheStorageBox.totalSize()) |> take(1) |> deliverOnMainQueue).start(completed: { indexed = true })
-        defer { indexes.dispose() }
-        XCTAssertTrue(waitUntil(timeout: 15) { indexed })
-        try body(Downloads(mediaBox: database.mediaBox))
+        defer { OfflineAccount.removeAccountDirectory(root) }
+        try body(Downloads(at: root))
     }
 }
 
@@ -239,6 +257,18 @@ private func makeTestFile(id: Int64) -> TelegramMediaFile {
 }
 
 private final class Downloads {
+    final class Store: DownloadedMediaStoreManager {
+        private let saved = Atomic<[Int32]>(value: [])
+        var messages: [Int32] { saved.with { $0 } }
+
+        func store(_ media: AnyMediaReference) {
+            guard case let .message(message, _) = media, let id = message.id else { return }
+            _ = saved.modify { $0 + [id.id] }
+        }
+    }
+
+    let store = Store()
+
     final class Row {
         var status: EngineMediaResourceStatus?
         let fetch: Disposable
@@ -256,20 +286,27 @@ private final class Downloads {
 
     private let peerId = EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(1))
     private let requests = Atomic<[Request]>(value: [])
-    private let manager: FetchManagerImpl, mediaBox: EngineRawMediaBox
+    private let manager: FetchManagerImpl
+    private let engine: TelegramEngine
     private let summary = MetaDisposable()
     private(set) var queued: [Int32] = []
 
     var requested: [Int64] { requests.with { $0.map(\.file) } }
 
-    init(mediaBox: EngineRawMediaBox) {
-        (manager, self.mediaBox) = (FetchManagerImpl(mediaBox: mediaBox, storeManager: nil), mediaBox)
-        mediaBox.fetchResource = { [requests] resource, _, _ in
-            Signal { subscriber in
-                _ = requests.modify { $0 + [((resource as! LocalFileMediaResource).fileId, subscriber)] }
+    init(at root: URL) throws {
+        let defaults = OfflineAccount.methods
+        let methods = AccountAuxiliaryMethods(fetchResource: { [requests] _, resource, _, _ in
+            guard let file = resource as? LocalFileMediaResource else { return nil }
+            return Signal { subscriber in
+                _ = requests.modify { $0 + [(file.fileId, subscriber)] }
                 return EmptyDisposable
             }
-        }
+        }, fetchResourceMediaReferenceHash: defaults.fetchResourceMediaReferenceHash,
+           prepareSecretThumbnailData: defaults.prepareSecretThumbnailData, backgroundUpload: defaults.backgroundUpload)
+        let account = try OfflineAccount.open(at: root.path, methods: methods).account
+        setupAccount(account)
+        engine = TelegramEngine(account: account)
+        manager = FetchManagerImpl(engine: engine, storeManager: store)
         summary.set(manager.entriesSummary.start(next: { [weak self] entries in
             self?.queued = entries.compactMap { if case let .messageId(id) = $0.id.locationKey { return id.id }; return nil }
         }))
@@ -279,24 +316,31 @@ private final class Downloads {
 
     private func id(_ message: Int32) -> EngineMessage.Id { EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: message) }
 
-    func start(file: Int64, message: Int32, userInitiated: Bool = true, ranges: IndexSet = IndexSet(integersIn: 0 ..< Int(Int32.max))) -> Row {
+    func start(file: Int64, message: Int32, accessHash: TelegramPeerAccessHash? = .personal(1), userInitiated: Bool = true, ranges: IndexSet = IndexSet(integersIn: 0 ..< Int(Int32.max))) -> Row {
         let media = makeTestFile(id: file)
-        let user = TelegramUser(id: peerId, accessHash: nil, firstName: "Test", lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil, verificationIconFileId: nil)
+        let user = TelegramUser(id: peerId, accessHash: accessHash, firstName: "Test", lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil, verificationIconFileId: nil)
         let reference = AnyMediaReference.message(message: MessageReference(peer: user, author: nil, id: id(message), timestamp: 1, incoming: true, secret: false, threadId: nil), media: media)
         let row = Row(fetch: manager.interactivelyFetched(category: .file, location: .chat(peerId), locationKey: .messageId(id(message)), mediaReference: reference, resourceReference: reference.resourceReference(media.resource), ranges: ranges, statsCategory: .file, elevatedPriority: false, userInitiated: userInitiated).start())
-        row.observation.set(manager.fetchStatus(category: .file, location: .chat(peerId), locationKey: .messageId(id(message)), resource: media.resource).start(next: { [weak row] in row?.status = $0 }))
+        row.observation.set(manager.fetchStatus(category: .file, location: .chat(peerId), locationKey: .messageId(id(message)), resource: EngineMediaResource(media.resource)).start(next: { [weak row] in row?.status = $0 }))
         return row
     }
 
     func cancel(file: Int64, message: Int32) {
-        manager.cancelInteractiveFetches(category: .file, location: .chat(peerId), locationKey: .messageId(id(message)), resource: makeTestFile(id: file).resource)
+        manager.cancelInteractiveFetches(category: .file, location: .chat(peerId), locationKey: .messageId(id(message)), resource: EngineMediaResource(makeTestFile(id: file).resource))
     }
 
     func cancel(file: Int64) {
         manager.cancelInteractiveFetches(resourceId: makeTestFile(id: file).resource.id.stringRepresentation)
     }
 
-    func remove(file: Int64) { _ = mediaBox.removeCachedResources([makeTestFile(id: file).resource.id], force: true, notify: true).start() }
+    func remove(file: Int64) {
+        _ = engine.resources.removeCachedResources(ids: [.init(makeTestFile(id: file).resource.id)], force: true, notify: true).start()
+    }
+
+    func recent() throws -> [RecentDownloadItem] {
+        let list = TelegramEngine.EngineData.Item.OrderedLists.ListItems(collectionId: Namespaces.OrderedItemList.RecentDownloads)
+        return try OfflineAccount.first(engine.data.get(list)).map { try XCTUnwrap($0.contents.get(RecentDownloadItem.self)) }
+    }
 
     func pause(file: Int64, _ isPaused: Bool) {
         manager.toggleInteractiveFetchPaused(resourceId: makeTestFile(id: file).resource.id.stringRepresentation, isPaused: isPaused)

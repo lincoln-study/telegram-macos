@@ -1,4 +1,4 @@
-// swift-tools-version:5.5
+// swift-tools-version:6.0
 
 import PackageDescription
 import Foundation
@@ -25,6 +25,7 @@ let package = Package(
     dependencies: [
         .package(name: "PlatformServices", path: "../PlatformServices"),
         .package(name: "Strings", path: "../Strings"),
+        .package(name: "TelegramContext", path: "../TelegramContext"),
     ] + (portableOnly ? [.package(name: "TelegramEngine", path: engine)] : [
         .package(name: "SSignalKit", path: "../../submodules/telegram-ios/submodules/SSignalKit"),
         .package(name: "TelegramCore", path: "../../submodules/telegram-ios/submodules/TelegramCore")
@@ -42,10 +43,12 @@ let package = Package(
             name: "TelegramMediaResourcesTests",
             dependencies: [
                 "TelegramMediaResources",
+                .product(name: "AccountTestSupport", package: "TelegramContext"),
                 .product(name: "PlatformServices", package: "PlatformServices"), .product(name: "PlatformTestSupport", package: "PlatformServices"),
                 .product(name: "SwiftSignalKit", package: portableOnly ? "TelegramEngine" : "SSignalKit"),
                 .product(name: "TelegramCore", package: portableOnly ? "TelegramEngine" : "TelegramCore"),
                 .product(name: "Colors", package: "Strings"),
             ]),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
