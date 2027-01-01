@@ -142,6 +142,18 @@ impl Kind {
                 }
             }
             Self::Scale | Self::ScaleX | Self::ScaleY if unit == b"%" => value / 100.0,
+            Self::Translate | Self::TranslateY => match unit {
+                [a, b] => match [a.to_ascii_lowercase(), b.to_ascii_lowercase()] {
+                    [b'p', b't'] => value / 72.0 * 96.0,
+                    [b'p', b'c'] => value * 16.0,
+                    [b'm', b'm'] => value / 25.4 * 96.0,
+                    [b'c', b'm'] => value / 2.54 * 96.0,
+                    [b'i', b'n'] => value * 96.0,
+                    _ => value,
+                },
+                [b'q' | b'Q'] => value / 101.6 * 96.0,
+                _ => value,
+            },
             _ => value,
         }
     }

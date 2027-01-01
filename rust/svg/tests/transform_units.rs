@@ -26,3 +26,12 @@ fn percentage_scales_keep_the_icon_in_view() {
         assert!(transformed(&style) == expected, "{scale}");
     }
 }
+
+#[test]
+fn absolute_lengths_translate_the_scaled_icon() {
+    let expected = painted("x='28' y='24' width='18' height='6'");
+    for offset in ["translate(16px,12px)", "translate(12pt,.125in)", "translateX(1pc) translateY(9pt)"] {
+        let style = format!("transform:{offset} scale(1.5,1)");
+        assert!(transformed(&style) == expected, "{offset}");
+    }
+}
