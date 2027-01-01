@@ -141,6 +141,7 @@ impl Kind {
                     value
                 }
             }
+            Self::Scale | Self::ScaleX | Self::ScaleY if unit == b"%" => value / 100.0,
             _ => value,
         }
     }
